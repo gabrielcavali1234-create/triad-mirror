@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '26/11/2026 · Nova saúde financeira';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '29/11/2026 · Apuração por banco';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>TRIAD Mirror</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -597,6 +597,13 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .juntar.off .juntar-lista{opacity:.4;pointer-events:none}
 .cls.auto{background:none;color:var(--fraco);font-weight:400;cursor:default;padding:3px 8px}
 .cls.auto:hover{background:none}
+.bancos-sel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:4px;background:var(--linha-hover);border-radius:10px;width:fit-content;max-width:100%}
+.bancos-sel button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--suave);padding:7px 13px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s,color .15s}
+.bancos-sel button:hover{color:var(--texto)}.bancos-sel button.on{background:var(--branco);color:var(--texto);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bancos-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px}
+.bancos-res .card{margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:14px 16px;transition:border-color .15s,transform .15s}.bancos-res .card:hover{border-color:var(--borda-forte);transform:translateY(-1px)}
+.br-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.br-cab span{font-size:12px}
+.br-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.br-num small{display:block;font-size:11.5px;color:var(--fraco)}.br-num b{font-size:15px}
 .progresso-cls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--branco);border:1px solid var(--borda);border-radius:var(--r-painel);padding:12px 16px;margin-bottom:14px;font-size:13px}
 .progresso-cls .trilho{flex:1 1 160px;height:6px;background:var(--borda2);border-radius:0;overflow:hidden;min-width:120px}
 .progresso-cls .trilho span{display:block;height:100%;background:var(--primaria);transition:width .4s}
@@ -1053,7 +1060,7 @@ async function rotear() {
   if (h === '#/reunioes') { E.ap = null; return telaReunioesGeral(); }
   const m = h.match(/^#\/cliente\/([0-9a-f-]{36})(?:\/(perfil|cadastro|docs|reunioes|simuladores|calendario|conta|cartao|tudo|plano|apresentacao|ficha))?$/i);
   if (m) {
-    if (!E.cli || E.cli.cliente.id !== m[1]) { E.mesSel = null; E.filtroCat = {}; E.busca = {}; E.sel = new Set(); E.planoEdit = null; }
+    if (!E.cli || E.cli.cliente.id !== m[1]) { E.mesSel = null; E.bancoSel = null; E.filtroCat = {}; E.busca = {}; E.sel = new Set(); E.planoEdit = null; }
     if (m[2] === 'apresentacao') return telaApresentacao(m[1]);
     if (m[2] === 'ficha') { E.ap = null; return telaFicha(m[1]); }
     E.ap = null;
@@ -2578,12 +2585,27 @@ function progressoCls(feitos, total, pendentes, extra) {
     <span class="trilho"><span style="width:${total ? Math.round(feitos / total * 100) : 0}%"></span></span>
     ${pendentes ? `<button class="fc ${E.soPendentes ? 'on' : ''}" data-acao="so-pendentes">${E.soPendentes ? 'Mostrando só os' : 'Mostrar só os'} ${pendentes} a classificar</button>` : '<span class="pill verde"><i class="ti ti-check"></i> Tudo classificado</span>'}</div>`;
 }
+const nomeBanco = l => (l.banco || 'Conta').trim();
+const chaveBanco = b => String(b || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function abaConta() {
-  const docs = docsDe('extrato');
+  const docsTodos = docsDe('extrato');
+  const todosBancos = lancs().filter(l => l.origem === 'extrato');
+  // bancos da conta (por lançamento): com mais de um, dá para ver cada apuração separada
+  const listaBancos = [];
+  for (const l of todosBancos) { const k = chaveBanco(nomeBanco(l)); if (!listaBancos.some(b => b.k === k)) listaBancos.push({ k, nome: nomeBanco(l) }); }
+  if (E.bancoSel && !listaBancos.some(b => b.k === E.bancoSel)) E.bancoSel = null;
+  const bancoAtual = listaBancos.find(b => b.k === E.bancoSel) || null;
+  const docs = bancoAtual ? docsTodos.filter(d => chaveBanco(d.banco) === bancoAtual.k) : docsTodos;
   if (!docs.length) return `<div class="card vazio"><h2>Nenhum extrato bancário</h2><p class="suave">Envie o extrato da conta para ver entradas, saídas e médias por mês.</p><button class="btn primario" data-acao="novo-doc" data-tipo="extrato"><i class="ti ti-upload"></i> Enviar extrato</button></div>`;
-  const todos = lancs().filter(l => l.origem === 'extrato');
+  const todos = bancoAtual ? todosBancos.filter(l => chaveBanco(nomeBanco(l)) === bancoAtual.k) : todosBancos;
   const meses = porMes(todos);
-  const bancos = [...new Set(docs.map(d => d.banco).filter(Boolean))];
+  const bancos = bancoAtual ? [bancoAtual.nome] : listaBancos.map(b => b.nome);
+  // resumo de cada banco (para a visão "Todos")
+  const resumoBancos = listaBancos.length > 1 ? listaBancos.map(b => {
+    const ms = porMes(todosBancos.filter(l => chaveBanco(nomeBanco(l)) === b.k)), q = ms.length || 1;
+    const e = ms.reduce((a, m) => a + m.e, 0) / q, sd = ms.reduce((a, m) => a + m.s, 0) / q;
+    return { ...b, meses: ms.length, e, s: sd };
+  }) : [];
   const n = meses.length || 1;
   const medE = meses.reduce((a, m) => a + m.e, 0) / n, medS = meses.reduce((a, m) => a + m.s, 0) / n;
   const cats = [...new Set(todos.map(l => l.categoria))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -2601,6 +2623,15 @@ function abaConta() {
   const pendentes = classificaveis.length - feitos;
 
   return `
+  ${listaBancos.length > 1 ? `<div class="bancos-sel" role="tablist" aria-label="Ver a apuração de qual banco">
+    <button class="${!bancoAtual ? 'on' : ''}" data-acao="banco-sel" data-banco="" role="tab" aria-selected="${!bancoAtual}"><i class="ti ti-stack-2"></i> Todos os bancos</button>
+    ${listaBancos.map(b => `<button class="${bancoAtual?.k === b.k ? 'on' : ''}" data-acao="banco-sel" data-banco="${esc(b.k)}" role="tab" aria-selected="${bancoAtual?.k === b.k}"><i class="ti ti-building-bank"></i> ${esc(b.nome)}</button>`).join('')}
+  </div>` : ''}
+  ${!bancoAtual && resumoBancos.length ? `<div class="bancos-res">${resumoBancos.map(b => `<button class="card" data-acao="banco-sel" data-banco="${esc(b.k)}" title="Ver só a apuração do ${esc(b.nome)}">
+      <div class="br-cab"><b>${esc(b.nome)}</b><span class="fraco">${b.meses} mês(es) · ver separado <i class="ti ti-arrow-right"></i></span></div>
+      <div class="br-num"><div><small>Entrada média</small><b class="num" style="color:var(--verde)">${brl(b.e)}</b></div><div><small>Saída média</small><b class="num">${brl(b.s)}</b></div><div><small>Saldo médio</small><b class="num" style="color:${b.e - b.s >= 0 ? 'var(--texto)' : 'var(--vermelho)'}">${brl(b.e - b.s)}</b></div></div>
+    </button>`).join('')}</div>` : ''}
+  ${bancoAtual ? `<div class="alerta azul" style="margin-bottom:12px"><i class="ti ti-filter"></i><span>Mostrando só a apuração do <b>${esc(bancoAtual.nome)}</b>. Transferências entre os bancos do cliente aparecem aqui como entrada ou saída deste banco.</span><button class="btn" data-acao="banco-sel" data-banco="" style="margin-left:auto;padding:5px 10px;font-size:12.5px">Ver todos</button></div>` : ''}
   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
     <div class="stats"><span><i class="ti ti-file"></i> ${docs.length} extrato(s)</span><span><i class="ti ti-list"></i> ${todos.length} transações</span><span><i class="ti ti-building-bank"></i> ${bancos.length} banco(s)</span><span><i class="ti ti-calendar"></i> ${meses.length} mês(es)</span></div>
     ${E.mesSel ? `<button class="btn" data-acao="mes" data-mes="" style="padding:6px 11px;font-size:13px"><i class="ti ti-x"></i> Ver todos os meses</button>` : ''}
@@ -3886,6 +3917,7 @@ document.addEventListener('click', async ev => {
     case 'pf-contato-limpar': E.pfEditCont = false; pfSalvarFicha({ proximoContato: { data: null, hora: '', duracao: 60, motivo: '' } }, 'Próximo contato removido'); break;
     case 'aba': marcarAnimacao(); E.aba = el.dataset.aba; E.sel.clear(); history.replaceState(null, '', `#/cliente/${E.cli.cliente.id}/${E.aba}`); desenharCliente(); break;
     case 'mes': E.mesSel = el.dataset.mes || null; desenharConteudo(); break;
+    case 'banco-sel': E.bancoSel = el.dataset.banco || null; E.mesSel = null; desenharConteudo(); break;
     case 'mix': E.modoMix = el.dataset.modo; desenharConteudo(); break;
     case 'filtro': E.filtroCat[el.dataset.cat] = !E.filtroCat[el.dataset.cat]; if (E.aba !== 'conta') { E.aba = 'conta'; desenharCliente(); } else desenharConteudo(); break;
     case 'filtro-limpar': E.filtroCat = {}; desenharConteudo(); break;
