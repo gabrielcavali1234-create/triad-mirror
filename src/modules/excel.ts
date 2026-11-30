@@ -101,7 +101,7 @@ const NOME_SITUACAO: Record<Situacao, string> = { incluido: 'No resumo', excluid
 function abaResumo(wb: ExcelJS.Workbook, r: ReturnType<typeof consolidar>, entrada: EntradaExcel) {
     const ws = wb.addWorksheet('Resumo', { views: [{ showGridLines: false }], pageSetup: { fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
     larguras(ws, [48, 20, 14]);
-    titulo(ws, 'TRIAD Mirror — Resumo da análise', 3);
+    titulo(ws, 'DEES Company — Resumo da análise', 3);
     ws.addRow([]);
     const s = r.resumo, e = s.endividamentoCartao;
     const geradoEm = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
@@ -303,7 +303,7 @@ export async function gerarExcel(entrada: EntradaExcel): Promise<Buffer> {
     const r = consolidar({ ...entrada, extratos, faturas });
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'TRIAD Mirror';
+    wb.creator = 'DEES Company';
     wb.created = new Date();
     const usados = new Set<string>();
 

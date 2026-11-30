@@ -6,8 +6,11 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '29/11/2026 · Apuração por banco';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
-<title>TRIAD Mirror</title>
+const VERSAO_SISTEMA = '29/11/2026 · DEES Company';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+<title>DEES Company</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
+<link rel="apple-touch-icon" href="/img/icone-dees-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap">
@@ -1086,7 +1089,7 @@ function topo(extraDir = '') {
 // LOGIN
 // ════════════════════════════════════════════════════════════════════════
 function telaLogin() {
-  document.title = 'Entrar — TRIAD Mirror';
+  document.title = 'Entrar — DEES Company';
   $('#app').innerHTML = `<div class="login">${botaoTema()}
     <div class="esq">
       <div class="logo"><img src="/img/logo-dees-destaque.png" alt="Dees" class="logo-img grande logo-tema-claro"><img src="/img/logo-dees-claro.png" alt="Dees" class="logo-img grande logo-tema-escuro"></div>
@@ -1130,7 +1133,7 @@ function telaLogin() {
 // CLIENTES
 // ════════════════════════════════════════════════════════════════════════
 async function telaClientes() {
-  document.title = 'Painel — TRIAD Mirror';
+  document.title = 'Painel — DEES Company';
   $('#app').innerHTML = topo() + `<main><div class="carregando">Carregando sua carteira…</div></main>`;
   try { E.painel = await api('GET', '/api/app/painel'); }
   catch (e) { return telaErro(e.message); }
@@ -1227,7 +1230,7 @@ async function telaCliente(id, silencioso) {
   if (!silencioso) $('#app').innerHTML = topo() + `<main><div class="carregando">Abrindo análise…</div></main>`;
   try { E.cli = await api('GET', '/api/app/clientes/' + id); }
   catch (e) { return telaErro(e.message); }
-  document.title = E.cli.cliente.nome + ' — TRIAD Mirror';
+  document.title = E.cli.cliente.nome + ' — DEES Company';
   desenharCliente();
 }
 
@@ -3431,7 +3434,7 @@ async function telaFicha(id) {
   E.ficha.f.dividas = (E.ficha.f.dividas || []).map(x => ({ ...x, nome: String(x.nome || '').trim() || (x.tipo === 'outro' ? '' : DIVIDA_TXT[x.tipo] || '') }));
   // ficha antiga (só o texto "objetivo"): vira um objetivo "outro" para não perder
   if (c?.objetivo && !E.ficha.f.objetivos.length) E.ficha.f.objetivos = [{ tipo: 'outro', descricao: c.objetivo.slice(0, 120), valor: null, prazo: null }];
-  document.title = (c ? 'Ficha de ' + c.nome : 'Novo cliente') + ' — TRIAD Mirror';
+  document.title = (c ? 'Ficha de ' + c.nome : 'Novo cliente') + ' — DEES Company';
   desenharFicha();
 }
 
