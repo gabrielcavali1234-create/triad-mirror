@@ -104,6 +104,17 @@ export interface Ajuste {
     atualizado_por_id?: string | null;
 }
 
+export interface RegraClasseRow {
+    id: string;
+    cliente_id: string | null;           // null = vale para todos os clientes
+    chave: string;
+    exemplo: string | null;
+    classe: NonNullable<Ajuste['classe']>;
+    criado_por: string | null;
+    criado_por_id: string | null;
+    criado_em: string;
+}
+
 export interface DocumentoResumo {
     tipo: 'extrato' | 'fatura';
     banco?: string | null;
@@ -157,6 +168,10 @@ export interface Repositorio {
     excluirDocumento(id: string): Promise<void>;
     listarAjustes(documentoIds: string[]): Promise<Ajuste[]>;
     salvarAjustes(salvar: Ajuste[], remover: { documento_id: string; lancamento_ref: number }[]): Promise<void>;
+    /** regras do cliente + as de todos os clientes */
+    listarRegras(clienteId: string | null): Promise<RegraClasseRow[]>;
+    salvarRegra(r: Omit<RegraClasseRow, 'id' | 'criado_em'>): Promise<RegraClasseRow>;
+    excluirRegra(id: string): Promise<void>;
     listarArquivos(clienteId: string): Promise<Arquivo[]>;
     obterArquivo(id: string): Promise<Arquivo | null>;
     inserirArquivo(a: NovoArquivo): Promise<Arquivo>;
@@ -335,6 +350,29 @@ class RepoSupabase implements Repositorio {
         }
     }
 
+    async listarRegras(clienteId: string | null): Promise<RegraClasseRow[]> {
+        let q = this.db.from('mirror_regras_classe').select('*').order('criado_em', { ascending: false });
+        q = clienteId ? q.or(`cliente_id.is.null,cliente_id.eq.${clienteId}`) : q.is('cliente_id', null);
+        const { data, error } = await q;
+        if (error) { console.error('[Regras] não listou (rodou a 009?):', error.message); return []; }
+        return (data || []) as RegraClasseRow[];
+    }
+    async salvarRegra(r: Omit<RegraClasseRow, 'id' | 'criado_em'>): Promise<RegraClasseRow> {
+        // mesma chave no mesmo escopo: troca a classe
+        let q = this.db.from('mirror_regras_classe').select('id').eq('chave', r.chave);
+        q = r.cliente_id ? q.eq('cliente_id', r.cliente_id) : q.is('cliente_id', null);
+        const { data: existe } = await q.maybeSingle();
+        const { data, error } = existe
+            ? await this.db.from('mirror_regras_classe').update({ classe: r.classe, exemplo: r.exemplo, criado_por: r.criado_por, criado_por_id: r.criado_por_id }).eq('id', (existe as any).id).select().single()
+            : await this.db.from('mirror_regras_classe').insert(r).select().single();
+        if (error) this.falhar(error, 'salvar regra');
+        return data as RegraClasseRow;
+    }
+    async excluirRegra(id: string): Promise<void> {
+        const { error } = await this.db.from('mirror_regras_classe').delete().eq('id', id);
+        if (error) this.falhar(error, 'excluir regra');
+    }
+
     async listarArquivos(clienteId: string): Promise<Arquivo[]> {
         const { data, error } = await this.db.from('mirror_arquivos').select('*').eq('cliente_id', clienteId).order('criado_em', { ascending: false });
         if (error) this.falhar(error, 'listar arquivos');
@@ -455,6 +493,14 @@ class RepoMemoria implements Repositorio {
         for (const a of salvar) this.ajustes.set(`${a.documento_id}:${a.lancamento_ref}`, { ...a });
         for (const r of remover) this.ajustes.delete(`${r.documento_id}:${r.lancamento_ref}`);
     }
+    private regras: RegraClasseRow[] = [];
+    async listarRegras(clienteId: string | null) { return this.regras.filter(r => r.cliente_id === null || r.cliente_id === clienteId); }
+    async salvarRegra(r: Omit<RegraClasseRow, 'id' | 'criado_em'>) {
+        const ex = this.regras.find(x => x.chave === r.chave && x.cliente_id === r.cliente_id);
+        if (ex) { Object.assign(ex, r); return ex; }
+        const nova = { ...r, id: crypto.randomUUID(), criado_em: this.agora() }; this.regras.unshift(nova); return nova;
+    }
+    async excluirRegra(id: string) { this.regras = this.regras.filter(r => r.id !== id); }
 }
 
 export const MODO_DEV = process.env.MIRROR_MODO_DEV === '1';

@@ -3,6 +3,7 @@
 // As rotas antigas /api/mirror/* (página /teste) continuam funcionando.
 // ══════════════════════════════════════════════════════════════════════════
 import { montarCalendario } from '../modules/calendario';
+import { chaveRegra } from '../modules/consolidacao';
 import fs from 'fs';
 import path from 'path';
 import express, { Request, Response } from 'express';
@@ -252,6 +253,9 @@ router.patch('/api/app/clientes/:id', rota(async (req, res) => {
 // ─── Apuração (cliente + análise + documentos + ajustes, já consolidado) ─
 async function montarApuracao(analiseId: string) {
     const docs = await repo!.listarDocumentos(analiseId);
+    const analiseReg = await repo!.obterAnalise(analiseId);
+    const regras = (await repo!.listarRegras(analiseReg?.cliente_id || null))
+        .map(r => ({ id: r.id, chave: r.chave, classe: r.classe as any, escopo: (r.cliente_id ? 'cliente' : 'todos') as 'cliente' | 'todos', exemplo: r.exemplo }));
     const ajustesRows = await repo!.listarAjustes(docs.map(d => d.id));
     const ajustes: Record<string, AjusteLancamento> = {};
     for (const a of ajustesRows) ajustes[`${a.documento_id}:${a.lancamento_ref}`] = a;
@@ -261,7 +265,8 @@ async function montarApuracao(analiseId: string) {
         extratos: extratos.map(d => d.resultado),
         faturas: faturas.map(d => d.resultado),
         idsDocumentos: { extratos: extratos.map(d => d.id), faturas: faturas.map(d => d.id) },
-        ajustes
+        ajustes,
+        regras
     };
     return { docs, entrada, apuracao: consolidar(entrada) };
 }
@@ -560,6 +565,39 @@ router.put('/api/app/analises/:id/ajustes', rota(async (req, res) => {
     await repo.salvarAjustes(salvar, remover);
     const { apuracao } = await montarApuracao(analise.id);
     res.json({ apuracao, plano: planoDaAnalise(analise, apuracao, await repo.obterCliente(analise.cliente_id)), salvoEm: new Date().toISOString() });
+}));
+
+// ─── Regras "lembrar sempre" ─────────────────────────────────────────────
+// A classificação de um lançamento vira regra: tudo o que chegar depois com a
+// mesma descrição (deste cliente ou de todos) já entra classificado.
+router.get('/api/app/regras', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const cli = String(req.query.cliente || '');
+    res.json({ regras: await repo.listarRegras(UUID.test(cli) ? cli : null) });
+}));
+router.post('/api/app/regras', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const classe = String(req.body?.classe || ''), escopo = req.body?.escopo === 'cliente' ? 'cliente' : 'todos';
+    const descricao = String(req.body?.descricao || '').slice(0, 200);
+    const chave = String(req.body?.chave || '').trim() ? String(req.body.chave).trim().toUpperCase().slice(0, 60) : chaveRegra(descricao);
+    if (!CLASSES.has(classe)) return res.status(400).json({ error: 'Classificação inválida.' });
+    if (chave.replace(/ /g, '').length < 3) return res.status(400).json({ error: 'Não deu para tirar um nome reconhecível dessa descrição.' });
+    const analise = UUID.test(String(req.body?.analiseId || '')) ? await repo.obterAnalise(String(req.body.analiseId)) : null;
+    const clienteId = escopo === 'cliente' ? (analise?.cliente_id || null) : null;
+    if (escopo === 'cliente' && !clienteId) return res.status(400).json({ error: 'Cliente não encontrado para a regra.' });
+    const regra = await repo.salvarRegra({ cliente_id: clienteId, chave, exemplo: descricao || null, classe: classe as any, criado_por: req.usuario!.nome, criado_por_id: req.usuario!.id });
+    if (!analise) return res.json({ regra });
+    const { apuracao } = await montarApuracao(analise.id);
+    res.json({ regra, apuracao, plano: planoDaAnalise(analise, apuracao, await repo.obterCliente(analise.cliente_id)) });
+}));
+router.delete('/api/app/regras/:id', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    if (!UUID.test(pid(req))) return res.status(400).json({ error: 'Regra inválida.' });
+    await repo.excluirRegra(pid(req));
+    const analise = UUID.test(String(req.query.analise || '')) ? await repo.obterAnalise(String(req.query.analise)) : null;
+    if (!analise) return res.json({ ok: true });
+    const { apuracao } = await montarApuracao(analise.id);
+    res.json({ ok: true, apuracao, plano: planoDaAnalise(analise, apuracao, await repo.obterCliente(analise.cliente_id)) });
 }));
 
 router.patch('/api/app/analises/:id', rota(async (req, res) => {

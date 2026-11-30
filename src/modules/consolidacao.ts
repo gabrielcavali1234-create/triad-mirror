@@ -65,6 +65,8 @@ export interface Lancamento {
     incluidoNoResumo: boolean;         // = situacao === 'incluido'
     padraoIncluido: boolean;           // o que o sistema decidiu antes do analista mexer
     ajustadoPeloAnalista: boolean;
+    /** classificado sozinho por uma regra "lembrar sempre" (a chave da regra) */
+    classeRegra?: string;
     parcela?: string;                  // ex: "3/10"
     parcelaInicio?: string;            // YYYY-MM da fatura da 1ª parcela
     parcelaFim?: string;               // YYYY-MM da fatura da última parcela
@@ -83,6 +85,24 @@ export interface EntradaConsolidacao {
     idsDocumentos?: { extratos?: string[]; faturas?: string[] };
     /** ajustes do analista por id de lançamento */
     ajustes?: Record<string, AjusteLancamento>;
+    /** regras "lembrar sempre" (as do cliente primeiro, depois as de todos) */
+    regras?: RegraClasse[];
+}
+
+export interface RegraClasse { id?: string; chave: string; classe: Classe; escopo: 'cliente' | 'todos'; exemplo?: string | null }
+
+// ── Regras de classificação ("lembrar sempre") ──────────────────────────────
+const PALAVRAS_GENERICAS = new Set(['PAGAMENTO', 'PAGTO', 'PGTO', 'PAG', 'DE', 'DA', 'DO', 'DAS', 'DOS', 'E', 'CONTA', 'CONTAS', 'PIX', 'ENVIADO', 'ENVIADA', 'RECEBIDO',
+    'RECEBIDA', 'TED', 'DOC', 'TRANSF', 'TRANSFERENCIA', 'DEBITO', 'DEB', 'AUTOMATICO', 'AUT', 'COMPRA', 'CARTAO', 'BOLETO', 'QR', 'QRS', 'CODE', 'PARA', 'NO', 'NA', 'EM',
+    'VIA', 'APP', 'ONLINE', 'LTDA', 'SA', 'ME', 'EIRELI', 'CREDITO', 'CRED']);
+const tokens = (s: string) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/[^A-Z ]+/g, ' ').split(/\s+/).filter(t => t.length >= 2 && !PALAVRAS_GENERICAS.has(t));
+/** Chave de uma regra: as 2 primeiras palavras que identificam a conta ("Pagamento de conta Enel SP" → "ENEL SP"). */
+export function chaveRegra(descricao: string): string { return tokens(descricao).slice(0, 2).join(' '); }
+/** A regra vale se todas as palavras da chave aparecem na descrição. */
+export function regraCasa(chave: string, descricao: string): boolean {
+    const k = chave.split(' ').filter(Boolean); if (!k.length || chave.replace(/ /g, '').length < 3) return false;
+    const t = new Set(tokens(descricao)); return k.every(x => t.has(x));
 }
 
 const REGEX_TRANSFERENCIA = /\b(pix|ted|doc|transf|transfer[eê]ncia|tef)\b/i;
@@ -192,9 +212,12 @@ export function consolidar(entrada: EntradaConsolidacao) {
     };
 
     /** Monta o lançamento aplicando os ajustes do analista por cima do que a IA leu. */
+    const regras = [...(entrada.regras || [])].sort((a, b) => (a.escopo === 'cliente' ? 0 : 1) - (b.escopo === 'cliente' ? 0 : 1));
     const montar = (base: Omit<Lancamento, 'situacao' | 'classe' | 'parcelaCartao' | 'incluidoNoResumo' | 'ajustadoPeloAnalista' | 'categoriaIA' | 'subcategoriaIA' | 'observacao'>): Lancamento => {
         const aj = ajustes[base.id] || {};
         const situacao = situacaoDe(base.id, base.padraoIncluido);
+        const parcela = ehParcelaCartao(base);
+        const regra = !aj.classe && regras.length ? regras.find(r => regraCasa(r.chave, base.descricao) && (!parcela || CLASSES_PARCELA.has(r.classe))) : undefined;
         return {
             ...base,
             categoriaIA: base.categoria,
@@ -204,8 +227,9 @@ export function consolidar(entrada: EntradaConsolidacao) {
             observacao: aj.observacao || undefined,
             situacao,
             // parcela de cartão: só custo fixo ou variável (o resto volta para "a classificar")
-            classe: ehParcelaCartao(base) ? (aj.classe && CLASSES_PARCELA.has(aj.classe) ? aj.classe : null) : (aj.classe || null),
-            parcelaCartao: ehParcelaCartao(base),
+            classe: parcela ? (aj.classe && CLASSES_PARCELA.has(aj.classe) ? aj.classe : regra ? regra.classe : null) : (aj.classe || regra?.classe || null),
+            ...(regra ? { classeRegra: regra.chave } : {}),
+            parcelaCartao: parcela,
             incluidoNoResumo: situacao === 'incluido',
             ajustadoPeloAnalista: !!(aj.categoria || aj.subcategoria || aj.observacao || aj.situacao || aj.classe)
         };

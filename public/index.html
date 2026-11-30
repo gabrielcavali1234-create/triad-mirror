@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '29/11/2026 · DEES Company';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '30/11/2026 · Classificação lembrada';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -607,6 +607,11 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .bancos-res .card{margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:14px 16px;transition:border-color .15s,transform .15s}.bancos-res .card:hover{border-color:var(--borda-forte);transform:translateY(-1px)}
 .br-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.br-cab span{font-size:12px}
 .br-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.br-num small{display:block;font-size:11.5px;color:var(--fraco)}.br-num b{font-size:15px}
+.cls-lembrar{border-top:1px solid var(--borda2);margin-top:4px;padding:9px 9px 6px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.cls-lembrar label{display:flex;align-items:center;gap:7px;cursor:pointer}.cls-lembrar input{width:16px;height:16px;accent-color:var(--botao)}.cls-lembrar select{font-size:12.5px;padding:4px 6px;margin-left:23px;width:auto}
+.cls-auto{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:var(--botao-fundo);color:var(--texto);border-radius:4px;padding:1px 5px;margin-left:6px}
+.rg-li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--borda2)}.rg-k{font-family:ui-monospace,monospace;font-size:12.5px;font-weight:700;background:var(--linha-hover);padding:3px 7px;border-radius:5px;white-space:nowrap}
+.rg-tx{flex:1;min-width:0}.rg-tx b{display:block}.rg-tx small{display:block;color:var(--suave);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .progresso-cls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--branco);border:1px solid var(--borda);border-radius:var(--r-painel);padding:12px 16px;margin-bottom:14px;font-size:13px}
 .progresso-cls .trilho{flex:1 1 160px;height:6px;background:var(--borda2);border-radius:0;overflow:hidden;min-width:120px}
 .progresso-cls .trilho span{display:block;height:100%;background:var(--primaria);transition:width .4s}
@@ -2522,7 +2527,7 @@ function linha(l) {
       ${l.observacao ? `<div class="nota"><i class="ti ti-note"></i> ${esc(l.observacao)}</div>` : ''}${aviso}</div>
     <div class="cat-col"><button class="cat ${mudouCat ? 'mudou' : ''}" data-acao="editar" data-id="${l.id}" title="${mudouCat ? 'Alterado pelo analista. A IA tinha sugerido: ' + esc(l.categoriaIA + (l.subcategoriaIA ? ' › ' + l.subcategoriaIA : '')) : 'Clique para mudar'}">
       <span class="ponto" style="background:${corDe(l.categoria)}"></span><b>${esc(l.categoria)}</b> <i class="ti ti-chevron-down"></i><br><span class="sub">${esc(l.subcategoria || 'Sem subcategoria')}</span></button>
-      ${classificavel(l) ? `<button class="cls ${l.classe || ''}" data-acao="menu-cls" data-id="${l.id}" title="${l.parcelaCartao ? 'Parcela do cartão: diga se é custo fixo ou variável' : 'Onde este lançamento entra na planilha da consultoria'}"><span><i class="ti ti-table"></i> ${l.classe ? NOME_CLASSE[l.classe] : l.parcelaCartao ? 'Parcela: fixo ou variável?' : 'A classificar'}</span><i class="ti ti-chevron-down"></i></button>` : ''}</div>
+      ${classificavel(l) ? `<button class="cls ${l.classe || ''}" data-acao="menu-cls" data-id="${l.id}" title="${l.parcelaCartao ? 'Parcela do cartão: diga se é custo fixo ou variável' : 'Onde este lançamento entra na planilha da consultoria'}"><span><i class="ti ti-table"></i> ${l.classe ? NOME_CLASSE[l.classe] : l.parcelaCartao ? 'Parcela: fixo ou variável?' : 'A classificar'}${l.classeRegra && l.classe ? `<em class="cls-auto" title="Classificado sozinho: regra &quot;${esc(l.classeRegra)}&quot;">lembrado</em>` : ''}</span><i class="ti ti-chevron-down"></i></button>` : ''}</div>
     <span class="valor num ${l.direcao === 'entrada' ? 'entrada' : 'saida'}">${l.direcao === 'entrada' ? '+ ' : '− '}${brl(l.valor)}</span>
     <div class="acoes-linha"><button class="sit ${l.situacao}" data-acao="menu-sit" data-id="${l.id}">${NOME_SIT[l.situacao]} <i class="ti ti-chevron-down"></i></button>
       <button class="icone-btn ${l.observacao ? 'tem' : ''}" data-acao="editar" data-id="${l.id}" data-foco="obs" title="Observação" aria-label="Observação"><i class="ti ti-message-2"></i></button></div>
@@ -2584,7 +2589,9 @@ function grupoMes(g, conteudoBlocos, filtrados) {
 
 // ─── ABA CONTA BANCÁRIA (estilo TRIAD) ──────────────────────────────────
 function progressoCls(feitos, total, pendentes, extra) {
-  return `<div class="progresso-cls"><span><i class="ti ti-table"></i> <b>Planilha da consultoria:</b> ${feitos} de ${total} classificados${extra || ''}</span>
+  const auto = lancs().filter(l => l.classeRegra && l.classe).length;
+  return `<div class="progresso-cls"><span><i class="ti ti-table"></i> <b>Planilha da consultoria:</b> ${feitos} de ${total} classificados${auto ? ` <span class="fraco">(${auto} sozinhos, por regra)</span>` : ''}${extra || ''}</span>
+    <button class="fc" data-acao="regras" title="Classificações que o sistema lembra"><i class="ti ti-bookmark"></i> Lembradas</button>
     <span class="trilho"><span style="width:${total ? Math.round(feitos / total * 100) : 0}%"></span></span>
     ${pendentes ? `<button class="fc ${E.soPendentes ? 'on' : ''}" data-acao="so-pendentes">${E.soPendentes ? 'Mostrando só os' : 'Mostrar só os'} ${pendentes} a classificar</button>` : '<span class="pill verde"><i class="ti ti-check"></i> Tudo classificado</span>'}</div>`;
 }
@@ -3044,6 +3051,30 @@ function menuSituacao(btn, id) {
   m.style.top = (window.scrollY + r.bottom + 6) + 'px';
   m.style.left = Math.max(8, Math.min(window.scrollX + r.right - m.offsetWidth, window.scrollX + document.documentElement.clientWidth - m.offsetWidth - 8)) + 'px';
 }
+// ── Regras "lembrar sempre" (mesma chave do servidor: src/modules/consolidacao.ts) ──
+const GENERICAS_REGRA = new Set(['PAGAMENTO', 'PAGTO', 'PGTO', 'PAG', 'DE', 'DA', 'DO', 'DAS', 'DOS', 'E', 'CONTA', 'CONTAS', 'PIX', 'ENVIADO', 'ENVIADA', 'RECEBIDO', 'RECEBIDA', 'TED', 'DOC', 'TRANSF', 'TRANSFERENCIA', 'DEBITO', 'DEB', 'AUTOMATICO', 'AUT', 'COMPRA', 'CARTAO', 'BOLETO', 'QR', 'QRS', 'CODE', 'PARA', 'NO', 'NA', 'EM', 'VIA', 'APP', 'ONLINE', 'LTDA', 'SA', 'ME', 'EIRELI', 'CREDITO', 'CRED']);
+const chaveRegra = d => String(d || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]+/g, ' ').split(/\s+/).filter(t => t.length >= 2 && !GENERICAS_REGRA.has(t)).slice(0, 2).join(' ');
+const ESCOPO_REGRA = () => { try { return localStorage.getItem('mirror.escopoRegra') || 'todos'; } catch { return 'todos'; } };
+async function criarRegra(l, classe, escopo) {
+  try {
+    const r = await api('POST', '/api/app/regras', { descricao: l.descricao, classe, escopo, analiseId: E.cli.analise.id });
+    if (r.apuracao) { E.cli.apuracao = r.apuracao; if (r.plano) E.cli.plano = r.plano; }
+    const n = lancs().filter(x => x.classeRegra === r.regra.chave).length;
+    toast(`Lembrado: "${r.regra.chave}" → ${NOME_CLASSE[classe]} ${escopo === 'cliente' ? 'neste cliente' : 'em todos os clientes'}${n ? ` · ${n} outro(s) já classificado(s)` : ''}`);
+    desenharConteudo();
+  } catch (e) { toast('Não foi possível lembrar: ' + e.message, true); }
+}
+async function modalRegras() {
+  abrirModal('<div class="carregando">Carregando regras…</div>');
+  let regras = [];
+  try { regras = (await api('GET', '/api/app/regras?cliente=' + E.cli.cliente.id)).regras; } catch (e) { $('#fundoModal .modal').innerHTML = `<p>${esc(e.message)}</p>`; return; }
+  const linha = r => `<div class="rg-li"><span class="rg-k">${esc(r.chave)}</span><span class="rg-tx"><b>${NOME_CLASSE[r.classe] || r.classe}</b><small>${r.cliente_id ? 'Só ' + esc(E.cli.cliente.nome.split(' ')[0]) : 'Todos os clientes'}${r.exemplo ? ' · ex.: ' + esc(r.exemplo) : ''}</small></span>
+    <button class="btn" data-acao="regra-excluir" data-id="${r.id}" title="Esquecer esta regra"><i class="ti ti-trash"></i></button></div>`;
+  $('#fundoModal .modal').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">Classificações lembradas</h2><button class="btn" data-acao="fechar-modal" aria-label="Fechar"><i class="ti ti-x"></i></button></div>
+    <p class="suave" style="margin:6px 0 14px">Todo extrato ou fatura que chegar com essas descrições já entra classificado. Para criar uma, classifique um lançamento e marque "Lembrar sempre".</p>
+    ${regras.length ? regras.map(linha).join('') : '<p class="fraco">Nenhuma ainda.</p>'}`;
+}
+
 function menuClasse(btn, ids) {
   fecharMenus();
   const lista = lancs().filter(l => ids.includes(l.id));
@@ -3062,7 +3093,9 @@ function menuClasse(btn, ids) {
   let opcoes = soParcelas ? CLASSES_PARCELA : temParcela ? CLASSES.filter(([c]) => c === 'fixo' || c === 'variavel') : CLASSES.filter(([c]) => c !== 'cartao_vista' || temCartao || atual === c);
   if (temCartao && !temParcela) opcoes.sort((a, b) => (b[0] === 'cartao_vista') - (a[0] === 'cartao_vista'));
   m.innerHTML = `<div class="fraco" style="font-size:12px;padding:6px 9px 4px">${lista.length > 1 ? lista.length + ' lançamentos · ' : ''}${soParcelas ? 'Parcela do cartão: é custo fixo ou variável?' : temParcela ? 'Inclui parcelas do cartão: só fixo ou variável' : 'Onde entra na planilha da consultoria'}</div>` + opcoes.map(([c, ic, t, d]) => `<button data-acao="cls-escolher" data-ids="${ids.join(',')}" data-cls="${c}"><i class="ti ${ic}" style="font-size:17px;margin-top:1px"></i><span><b>${t}${atual === c ? ' ✓' : ''}</b><small>${d}</small>${aviso(c)}</span></button>`).join('')
-    + (lista.some(l => l.classe) ? `<button data-acao="cls-escolher" data-ids="${ids.join(',')}" data-cls=""><i class="ti ti-eraser" style="font-size:17px;margin-top:1px"></i><span><b>Voltar para "a classificar"</b></span></button>` : '');
+    + (lista.some(l => l.classe) ? `<button data-acao="cls-escolher" data-ids="${ids.join(',')}" data-cls=""><i class="ti ti-eraser" style="font-size:17px;margin-top:1px"></i><span><b>Voltar para "a classificar"</b></span></button>` : '')
+    + (lista.length === 1 && chaveRegra(lista[0].descricao).replace(/ /g, '').length >= 3 ? `<div class="cls-lembrar"><label><input type="checkbox" id="clsLembrar" ${lista[0].classeRegra ? 'checked' : ''}> <span>Lembrar sempre <b>"${esc(chaveRegra(lista[0].descricao))}"</b></span></label>
+        <select id="clsEscopo" aria-label="Onde lembrar"><option value="todos" ${ESCOPO_REGRA() === 'todos' ? 'selected' : ''}>em todos os clientes</option><option value="cliente" ${ESCOPO_REGRA() === 'cliente' ? 'selected' : ''}>só neste cliente</option></select></div>` : '');
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect();
   m.style.top = (window.scrollY + r.bottom + 6) + 'px';
@@ -3949,13 +3982,23 @@ document.addEventListener('click', async ev => {
       menuClasse(el, ids); break;
     }
     case 'cls-escolher': {
+      const lembrar = $('#clsLembrar')?.checked, escopo = $('#clsEscopo')?.value || 'todos';
+      try { localStorage.setItem('mirror.escopoRegra', escopo); } catch {}
       fecharMenus();
       const ids = (el.dataset.ids || '').split(',').filter(Boolean);
+      if (lembrar && ids.length === 1 && el.dataset.cls) { const l = lancs().find(x => x.id === ids[0]); if (l) { await aplicarAjustes([{ id: ids[0], classe: el.dataset.cls }]); criarRegra(l, el.dataset.cls, escopo); break; } }
       if (ids.length > 1) E.sel.clear();
       aplicarAjustes(ids.map(i => ({ id: i, classe: el.dataset.cls || null })));
       break;
     }
     case 'juntar-todos': el.closest('.juntar')?.classList.toggle('off', !el.checked); break;
+    case 'regras': modalRegras(); break;
+    case 'regra-excluir': {
+      el.disabled = true;
+      try { const r = await api('DELETE', '/api/app/regras/' + id + '?analise=' + E.cli.analise.id); if (r.apuracao) { E.cli.apuracao = r.apuracao; if (r.plano) E.cli.plano = r.plano; } toast('Regra esquecida'); desenharConteudo(); modalRegras(); }
+      catch (e) { el.disabled = false; toast(e.message, true); }
+      break;
+    }
     case 'so-pendentes': E.soPendentes = !E.soPendentes; desenharConteudo(); break;
     case 'ir-pendentes': { fecharModal(); E.soPendentes = true; E.mesSel = null;
       const destino = el.dataset.aba || 'conta';
