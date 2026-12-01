@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · Como chegamos no mês';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · DRE do mês e tema preto';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -616,6 +616,10 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .dm-at-li.info{background:var(--linha-hover)}.dm-at-li.info>i{color:var(--suave)}
 .dm-li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--borda2)}.dm-li:first-child{border-top:0}.dm-tx{min-width:0}.dm-tx small{display:block;font-size:12.5px;color:var(--suave);margin-top:2px;line-height:1.4}.dm-li>b{white-space:nowrap}
 .dm-tot{border-top:2px solid var(--borda)}
+.dm-caixa{flex-basis:100%;border-top:1px solid var(--borda);padding-top:10px;font-size:13px;color:var(--suave)}.dm-caixa b{font-size:13px!important;color:var(--texto)}
+.dm-abas{margin:0 0 12px}
+.dm-t{width:100%;border-collapse:collapse;font-size:13.5px}.dm-t th{font-size:11.5px;color:var(--fraco);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--borda)}
+.dm-t td{padding:7px 8px;border-bottom:1px solid var(--borda2);vertical-align:top}.dm-t .num{text-align:right;white-space:nowrap}.dm-t tr.dm-forte td{background:var(--linha-hover)}.dm-t tr.dm-res td{border-top:2px solid var(--texto);font-size:14.5px}
 .dm-det{margin-top:8px;border:1px solid var(--borda2);border-radius:8px;padding:8px 12px}.dm-det summary{cursor:pointer;font-size:13.5px;color:var(--suave)}.dm-det[open] summary{margin-bottom:6px}
 .cls-lembrar{border-top:1px solid var(--borda2);margin-top:4px;padding:9px 9px 6px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .cls-lembrar label{display:flex;align-items:center;gap:7px;cursor:pointer}.cls-lembrar input{width:16px;height:16px;accent-color:var(--botao)}.cls-lembrar select{font-size:12.5px;padding:4px 6px;margin-left:23px;width:auto}
@@ -704,31 +708,31 @@ main > div > .card[style*="padding:16px"]{border:0;border-top:2px solid var(--te
 
 /* ── modo escuro: escolhido pelo analista, ou automático pelo sistema ── */
 :root[data-tema="escuro"]{
-  --tinta:#2A3530;--tinta2:#323E38;--tinta3:#3E4C45;--tinta-texto:#A9B3AD;--tinta-hover:#4C5B53;
-  --primaria:#1F7A55;--primaria-escura:#25915F;--primaria-texto:#7FD1A8;
+  --tinta:#1E1E1E;--tinta2:#262626;--tinta3:#333333;--tinta-texto:#ABABAB;--tinta-hover:#404040;
+  --primaria:#4A4A4A;--primaria-escura:#5A5A5A;--primaria-texto:#FFE680;
   --amarelo-claro:#3A3418;--amarelo-fundo:#2B2715;--marca:#FFE680;--marca-hover:#FFDB4D;--botao-fundo:#2E2814;
-  --fundo:#111714;--branco:#161E1A;--borda:#2A332E;--borda2:#222B26;--linha-hover:#1C2621;--borda-forte:#3C4741;
-  --texto:#E6EBE7;--suave:#B7C0BA;--fraco:#8E9892;--apagado:#5F6A64;
+  --fundo:#0A0A0A;--branco:#141414;--borda:#2A2A2A;--borda2:#202020;--linha-hover:#1B1B1B;--borda-forte:#3A3A3A;
+  --texto:#EBEBEB;--suave:#BDBDBD;--fraco:#939393;--apagado:#636363;
   --verde:#7FD1A8;--verde-fundo:#183126;--verde-borda:#2C5141;--verde-claro:#7FD1A8;
   --vermelho:#F2927F;--vermelho-fundo:#3A201C;
   --azul:#93B8E0;--azul-fundo:#1A2735;--azul-borda:#2E4258;--marrom:#E6CD78;
-  --sel-fundo:#242A1C;--alerta-borda:#B9982A;--alerta-texto:#F1E3B0;--aviso-texto:#C6DAF0;--cal-barra:#3F7A61;
+  --sel-fundo:#262418;--alerta-borda:#B9982A;--alerta-texto:#F1E3B0;--aviso-texto:#C6DAF0;--cal-barra:#5A5A5A;
   --investimento:#A8D27A;--cartao-vista:#D3A6EC;--sombra-rgb:0,0,0;
-  --foco:0 0 0 3px rgba(127,209,168,.35);
+  --foco:0 0 0 3px rgba(255,230,128,.35);
   color-scheme:dark;
 }
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){
-  --tinta:#2A3530;--tinta2:#323E38;--tinta3:#3E4C45;--tinta-texto:#A9B3AD;--tinta-hover:#4C5B53;
-  --primaria:#1F7A55;--primaria-escura:#25915F;--primaria-texto:#7FD1A8;
+  --tinta:#1E1E1E;--tinta2:#262626;--tinta3:#333333;--tinta-texto:#ABABAB;--tinta-hover:#404040;
+  --primaria:#4A4A4A;--primaria-escura:#5A5A5A;--primaria-texto:#FFE680;
   --amarelo-claro:#3A3418;--amarelo-fundo:#2B2715;--marca:#FFE680;--marca-hover:#FFDB4D;--botao-fundo:#2E2814;
-  --fundo:#111714;--branco:#161E1A;--borda:#2A332E;--borda2:#222B26;--linha-hover:#1C2621;--borda-forte:#3C4741;
-  --texto:#E6EBE7;--suave:#B7C0BA;--fraco:#8E9892;--apagado:#5F6A64;
+  --fundo:#0A0A0A;--branco:#141414;--borda:#2A2A2A;--borda2:#202020;--linha-hover:#1B1B1B;--borda-forte:#3A3A3A;
+  --texto:#EBEBEB;--suave:#BDBDBD;--fraco:#939393;--apagado:#636363;
   --verde:#7FD1A8;--verde-fundo:#183126;--verde-borda:#2C5141;--verde-claro:#7FD1A8;
   --vermelho:#F2927F;--vermelho-fundo:#3A201C;
   --azul:#93B8E0;--azul-fundo:#1A2735;--azul-borda:#2E4258;--marrom:#E6CD78;
-  --sel-fundo:#242A1C;--alerta-borda:#B9982A;--alerta-texto:#F1E3B0;--aviso-texto:#C6DAF0;--cal-barra:#3F7A61;
+  --sel-fundo:#262418;--alerta-borda:#B9982A;--alerta-texto:#F1E3B0;--aviso-texto:#C6DAF0;--cal-barra:#5A5A5A;
   --investimento:#A8D27A;--cartao-vista:#D3A6EC;--sombra-rgb:0,0,0;
-  --foco:0 0 0 3px rgba(127,209,168,.35);
+  --foco:0 0 0 3px rgba(255,230,128,.35);
   color-scheme:dark;
 }}
 /* logo: versão escura no tema claro, versão clara no tema escuro */
@@ -983,7 +987,7 @@ function botaoTema() {
 }
 function atualizarTema() {
   document.querySelectorAll('.btn-tema').forEach(b => { b.outerHTML = botaoTema(); });
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = temaEscuro() ? '#111714' : '#FFFFFF';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = temaEscuro() ? '#0A0A0A' : '#FFFFFF';
 }
 function alternarTema() {
   const novo = temaEscuro() ? 'claro' : 'escuro';
@@ -1489,7 +1493,57 @@ function detalharMes(mes) {
   const pessoas = {}; R.gasto.filter(x => x.l.origem === 'extrato' && /Pix Enviado|Transfer/i.test(x.l.categoria) && !ehDoProprioCliente(x.l.descricao)).forEach(x => { const n = contraparte(x.l.descricao); pessoas[n] = (pessoas[n] || 0) + x.v; });
   Object.entries(pessoas).filter(([, v]) => v >= Math.max(1000, 0.08 * R.totGasto)).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([n, v]) => at.push({ tipo: 'info', t: `<b>${brl(v)} para ${esc(n)}</b> (${Math.round(v / R.totGasto * 100)}% do gasto). Vale confirmar o que é: família, despesa dividida, empréstimo?` }));
   R.atencao = at;
+  // visão do banco (caixa) e pontes
+  const ext = doMes.filter(l => l.origem === 'extrato');
+  R.extE = ext.filter(l => l.direcao === 'entrada').reduce((a, l) => a + l.valor, 0);
+  R.extS = ext.filter(l => l.direcao === 'saida').reduce((a, l) => a + l.valor, 0);
+  R.naoR = soma(R.naoRenda); R.naoG = soma(R.naoGasto);
+  R.cartao = soma(R.gasto.filter(x => x.l.origem === 'fatura'));
+  R.vGP = vGP; R.idsGP = gastoProprio.map(x => x.l.id); R.vRP = vRP;
   return R;
+}
+const agrupar = itens => { const g = {}; itens.forEach(x => { g[x.grupo] = (g[x.grupo] || 0) + x.v; }); return Object.entries(g).sort((a, b) => b[1] - a[1]); };
+const pctR = (v, base) => base > 0 ? Math.round(v / base * 100) + '%' : '—';
+function dmDre(R) {
+  const primeiro = E.cli.cliente.nome.split(' ')[0];
+  const idsGP = new Set(R.idsGP);
+  const linhas = agrupar(R.gasto.map(x => idsGP.has(x.l.id) ? { ...x, grupo: `Pix / transferências para o próprio ${primeiro}` } : x));
+  const cen = [['A. Como está hoje', R.totRenda, R.totGasto]];
+  if (R.vGP > 0.5) cen.push([`B. Saídas para o próprio ${primeiro} como "entre contas"`, R.totRenda, R.totGasto - R.vGP]);
+  const tr = (rot, v, cls = '', p = '') => `<tr class="${cls}"><td>${rot}</td><td class="num">${v}</td><td class="num fraco">${p}</td></tr>`;
+  return `<table class="dm-t"><thead><tr><th></th><th class="num">Valor</th><th class="num">% da renda</th></tr></thead><tbody>
+      ${tr('<b>RENDA</b>', '<b>' + brl(R.totRenda) + '</b>', 'dm-forte', '100%')}
+      ${linhas.map(([g, v]) => tr('(−) ' + esc(g), '− ' + brl(v), '', pctR(v, R.totRenda))).join('')}
+      ${tr('<b>= GASTO TOTAL</b>', '<b>− ' + brl(R.totGasto) + '</b>', 'dm-forte', pctR(R.totGasto, R.totRenda))}
+      ${tr(`<b>RESULTADO DO MÊS (${R.sobra >= 0 ? 'sobrou' : 'faltou'})</b>`, `<b style="color:${R.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${R.sobra < 0 ? '− ' : ''}${brl(Math.abs(R.sobra))}</b>`, 'dm-res', pctR(R.sobra, R.totRenda))}
+    </tbody></table>
+    <h3 class="dm-h">Comparativo: o resultado muda com cada acerto</h3>
+    <table class="dm-t"><thead><tr><th>Cenário</th><th class="num">Renda</th><th class="num">Gasto</th><th class="num">Resultado</th></tr></thead><tbody>
+      ${cen.map(([n, r, g]) => `<tr><td>${esc(n)}</td><td class="num">${brl(r)}</td><td class="num">${brl(g)}</td><td class="num"><b style="color:${r - g >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${r - g < 0 ? '− ' : ''}${brl(Math.abs(r - g))}</b></td></tr>`).join('')}
+      ${R.vRP > 500 ? `<tr><td>C. Pix do próprio ${esc(primeiro)} tratados como transferência dos dois lados</td><td class="num">${brl(R.totRenda - R.vRP)} + renda da outra conta</td><td class="num">${brl(R.totGasto - R.vGP)}</td><td class="num fraco">precisa do extrato da outra conta</td></tr>` : ''}
+    </tbody></table>`;
+}
+function dmBanco(R) {
+  const tr = (rot, v, cls = '') => `<tr class="${cls}"><td>${rot}</td><td class="num">${v}</td></tr>`;
+  const neg = v => '− ' + brl(v), pos = v => '+ ' + brl(v);
+  const varSaldo = R.extE - R.extS;
+  return `<h3 class="dm-h" style="margin-top:4px">1. O que o banco mostra (caixa)</h3>
+    <table class="dm-t"><tbody>${tr('(+) Entradas do extrato', pos(R.extE))}${tr('(−) Saídas do extrato', neg(R.extS))}${tr('<b>= Variação do saldo no mês</b>', `<b>${varSaldo < 0 ? '− ' : '+ '}${brl(Math.abs(varSaldo))}</b>`, 'dm-forte')}</tbody></table>
+    <h3 class="dm-h">2. Das entradas do banco até a renda</h3>
+    <table class="dm-t"><tbody>${tr('<b>Entradas do extrato</b>', '<b>' + brl(R.extE) + '</b>')}
+      ${agrupar(R.naoRenda).map(([g, v]) => tr('(−) ' + esc(g) + ' <span class="fraco">não é renda</span>', neg(v))).join('')}
+      ${tr('<b>= Renda do mês</b>', `<b style="color:var(--verde)">${brl(R.totRenda)}</b>`, 'dm-forte')}</tbody></table>
+    <h3 class="dm-h">3. Das saídas do banco até o gasto</h3>
+    <table class="dm-t"><tbody>${tr('<b>Saídas do extrato</b>', '<b>' + brl(R.extS) + '</b>')}
+      ${agrupar(R.naoGasto).map(([g, v]) => tr('(−) ' + esc(g) + ' <span class="fraco">não é gasto</span>', neg(v))).join('')}
+      ${R.cartao > 0.5 ? tr('(+) Compras da fatura do cartão do mês', pos(R.cartao)) : ''}
+      ${tr('<b>= Gasto do mês</b>', '<b>' + brl(R.totGasto) + '</b>', 'dm-forte')}</tbody></table>
+    <h3 class="dm-h">4. A ponte entre os dois números</h3>
+    <table class="dm-t"><tbody>${tr(`Resultado do mês (sistema)`, `${R.sobra < 0 ? '− ' : '+ '}${brl(Math.abs(R.sobra))}`)}
+      ${tr('(+) Entradas que não são renda', pos(R.naoR))}${tr('(−) Saídas que não são gasto', neg(R.naoG))}
+      ${R.cartao > 0.5 ? tr('(+) Compras no cartão (não saíram da conta neste mês)', pos(R.cartao)) : ''}
+      ${tr('<b>= Variação do saldo no banco</b>', `<b>${varSaldo < 0 ? '− ' : '+ '}${brl(Math.abs(varSaldo))} ✓</b>`, 'dm-forte')}</tbody></table>
+    <p class="suave" style="font-size:13px;margin:10px 0 0">O extrato mostra todo dinheiro que passou pela conta. O sistema separa o que é <b>renda</b> e <b>gasto</b> de verdade: transferências entre contas, estornos e dinheiro da reserva não entram no resultado.${R.naoR > Math.abs(R.sobra) * 0.3 && R.sobra < 0 ? ` Por isso o saldo do banco mexeu menos que o resultado: as entradas que não são renda (${brl(R.naoR)}) cobriram parte do buraco.` : ''}</p>`;
 }
 function blocoGrupos(itens, total, rotuloTotal, cor) {
   const g = {}; itens.forEach(x => { (g[x.grupo] = g[x.grupo] || []).push(x); });
@@ -1503,20 +1557,29 @@ function blocoGrupos(itens, total, rotuloTotal, cor) {
   return `<div class="dm-tab">${linhas.map(r => `<div class="dm-li"><div class="dm-tx"><b>${esc(r.nome)}</b> <span class="fraco">${r.q} lanç.</span><small>${r.det}</small></div><b class="num">${brl(r.v)}</b></div>`).join('') || '<p class="fraco" style="margin:8px 0">Nada.</p>'}
     ${rotuloTotal ? `<div class="dm-li dm-tot"><b>${rotuloTotal}</b><b class="num" style="color:${cor}">${brl(total)}</b></div>` : ''}</div>`;
 }
-function modalDetalheMes(mes) {
-  const R = detalharMes(mes), nomeMes = mesNomePf(mes), naoR = R.naoRenda.reduce((a, x) => a + x.v, 0), naoG = R.naoGasto.reduce((a, x) => a + x.v, 0);
-  E.detalheMes = mes;
-  abrirModal(`<div class="dm"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0">Como chegamos em ${nomeMes}</h2>
+function modalDetalheMes(mes, aba) {
+  const R = detalharMes(mes), nomeMes = mesNomePf(mes);
+  E.detalheMes = mes; E.dmAba = aba || E.dmAba || 'resumo';
+  const abas = [['resumo', 'Resumo'], ['dre', 'DRE'], ['banco', 'Banco × sistema'], ['detalhe', 'Lançamentos']];
+  let corpo = '';
+  if (E.dmAba === 'resumo') corpo = R.atencao.length ? `<div class="dm-at">${R.atencao.map(a => `<div class="dm-at-li ${a.tipo}"><i class="ti ${a.tipo === 'acao' ? 'ti-hand-click' : 'ti-info-circle'}"></i><div>${a.t}${a.ids ? `<div style="margin-top:8px"><button class="btn primario" data-acao="dm-entre-contas" data-ids="${a.ids.join(',')}">Marcar ${a.ids.length} como entre contas</button></div>` : ''}</div></div>`).join('')}</div>` : '<p class="suave">Nada fora do comum neste mês.</p>';
+  else if (E.dmAba === 'dre') corpo = dmDre(R);
+  else if (E.dmAba === 'banco') corpo = dmBanco(R);
+  else corpo = `<h3 class="dm-h" style="margin-top:4px">O que entrou de renda <span class="fraco">${R.renda.length} lançamento(s)</span></h3>${blocoGrupos(R.renda, R.totRenda, 'Total de renda', 'var(--verde)')}
+    ${R.naoRenda.length ? `<details class="dm-det"><summary>Entrou na conta mas <b>não é renda</b>: ${brl(R.naoR)}</summary>${blocoGrupos(R.naoRenda)}</details>` : ''}
+    <h3 class="dm-h">O que foi gasto <span class="fraco">${R.gasto.length} lançamento(s)${R.temFatura ? ' · conta + fatura do cartão' : ''}</span></h3>${blocoGrupos(R.gasto, R.totGasto, 'Total gasto', 'var(--texto)')}
+    ${R.naoGasto.length ? `<details class="dm-det"><summary>Saiu da conta mas <b>não é gasto</b>: ${brl(R.naoG)}</summary>${blocoGrupos(R.naoGasto)}</details>` : ''}`;
+  const html = `<div class="dm"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0">Como chegamos em ${nomeMes}</h2>
       <p class="suave" style="margin:4px 0 0">${R.sobra >= 0 ? 'Sobrou' : 'Faltou'} = o que <b>entrou de renda</b> − o que foi <b>gasto</b>. Transferências entre contas, investimentos e estornos não contam nem como renda nem como gasto.</p></div>
       <button class="btn" data-acao="fechar-modal" aria-label="Fechar"><i class="ti ti-x"></i></button></div>
-    <div class="dm-conta"><div><small>Entrou de renda</small><b class="num" style="color:var(--verde)">${brl(R.totRenda)}</b></div><span>−</span><div><small>Gastou</small><b class="num">${brl(R.totGasto)}</b></div><span>=</span><div><small>${R.sobra >= 0 ? 'Sobrou' : 'Faltou'}</small><b class="num" style="color:${R.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${brl(Math.abs(R.sobra))}</b></div></div>
-    ${R.atencao.length ? `<div class="dm-at"><h3>O que conferir</h3>${R.atencao.map(a => `<div class="dm-at-li ${a.tipo}"><i class="ti ${a.tipo === 'acao' ? 'ti-hand-click' : 'ti-info-circle'}"></i><div>${a.t}${a.ids ? `<div style="margin-top:8px"><button class="btn primario" data-acao="dm-entre-contas" data-ids="${a.ids.join(',')}">Marcar ${a.ids.length} como entre contas</button></div>` : ''}</div></div>`).join('')}</div>` : ''}
-    <h3 class="dm-h">O que entrou de renda <span class="fraco">${R.renda.length} lançamento(s)</span></h3>${blocoGrupos(R.renda, R.totRenda, 'Total de renda', 'var(--verde)')}
-    ${R.naoRenda.length ? `<details class="dm-det"><summary>Entrou na conta mas <b>não é renda</b>: ${brl(naoR)}</summary>${blocoGrupos(R.naoRenda)}</details>` : ''}
-    <h3 class="dm-h">O que foi gasto <span class="fraco">${R.gasto.length} lançamento(s)${R.temFatura ? ' · conta + fatura do cartão' : ''}</span></h3>${blocoGrupos(R.gasto, R.totGasto, 'Total gasto', 'var(--texto)')}
-    ${R.naoGasto.length ? `<details class="dm-det"><summary>Saiu da conta mas <b>não é gasto</b>: ${brl(naoG)}</summary>${blocoGrupos(R.naoGasto)}</details>` : ''}
-    <p class="fraco" style="font-size:12px;margin:14px 0 0">Para mudar o que conta, ajuste os lançamentos na aba Conta bancária ou Cartão ("No resumo", "Entre contas", categoria). Este quadro se atualiza junto.</p></div>`);
-  const m = $('#fundoModal .modal'); if (m) m.classList.add('modal-larga');
+    <div class="dm-conta"><div><small>Entrou de renda</small><b class="num" style="color:var(--verde)">${brl(R.totRenda)}</b></div><span>−</span><div><small>Gastou</small><b class="num">${brl(R.totGasto)}</b></div><span>=</span><div><small>${R.sobra >= 0 ? 'Sobrou' : 'Faltou'}</small><b class="num" style="color:${R.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${brl(Math.abs(R.sobra))}</b></div>
+      <div class="dm-caixa">No extrato, o saldo da conta ${R.extE - R.extS < 0 ? 'caiu' : 'subiu'} <b class="num">${brl(Math.abs(R.extE - R.extS))}</b> (entradas − saídas). A aba <b>Banco × sistema</b> mostra por que os dois números são diferentes.</div></div>
+    <div class="bancos-sel dm-abas" role="tablist">${abas.map(([k, t]) => `<button class="${E.dmAba === k ? 'on' : ''}" data-acao="dm-aba" data-aba="${k}" role="tab" aria-selected="${E.dmAba === k}">${t}${k === 'resumo' && R.atencao.length ? ` <span class="pill amarelo" style="font-size:11px;padding:0 6px">${R.atencao.length}</span>` : ''}</button>`).join('')}</div>
+    ${corpo}
+    <p class="fraco" style="font-size:12px;margin:14px 0 0">Para mudar o que conta, ajuste os lançamentos na aba Conta bancária ou Cartão ("No resumo", "Entre contas", categoria). Este quadro se atualiza junto.</p></div>`;
+  const m = $('#fundoModal .modal');
+  if (m && m.querySelector('.dm')) { m.innerHTML = html; return; }
+  abrirModal(html); const m2 = $('#fundoModal .modal'); if (m2) m2.classList.add('modal-larga');
 }
 
 function pfGraficoMeses() {
@@ -4100,7 +4163,8 @@ document.addEventListener('click', async ev => {
     }
     case 'juntar-todos': el.closest('.juntar')?.classList.toggle('off', !el.checked); break;
     case 'regras': modalRegras(); break;
-    case 'detalhe-mes': modalDetalheMes(el.dataset.mes); break;
+    case 'detalhe-mes': E.dmAba = 'resumo'; modalDetalheMes(el.dataset.mes); break;
+    case 'dm-aba': modalDetalheMes(E.detalheMes, el.dataset.aba); break;
     case 'dm-entre-contas': {
       const ids = (el.dataset.ids || '').split(',').filter(Boolean); el.disabled = true;
       await aplicarAjustes(ids.map(i => ({ id: i, situacao: 'entre_contas' })));
