@@ -203,7 +203,7 @@ async function main() {
         ok(pubR.status === 200 && foto?.nome === 'Maria' && foto.hoje.renda > 0 && foto.parcelas.porMes.length > 1 && foto.plano.atitudes.length > 0 && foto.futuro.horizontes.length > 0,
             `rota pública devolve a foto sem login (${foto?.nome}, ${foto?.plano?.atitudes?.length} atitudes, ${foto?.futuro?.horizontes?.length} horizontes)`);
         ok(!JSON.stringify(foto).includes('000.000.000-00') && !('lancamentos' in foto), 'foto não leva CPF nem lançamentos');
-        ok(foto.futuro.horizontes.some((h: any) => h.rotulo === 'fim das parcelas'), 'futuro vai até o fim das parcelas');
+        ok(foto.futuro.horizontes.some((h: any) => String(h.rotulo).includes('fim das parcelas')), 'futuro vai até o fim das parcelas');
         ok(foto.versao === 2 && foto.meses?.length >= 2 && foto.meses.every((m: any) => typeof m.sobra === 'number' && m.categorias), `tela Hoje: ${foto.meses?.length} meses com entrou/gastou/sobra`);
         ok(foto.nota && foto.nota.valor >= 0 && foto.nota.valor <= 100 && foto.nota.pilares.length === 4 && foto.nota.anterior === null, `nota de saúde ${foto.nota?.valor}/100 (${foto.nota?.rotulo}) com 4 pilares`);
         ok(foto.eventos?.some((e: any) => e.tipo === 'alerta' && /juros/.test(e.titulo)), 'linha do tempo avisa juros do cartão');

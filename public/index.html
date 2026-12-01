@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '30/11/2026 · Fatura de qualquer banco';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Como chegamos no mês';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -607,6 +607,16 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .bancos-res .card{margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:14px 16px;transition:border-color .15s,transform .15s}.bancos-res .card:hover{border-color:var(--borda-forte);transform:translateY(-1px)}
 .br-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.br-cab span{font-size:12px}
 .br-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.br-num small{display:block;font-size:11.5px;color:var(--fraco)}.br-num b{font-size:15px}
+.pf-kpi-btn{font:inherit;color:inherit;text-align:left;cursor:pointer;position:relative;transition:border-color .15s,transform .15s}.pf-kpi-btn:hover{border-color:var(--botao);transform:translateY(-1px)}
+.pf-kpi-ver{display:block;font-size:11.5px;font-weight:600;color:var(--suave);margin-top:6px}.pf-kpi-btn:hover .pf-kpi-ver{color:var(--texto)}
+.modal.modal-larga{max-width:760px;width:calc(100vw - 32px)}
+.dm-conta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0;padding:14px 16px;background:var(--linha-hover);border-radius:10px}.dm-conta small{display:block;font-size:12px;color:var(--suave)}.dm-conta b{font-size:20px}.dm-conta>span{font-size:20px;color:var(--fraco)}
+.dm-at{margin:0 0 6px}.dm-at h3,.dm-h{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--suave);margin:18px 0 8px}.dm-h .fraco{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
+.dm-at-li{display:flex;gap:10px;padding:10px 12px;border-radius:8px;background:var(--botao-fundo);margin-bottom:8px;font-size:13.5px;line-height:1.45}.dm-at-li>i{font-size:18px;color:var(--amarelo-texto,#8A6D00);flex:none;margin-top:1px}
+.dm-at-li.info{background:var(--linha-hover)}.dm-at-li.info>i{color:var(--suave)}
+.dm-li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--borda2)}.dm-li:first-child{border-top:0}.dm-tx{min-width:0}.dm-tx small{display:block;font-size:12.5px;color:var(--suave);margin-top:2px;line-height:1.4}.dm-li>b{white-space:nowrap}
+.dm-tot{border-top:2px solid var(--borda)}
+.dm-det{margin-top:8px;border:1px solid var(--borda2);border-radius:8px;padding:8px 12px}.dm-det summary{cursor:pointer;font-size:13.5px;color:var(--suave)}.dm-det[open] summary{margin-bottom:6px}
 .cls-lembrar{border-top:1px solid var(--borda2);margin-top:4px;padding:9px 9px 6px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .cls-lembrar label{display:flex;align-items:center;gap:7px;cursor:pointer}.cls-lembrar input{width:16px;height:16px;accent-color:var(--botao)}.cls-lembrar select{font-size:12.5px;padding:4px 6px;margin-left:23px;width:auto}
 .cls-auto{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:var(--botao-fundo);color:var(--texto);border-radius:4px;padding:1px 5px;margin-left:6px}
@@ -1409,7 +1419,104 @@ function pfKpis() {
       : `<small>${at.sobra >= 0 ? 'Sobrou' : 'Faltou'} em ${mm}</small><b class="num ${at.sobra < 0 ? 'pf-ruim' : ''}">${brl0(Math.abs(at.sobra))}</b>${delta(at.sobra, pa?.sobra, false)}`,
     `<small>Parcelas ${prox ? 'em ' + MESES_C[Number(prox.mes.slice(5, 7)) - 1] : ''}</small><b class="num">${prox ? brl0(prox.valor) : 'Nenhuma'}</b><div class="pf-d ${R.pctRendaEmParcelas >= 30 ? 'pf-ruim' : R.pctRendaEmParcelas >= 15 ? 'pf-atencao' : 'fraco'}">${R.pctRendaEmParcelas != null ? Math.round(R.pctRendaEmParcelas) + '% da renda' : prox ? 'cartão parcelado' : 'cartão livre'}</div>`
   ];
-  return `<div class="pf-kpis">${tiles.map(t => `<div class="card pf-kpi">${t}</div>`).join('')}</div>`;
+  // "Gastou" e "Sobrou/Faltou" abrem o passo a passo do mês
+  return `<div class="pf-kpis">${tiles.map((t, i) => (i === 1 || (i === 2 && !at.semRenda))
+    ? `<button class="card pf-kpi pf-kpi-btn" data-acao="detalhe-mes" data-mes="${at.mes}" title="Ver como chegamos neste número">${t}<span class="pf-kpi-ver">ver como chegamos <i class="ti ti-arrow-right"></i></span></button>`
+    : `<div class="card pf-kpi">${t}</div>`).join('')}</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// PASSO A PASSO DO MÊS — de onde vêm o "gastou" e o "sobrou/faltou".
+// Mesmas regras de mesesDoCliente (src/modules/app-cliente.ts): renda = entradas
+// do extrato menos transferência/investimento/estorno; gasto = saídas do extrato
+// (menos essas três) + fatura do mês; sem fatura do mês, o pagamento da fatura
+// conta como "Cartão de crédito". Só entra o que está "no resumo".
+// ════════════════════════════════════════════════════════════════════════
+const NAO_CONTA = new Set(['Transferência', 'Investimento', 'Estorno']);
+const PREFIXOS_DESC = /^(pix (enviado|recebido|autom[aá]tico)|pagamento (com pix|com c[oó]digo qr|de conta|com qr code|de boleto)?|transfer[eê]ncia (enviada|recebida)|ted (enviada|recebida)|reembolso de (transfer[eê]ncia enviada|pagamento)|dinheiro (retirado|guardado)|compra( no d[eé]bito)?|d[eé]bito autom[aá]tico)\s*/i;
+const contraparte = d => String(d || '').replace(PREFIXOS_DESC, '').replace(/\s+\d[\d\/.:-]*\s*$/, '').trim() || String(d || '').trim();
+const normNome = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+function ehDoProprioCliente(desc) {
+  const partes = normNome(E.cli.cliente.nome).split(/\s+/).filter(p => p.length >= 3);
+  if (partes.length < 2) return false;
+  const alvo = normNome(contraparte(desc));
+  return alvo.includes(partes[0]) && partes.slice(1).some(p => alvo.includes(p));
+}
+function detalharMes(mes) {
+  const inc = lancs().filter(l => /^\d{4}-\d{2}$/.test(l.mesReferencia || ''));
+  const noResumo = inc.filter(l => l.situacao === 'incluido');
+  const temFatura = noResumo.some(l => l.origem === 'fatura' && l.mesReferencia === mes);
+  const doMes = inc.filter(l => l.mesReferencia === mes);
+  const R = { mes, temFatura, renda: [], naoRenda: [], gasto: [], naoGasto: [] };
+  for (const l of doMes) {
+    const ok = l.situacao === 'incluido';
+    if (l.origem === 'extrato') {
+      if (l.direcao === 'entrada') {
+        if (ok && !NAO_CONTA.has(l.categoria)) R.renda.push({ l, grupo: l.categoria, v: l.valor });
+        else R.naoRenda.push({ l, grupo: !ok ? (l.situacao === 'entre_contas' ? 'Marcado como entre contas' : 'Tirado do resumo') : l.categoria === 'Investimento' ? 'Resgate de investimento' : l.categoria === 'Estorno' ? 'Estorno ou reembolso' : 'Transferência entre contas', v: l.valor });
+        continue;
+      }
+      if (!ok) { R.naoGasto.push({ l, grupo: l.situacao === 'entre_contas' ? 'Marcado como entre contas' : 'Tirado do resumo', v: l.valor }); continue; }
+      if (NAO_CONTA.has(l.categoria)) { R.naoGasto.push({ l, grupo: l.categoria === 'Investimento' ? 'Dinheiro guardado / aplicado' : l.categoria === 'Estorno' ? 'Estorno ou cancelamento' : 'Transferência entre contas', v: l.valor }); continue; }
+      if (l.categoria === 'Pagamento de fatura') {
+        if (temFatura) R.naoGasto.push({ l, grupo: 'Pagamento de fatura (o detalhe da fatura já está no gasto)', v: l.valor });
+        else R.gasto.push({ l, grupo: 'Cartão de crédito (pagamento da fatura)', v: l.valor });
+        continue;
+      }
+      R.gasto.push({ l, grupo: l.categoria, v: l.valor });
+    } else if (ok) {
+      R.gasto.push({ l, grupo: l.categoria + ' (cartão)', v: l.direcao === 'saida' ? l.valor : -l.valor });
+    }
+  }
+  const soma = xs => xs.reduce((a, x) => a + x.v, 0);
+  R.totRenda = soma(R.renda); R.totGasto = soma(R.gasto); R.sobra = R.totRenda - R.totGasto;
+  // pontos de atenção
+  const at = [];
+  const primeiro = E.cli.cliente.nome.split(' ')[0];
+  const rendaPropria = R.renda.filter(x => ehDoProprioCliente(x.l.descricao));
+  const vRP = soma(rendaPropria);
+  if (vRP > 0.3 * R.totRenda && vRP > 500) at.push({ tipo: 'info', t: `<b>${Math.round(vRP / R.totRenda * 100)}% da renda (${brl(vRP)}) são Pix do próprio ${esc(primeiro)}</b>, vindos de outra conta dele. A renda de verdade cai nessa outra conta: envie o extrato dela para ver quanto ele ganha.` });
+  const gastoProprio = R.gasto.filter(x => x.l.origem === 'extrato' && ehDoProprioCliente(x.l.descricao));
+  const vGP = soma(gastoProprio);
+  if (vGP > 0.5) at.push({ tipo: 'acao', t: `<b>${gastoProprio.length} saída(s) para o próprio ${esc(primeiro)} (${brl(vGP)}) estão contando como gasto.</b> Se o dinheiro foi para outra conta dele, não é gasto: marcando como "entre contas", o ${R.sobra < 0 ? 'faltou' : 'sobrou'} vai para ${brl(Math.abs(R.sobra + vGP))}${R.sobra + vGP >= 0 && R.sobra < 0 ? ' (passa a sobrar)' : ''}.`, ids: gastoProprio.map(x => x.l.id) });
+  if (!temFatura) {
+    const fat = R.gasto.filter(x => x.grupo.startsWith('Cartão de crédito'));
+    const porNome = {}; fat.forEach(x => { const n = contraparte(x.l.descricao); porNome[n] = (porNome[n] || 0) + x.v; });
+    Object.entries(porNome).filter(([, v]) => v >= 300).forEach(([n, v]) => at.push({ tipo: 'info', t: `<b>Fatura ${esc(n)} (${brl(v)})</b> entrou como um gasto só, sem detalhe. Envie essa fatura para ver em que foi gasto.` }));
+  }
+  const rep = {}; R.gasto.filter(x => x.l.origem === 'extrato').forEach(x => { const n = contraparte(x.l.descricao), k = x.grupo + '|' + n; (rep[k] = rep[k] || { n, g: x.grupo, q: 0, v: 0 }); rep[k].q++; rep[k].v += x.v; });
+  Object.values(rep).filter(r => r.q >= 2 && /Moradia|Contas de consumo|Saúde|Educação|Telecomunica|Impostos/.test(r.g)).forEach(r => at.push({ tipo: 'info', t: `<b>${r.q} pagamentos de ${esc(r.n)} no mesmo mês</b> (${brl(r.v)}). Vale conferir com o cliente: atrasados, adiantados ou mais de um?` }));
+  const pessoas = {}; R.gasto.filter(x => x.l.origem === 'extrato' && /Pix Enviado|Transfer/i.test(x.l.categoria) && !ehDoProprioCliente(x.l.descricao)).forEach(x => { const n = contraparte(x.l.descricao); pessoas[n] = (pessoas[n] || 0) + x.v; });
+  Object.entries(pessoas).filter(([, v]) => v >= Math.max(1000, 0.08 * R.totGasto)).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([n, v]) => at.push({ tipo: 'info', t: `<b>${brl(v)} para ${esc(n)}</b> (${Math.round(v / R.totGasto * 100)}% do gasto). Vale confirmar o que é: família, despesa dividida, empréstimo?` }));
+  R.atencao = at;
+  return R;
+}
+function blocoGrupos(itens, total, rotuloTotal, cor) {
+  const g = {}; itens.forEach(x => { (g[x.grupo] = g[x.grupo] || []).push(x); });
+  const linhas = Object.entries(g).map(([nome, xs]) => {
+    const v = xs.reduce((a, x) => a + x.v, 0);
+    const pn = {}; xs.forEach(x => { const n = contraparte(x.l.descricao); (pn[n] = pn[n] || { v: 0, q: 0 }); pn[n].v += x.v; pn[n].q++; });
+    const tops = Object.entries(pn).sort((a, b) => b[1].v - a[1].v);
+    const det = tops.slice(0, 3).map(([n, o]) => `${esc(n)} ${brl(o.v)}${o.q > 1 ? ` (${o.q}×)` : ''}`).join(' · ') + (tops.length > 3 ? ` · mais ${tops.length - 3}` : '');
+    return { nome, v, q: xs.length, det };
+  }).sort((a, b) => b.v - a.v);
+  return `<div class="dm-tab">${linhas.map(r => `<div class="dm-li"><div class="dm-tx"><b>${esc(r.nome)}</b> <span class="fraco">${r.q} lanç.</span><small>${r.det}</small></div><b class="num">${brl(r.v)}</b></div>`).join('') || '<p class="fraco" style="margin:8px 0">Nada.</p>'}
+    ${rotuloTotal ? `<div class="dm-li dm-tot"><b>${rotuloTotal}</b><b class="num" style="color:${cor}">${brl(total)}</b></div>` : ''}</div>`;
+}
+function modalDetalheMes(mes) {
+  const R = detalharMes(mes), nomeMes = mesNomePf(mes), naoR = R.naoRenda.reduce((a, x) => a + x.v, 0), naoG = R.naoGasto.reduce((a, x) => a + x.v, 0);
+  E.detalheMes = mes;
+  abrirModal(`<div class="dm"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0">Como chegamos em ${nomeMes}</h2>
+      <p class="suave" style="margin:4px 0 0">${R.sobra >= 0 ? 'Sobrou' : 'Faltou'} = o que <b>entrou de renda</b> − o que foi <b>gasto</b>. Transferências entre contas, investimentos e estornos não contam nem como renda nem como gasto.</p></div>
+      <button class="btn" data-acao="fechar-modal" aria-label="Fechar"><i class="ti ti-x"></i></button></div>
+    <div class="dm-conta"><div><small>Entrou de renda</small><b class="num" style="color:var(--verde)">${brl(R.totRenda)}</b></div><span>−</span><div><small>Gastou</small><b class="num">${brl(R.totGasto)}</b></div><span>=</span><div><small>${R.sobra >= 0 ? 'Sobrou' : 'Faltou'}</small><b class="num" style="color:${R.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${brl(Math.abs(R.sobra))}</b></div></div>
+    ${R.atencao.length ? `<div class="dm-at"><h3>O que conferir</h3>${R.atencao.map(a => `<div class="dm-at-li ${a.tipo}"><i class="ti ${a.tipo === 'acao' ? 'ti-hand-click' : 'ti-info-circle'}"></i><div>${a.t}${a.ids ? `<div style="margin-top:8px"><button class="btn primario" data-acao="dm-entre-contas" data-ids="${a.ids.join(',')}">Marcar ${a.ids.length} como entre contas</button></div>` : ''}</div></div>`).join('')}</div>` : ''}
+    <h3 class="dm-h">O que entrou de renda <span class="fraco">${R.renda.length} lançamento(s)</span></h3>${blocoGrupos(R.renda, R.totRenda, 'Total de renda', 'var(--verde)')}
+    ${R.naoRenda.length ? `<details class="dm-det"><summary>Entrou na conta mas <b>não é renda</b>: ${brl(naoR)}</summary>${blocoGrupos(R.naoRenda)}</details>` : ''}
+    <h3 class="dm-h">O que foi gasto <span class="fraco">${R.gasto.length} lançamento(s)${R.temFatura ? ' · conta + fatura do cartão' : ''}</span></h3>${blocoGrupos(R.gasto, R.totGasto, 'Total gasto', 'var(--texto)')}
+    ${R.naoGasto.length ? `<details class="dm-det"><summary>Saiu da conta mas <b>não é gasto</b>: ${brl(naoG)}</summary>${blocoGrupos(R.naoGasto)}</details>` : ''}
+    <p class="fraco" style="font-size:12px;margin:14px 0 0">Para mudar o que conta, ajuste os lançamentos na aba Conta bancária ou Cartão ("No resumo", "Entre contas", categoria). Este quadro se atualiza junto.</p></div>`);
+  const m = $('#fundoModal .modal'); if (m) m.classList.add('modal-larga');
 }
 
 function pfGraficoMeses() {
@@ -3993,6 +4100,14 @@ document.addEventListener('click', async ev => {
     }
     case 'juntar-todos': el.closest('.juntar')?.classList.toggle('off', !el.checked); break;
     case 'regras': modalRegras(); break;
+    case 'detalhe-mes': modalDetalheMes(el.dataset.mes); break;
+    case 'dm-entre-contas': {
+      const ids = (el.dataset.ids || '').split(',').filter(Boolean); el.disabled = true;
+      await aplicarAjustes(ids.map(i => ({ id: i, situacao: 'entre_contas' })));
+      try { E.cli = await api('GET', '/api/app/clientes/' + E.cli.cliente.id); } catch {}
+      desenharConteudo(); modalDetalheMes(E.detalheMes); toast(ids.length + ' marcado(s) como entre contas');
+      break;
+    }
     case 'regra-excluir': {
       el.disabled = true;
       try { const r = await api('DELETE', '/api/app/regras/' + id + '?analise=' + E.cli.analise.id); if (r.apuracao) { E.cli.apuracao = r.apuracao; if (r.plano) E.cli.plano = r.plano; } toast('Regra esquecida'); desenharConteudo(); modalRegras(); }

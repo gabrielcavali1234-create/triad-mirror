@@ -141,7 +141,9 @@ export function montarFoto(entrada: {
 
     const horizontes: FotoCliente['futuro']['horizontes'] = [];
     const addH = (rotulo: string, n: number) => {
-        if (n <= 0 || horizontes.some(h => h.mes === mesDoPlano(agora, n))) return;
+        if (n <= 0) return;
+        const igual = horizontes.find(h => h.mes === mesDoPlano(agora, n));
+        if (igual) { igual.rotulo = `${igual.rotulo} · ${rotulo}`; return; }   // mesmo mês: um ponto só, com os dois nomes
         const pt = ponto(n);
         horizontes.push({ rotulo, mes: mesDoPlano(agora, n), comPlano: arred(pt.comMudancas), continuando: arred(pt.continuandoAssim) });
     };
