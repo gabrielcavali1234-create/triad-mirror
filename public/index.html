@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · Fatura: parcela repetida e pagamentos';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Cartão separado por banco';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -51,7 +51,7 @@ a{color:inherit}
 .suave{color:var(--suave)}.fraco{color:var(--fraco)}
 h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:2px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
-.pill.amarelo{background:var(--marca);color:var(--texto)}.pill.verde{background:var(--verde-fundo);color:var(--verde)}
+.pill.amarelo{background:var(--marca);color:#141414}.pill.verde{background:var(--verde-fundo);color:var(--verde)}
 .pill.cinza{background:var(--borda2);color:var(--suave)}.pill.vermelho{background:var(--vermelho-fundo);color:var(--vermelho)}.pill.azul{background:var(--azul-fundo);color:var(--azul)}
 .btn{border:1px solid var(--borda-forte);background:var(--branco);border-radius:var(--r-ctrl);padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,background-color .15s}
 .btn:hover{border-color:var(--texto)}
@@ -576,7 +576,7 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .sit.excluido{background:var(--borda2);border-color:var(--borda2);color:var(--fraco)}
 .sit.entre_contas{background:var(--azul-fundo);border-color:var(--azul-borda);color:var(--azul)}
 .acoes-linha{display:flex;gap:6px;justify-content:flex-end;align-items:center}
-.cls{display:inline-flex;width:auto;max-width:100%;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;border:0;background:var(--marca);color:var(--texto);border-radius:2px;padding:3px 8px;font-size:12px;font-weight:700}
+.cls{display:inline-flex;width:auto;max-width:100%;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;border:0;background:var(--marca);color:#141414;border-radius:2px;padding:3px 8px;font-size:12px;font-weight:700}
 .cls:hover{background:var(--marca-hover)}
 .cls .ti-chevron-down{opacity:.6}
 .cls.fixo,.cls.variavel,.cls.investimento,.cls.entrada,.cls.fora,.cls.cartao_vista{background:none;font-weight:500;padding:3px 8px}
@@ -1082,7 +1082,7 @@ async function rotear() {
   if (h === '#/reunioes') { E.ap = null; return telaReunioesGeral(); }
   const m = h.match(/^#\/cliente\/([0-9a-f-]{36})(?:\/(perfil|cadastro|docs|reunioes|simuladores|calendario|conta|cartao|tudo|plano|apresentacao|ficha))?$/i);
   if (m) {
-    if (!E.cli || E.cli.cliente.id !== m[1]) { E.mesSel = null; E.bancoSel = null; E.filtroCat = {}; E.busca = {}; E.sel = new Set(); E.planoEdit = null; }
+    if (!E.cli || E.cli.cliente.id !== m[1]) { E.mesSel = null; E.bancoSel = null; E.cartaoSel = null; E.filtroCat = {}; E.busca = {}; E.sel = new Set(); E.planoEdit = null; }
     if (m[2] === 'apresentacao') return telaApresentacao(m[1]);
     if (m[2] === 'ficha') { E.ap = null; return telaFicha(m[1]); }
     E.ap = null;
@@ -2850,13 +2850,63 @@ function abaConta() {
 }
 
 // ─── ABA CARTÃO ──────────────────────────────────────────────────────────
+/** Parcelamentos só das faturas escolhidas (recalcula o calendário mês a mês). */
+function parcelamentosDe(p, docIds) {
+  if (!p) return p;
+  const itens = (p.itens || []).filter(i => docIds.has(String(i.id).split(':')[0]));
+  const porMes = [];
+  if (p.mesFaturaAtual && itens.length) {
+    const ultimo = itens.reduce((m, i) => (i.fim > m ? i.fim : m), p.mesFaturaAtual);
+    const prox = m => { const [a, b] = m.split('-').map(Number); const t = a * 12 + b; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+    for (let mes = p.mesFaturaAtual; mes <= ultimo; mes = prox(mes)) {
+      const caem = itens.filter(i => i.inicio <= mes && mes <= i.fim);
+      porMes.push({ mes, valor: Math.round(caem.reduce((a, i) => a + i.valorParcela, 0) * 100) / 100, quantidade: caem.length, terminam: caem.filter(i => i.fim === mes).map(i => ({ descricao: i.descricao, valorParcela: i.valorParcela })) });
+    }
+    while (porMes.length > 1 && !porMes[porMes.length - 1].quantidade) porMes.pop();
+  }
+  const pico = porMes.slice(1).reduce((m, x) => (!m || x.valor > m.valor ? x : m), null);
+  const ult = porMes[porMes.length - 1];
+  return { ...p, itens, porMes, mesMaisApertado: pico?.mes || null, livreDeParcelasEm: ult ? (() => { const [a, b] = ult.mes.split('-').map(Number); const t = a * 12 + b; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; })() : null, totalRestante: itens.reduce((a, i) => a + i.valorRestante, 0) };
+}
+const nomeCartaoBanco = d => (d.banco || 'Cartão').trim();
 function abaCartao() {
-  const docs = docsDe('fatura');
-  if (!docs.length) return `<div class="card vazio"><h2>Nenhuma fatura de cartão</h2><p class="suave">Envie a fatura para ver compras, parcelas, juros e o que já está comprometido.</p><button class="btn primario" data-acao="novo-doc" data-tipo="fatura"><i class="ti ti-upload"></i> Enviar fatura</button></div>`;
-  const todos = lancs().filter(l => l.origem === 'fatura');
-  const e = E.cli.apuracao.resumo.endividamentoCartao;
-  const r = E.cli.apuracao.resumo;
-  let html = `<div class="kpis">
+  const docsTodos = docsDe('fatura');
+  if (!docsTodos.length) return `<div class="card vazio"><h2>Nenhuma fatura de cartão</h2><p class="suave">Envie a fatura para ver compras, parcelas, juros e o que já está comprometido.</p><button class="btn primario" data-acao="novo-doc" data-tipo="fatura"><i class="ti ti-upload"></i> Enviar fatura</button></div>`;
+  // bancos dos cartões: com mais de um, dá para ver cada um separado (igual à conta bancária)
+  const listaCart = [];
+  for (const d of docsTodos) { const k = chaveBanco(nomeCartaoBanco(d)); if (!listaCart.some(b => b.k === k)) listaCart.push({ k, nome: nomeCartaoBanco(d) }); }
+  if (E.cartaoSel && !listaCart.some(b => b.k === E.cartaoSel)) E.cartaoSel = null;
+  const cartAtual = listaCart.find(b => b.k === E.cartaoSel) || null;
+  const docs = cartAtual ? docsTodos.filter(d => chaveBanco(nomeCartaoBanco(d)) === cartAtual.k) : docsTodos;
+  const idsDocs = new Set(docs.map(d => d.id));
+  const lancsCartao = lancs().filter(l => l.origem === 'fatura');
+  const todos = lancsCartao.filter(l => idsDocs.has(l.documentoId));
+  const rG = E.cli.apuracao.resumo;
+  const somaDocs = (ds, campo) => ds.reduce((a, d) => a + (Number(d[campo]) || 0), 0);
+  const numerosDe = (ds, ls) => {
+    const ids = new Set(ds.map(d => d.id)), p = parcelamentosDe(rG.parcelamentos, ids);
+    const parcAbertas = (p?.itens || []).filter(i => i.restantes > 0);
+    return {
+      gastos: ls.filter(l => l.situacao === 'incluido').reduce((a, l) => a + sinalCartao(l), 0),
+      prox: ds.reduce((a, d) => a + (d.proxima_fatura != null ? Number(d.proxima_fatura) : parcAbertas.filter(i => String(i.id).startsWith(d.id + ':')).reduce((x, i) => x + i.valorParcela, 0)), 0),
+      futuras: ds.reduce((a, d) => a + (d.total_proximas_faturas != null ? Number(d.total_proximas_faturas) : parcAbertas.filter(i => String(i.id).startsWith(d.id + ':')).reduce((x, i) => x + i.valorRestante, 0)), 0),
+      encargos: somaDocs(ds, 'encargos'), financiado: somaDocs(ds, 'saldo_financiado'), total: somaDocs(ds, 'valor_total'), p
+    };
+  };
+  const r = cartAtual ? (() => { const n = numerosDe(docs, todos); return { ...rG, totalGastosCartao: n.gastos, comprometidoProximaFatura: n.prox, compromissoFuturoParcelas: n.futuras, parcelamentos: n.p, _n: n }; })() : rG;
+  const e = cartAtual ? { ...rG.endividamentoCartao, encargos: r._n.encargos, saldoFinanciado: r._n.financiado, emRotativo: r._n.financiado > 0 || r._n.encargos > 0, parcelasDeFinanciamento: todos.filter(l => l.situacao === 'incluido' && /financiamento|parcelamento de fatura/i.test(l.categoria + ' ' + (l.subcategoria || ''))).reduce((a, l) => a + l.valor, 0) } : rG.endividamentoCartao;
+  const resumoCart = listaCart.length > 1 ? listaCart.map(b => { const ds = docsTodos.filter(d => chaveBanco(nomeCartaoBanco(d)) === b.k); const n = numerosDe(ds, lancsCartao.filter(l => ds.some(d => d.id === l.documentoId))); return { ...b, n, nDocs: ds.length, produtos: [...new Set(ds.map(d => d.produto).filter(Boolean))] }; }) : [];
+  let html = `${listaCart.length > 1 ? `<div class="bancos-sel" role="tablist" aria-label="Ver as faturas de qual cartão">
+    <button class="${!cartAtual ? 'on' : ''}" data-acao="cartao-sel" data-banco="" role="tab" aria-selected="${!cartAtual}"><i class="ti ti-stack-2"></i> Todos os cartões</button>
+    ${listaCart.map(b => `<button class="${cartAtual?.k === b.k ? 'on' : ''}" data-acao="cartao-sel" data-banco="${esc(b.k)}" role="tab" aria-selected="${cartAtual?.k === b.k}"><i class="ti ti-credit-card"></i> ${esc(b.nome)}</button>`).join('')}
+  </div>` : ''}
+  ${!cartAtual && resumoCart.length ? `<div class="bancos-res">${resumoCart.map(b => `<button class="card" data-acao="cartao-sel" data-banco="${esc(b.k)}" title="Ver só as faturas do ${esc(b.nome)}">
+      <div class="br-cab"><b>${esc(b.nome)}</b><span class="fraco">${b.nDocs} fatura(s) · ver separado <i class="ti ti-arrow-right"></i></span></div>
+      ${b.produtos.length ? `<div class="fraco" style="font-size:12px;margin:-4px 0 8px">${esc(b.produtos.join(', '))}</div>` : ''}
+      <div class="br-num"><div><small>Total da fatura</small><b class="num">${brl(b.n.total)}</b></div><div><small>Próxima fatura</small><b class="num">${brl(b.n.prox)}</b></div><div><small>Parcelas futuras</small><b class="num">${brl(b.n.futuras)}</b></div></div>
+    </button>`).join('')}</div>` : ''}
+  ${cartAtual ? `<div class="alerta azul" style="margin-bottom:12px"><i class="ti ti-filter"></i><span>Mostrando só as faturas do <b>${esc(cartAtual.nome)}</b>.</span><button class="btn" data-acao="cartao-sel" data-banco="" style="margin-left:auto;padding:5px 10px;font-size:12.5px">Ver todos</button></div>` : ''}
+  <div class="kpis">
     <div class="kpi escuro"><small>Gastos no cartão (líquido)</small><b class="num">${brl(r.totalGastosCartao)}</b></div>
     <div class="kpi"><small>Próxima fatura (parcelas já compradas)</small><b class="num">${brl(r.comprometidoProximaFatura)}</b></div>
     <div class="kpi"><small>Parcelas futuras (todas)</small><b class="num">${brl(r.compromissoFuturoParcelas)}</b></div>
@@ -3026,7 +3076,7 @@ function secaoParcelas(p) {
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
       <div><b style="font-family:var(--serif);font-size:26px;font-weight:500">Quando as parcelas acabam</b><div class="suave" style="font-size:13px;margin-top:2px">Quanto das próximas faturas já está comprometido com compras parceladas que o cliente já fez.</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        ${prox ? `<span class="pill" style="background:var(--marca);color:var(--texto);padding:5px 11px">Mais apertado: ${nomeMesCurto(p.mesMaisApertado)} · ${brl(p.porMes.find(m => m.mes === p.mesMaisApertado).valor)}</span>` : ''}
+        ${prox ? `<span class="pill" style="background:var(--marca);color:#141414;padding:5px 11px">Mais apertado: ${nomeMesCurto(p.mesMaisApertado)} · ${brl(p.porMes.find(m => m.mes === p.mesMaisApertado).valor)}</span>` : ''}
         ${alivio ? `<span class="pill verde" style="padding:5px 11px">Alívio a partir de ${nomeMesCurto(alivio.mes)} (cai para ${brl(alivio.valor)})</span>` : ''}
         ${p.livreDeParcelasEm ? `<span class="pill cinza" style="padding:5px 11px">Sem parcelas a partir de ${nomeMesCurto(p.livreDeParcelasEm)}</span>` : ''}
       </div>
@@ -4123,6 +4173,7 @@ document.addEventListener('click', async ev => {
     case 'pf-contato-limpar': E.pfEditCont = false; pfSalvarFicha({ proximoContato: { data: null, hora: '', duracao: 60, motivo: '' } }, 'Próximo contato removido'); break;
     case 'aba': marcarAnimacao(); E.aba = el.dataset.aba; E.sel.clear(); history.replaceState(null, '', `#/cliente/${E.cli.cliente.id}/${E.aba}`); desenharCliente(); break;
     case 'mes': E.mesSel = el.dataset.mes || null; desenharConteudo(); break;
+    case 'cartao-sel': E.cartaoSel = el.dataset.banco || null; E.calMes = null; desenharConteudo(); break;
     case 'banco-sel': E.bancoSel = el.dataset.banco || null; E.mesSel = null; desenharConteudo(); break;
     case 'mix': E.modoMix = el.dataset.modo; desenharConteudo(); break;
     case 'filtro': E.filtroCat[el.dataset.cat] = !E.filtroCat[el.dataset.cat]; if (E.aba !== 'conta') { E.aba = 'conta'; desenharCliente(); } else desenharConteudo(); break;
