@@ -454,8 +454,27 @@ export function limparFatura(f: ResultadoFatura): { fatura: ResultadoFatura; aju
 
 /** Passo final, depois de juntar os pedaços: corrige datas, limpa duplicados e roda a conferência. */
 export function finalizarFatura(f: ResultadoFatura): ResultadoFatura {
-    const { fatura, ajustes } = limparFatura(corrigirAnoDasDatas(f));
-    const conferencia = conferirFatura(fatura);
+    const limpo = limparFatura(corrigirAnoDasDatas(f));
+    let { fatura } = limpo;
+    const ajustes = limpo.ajustes;
+    let conferencia = conferirFatura(fatura);
+    // Todos os lançamentos batem com os subtotais do banco e só o "Total desta fatura" não fecha, sem nenhum
+    // pagamento lido: o quadro "Pagamentos/créditos" do resumo não foi lido. O valor sai da conta do próprio
+    // banco (saldo anterior + encargos + lançamentos − total impresso); fica registrado para conferir no PDF.
+    const falhas = conferencia.verificacoes.filter(v => !v.bateu);
+    const temLancamentos = conferencia.verificacoes.some(v => v.bateu && /^(Compras do cartão|Total dos lançamentos)/.test(v.nome));
+    if (falhas.length === 1 && falhas[0].nome === 'Total desta fatura' && temLancamentos && !(fatura.pagamentosEfetuados)
+        && !fatura.transacoes.some(t => t.tipo === 'pagamento') && fatura.valorTotal != null) {
+        const implicito = arred(falhas[0].calculado - fatura.valorTotal);
+        if (implicito > 0) {
+            const tentativa = { ...fatura, pagamentosEfetuados: implicito };
+            const c2 = conferirFatura(tentativa);
+            if (c2.bateu) {
+                fatura = tentativa; conferencia = c2;
+                ajustes.push(`O quadro de pagamentos e créditos do resumo não foi lido. Pela conta do próprio banco (saldo anterior + lançamentos − total impresso), foram ${brl(implicito)} de pagamentos/créditos. Todos os lançamentos batem com os subtotais do banco; confira esse valor no PDF.`);
+            }
+        }
+    }
     if (!ajustes.length) return { ...fatura, conferencia };
     return { ...fatura, conferencia: { ...conferencia, ajustes, observacao: conferencia.observacao + ' Ajustes automáticos: ' + ajustes.join(' ') } };
 }

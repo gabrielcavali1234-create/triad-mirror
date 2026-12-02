@@ -26,3 +26,13 @@ if (r.transacoes.filter(t => t.estabelecimento === 'PET SHOP' && t.tipo === 'com
 if (r.conferencia?.verificacoes.some(v => v.nome === 'Pagamentos efetuados')) falhas.push('comparou pagamentos sem nenhuma linha de pagamento');
 if (falhas.length) { console.error('❌ Parcela repetida:\n - ' + falhas.join('\n - ')); process.exit(1); }
 console.log('✅ Parcela repetida: removida, estornos de centavos não viram pagamento; conferência fecha.');
+
+// Bradesco (fictício, valores de um caso real): lançamentos batem, mas o pagamento do resumo não foi lido.
+const g = finalizarFatura({
+    banco: 'Bradesco', titular: 'CLIENTE TESTE', vencimento: '2026-10-01',
+    cartoes: [{ final: '2222', portador: 'CLIENTE TESTE', subtotal: 3025.74, adicional: false }],
+    transacoes: [{ ...c('2026-09-01', 'COMPRA', 3025.74), cartaoFinal: '2222' }] as any,
+    valorTotal: 767.34, saldoFaturaAnterior: 2258.4, pagamentosEfetuados: 0, totalLancamentosAtuais: 3025.74, qualidadeRuim: false, relatorioFalado: ''
+} as any);
+if (g.conferencia?.bateu !== true || g.pagamentosEfetuados !== 4516.8 || !(g.conferencia?.ajustes || []).length) { console.error('❌ Pagamento do resumo não lido: ' + g.conferencia?.observacao); process.exit(1); }
+console.log('✅ Pagamento do resumo não lido: deduzido pela conta do banco (R$ 4.516,80) e explicado.');
