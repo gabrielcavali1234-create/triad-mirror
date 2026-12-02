@@ -360,7 +360,7 @@ export function conferirFatura(f: ResultadoFatura): ConferenciaFatura {
     add(verificar('Total dos lançamentos atuais', f.totalLancamentosAtuais, lancamentosAtuais, { alternativas: [lancamentosBrutos] }));
     add(verificar('Total de encargos', f.encargosTotal, encargosCalc));
     // sem nenhuma linha de pagamento extraída não há o que comparar (o total já usa o valor impresso)
-    if (pagamentosNasLinhas > 0 || creditos > 0) add(verificar('Pagamentos efetuados', f.pagamentosEfetuados, pagamentosNasLinhas, { alternativas: [arred(pagamentosNasLinhas + creditos)] }));
+    if (pagamentosNasLinhas > 0) add(verificar('Pagamentos efetuados', f.pagamentosEfetuados, pagamentosNasLinhas, { alternativas: [arred(pagamentosNasLinhas + creditos)] }));
     const vTotal = verificar('Total desta fatura', f.valorTotal, totalCalculado, { alternativas: [totalAlternativo] });
     add(vTotal);
     // Parcelas: o banco arredonda cada parcela; centavos de diferença são normais (tolerância R$ 1).
@@ -431,6 +431,16 @@ export function limparFatura(f: ResultadoFatura): { fatura: ResultadoFatura; aju
         if (alvo.length === 1) {
             ts = ts.filter(t => t !== alvo[0]);
             ajustes.push(`"${alvo[0].estabelecimento}" (${brl(alvo[0].valor)}) no cartão final ${c.final} é informativo e não entra no subtotal do banco: fora da conta.`);
+            continue;
+        }
+        // mesma compra parcelada lida duas vezes (mesma data, loja e valor, parcelas diferentes): uma compra não
+        // tem duas parcelas na mesma fatura. Só corrige quando o excesso do cartão é exatamente essa linha.
+        const dup = doCartao.filter(t => t.parcelaAtual && t.parcelaTotal && Math.abs(t.valor - excesso) <= TOLERANCIA
+            && doCartao.some(o => o !== t && o.data === t.data && o.valor === t.valor && o.parcelaTotal === t.parcelaTotal
+                && (o.estabelecimento || '') === (t.estabelecimento || '') && o.parcelaAtual && o.parcelaAtual < t.parcelaAtual!));
+        if (dup.length === 1) {
+            ts = ts.filter(t => t !== dup[0]);
+            ajustes.push(`"${dup[0].estabelecimento}" (${brl(dup[0].valor)}, parcela ${dup[0].parcelaAtual}/${dup[0].parcelaTotal}) no cartão final ${c.final} repetia a mesma compra de ${dup[0].data.split('-').reverse().slice(0, 2).join('/')}: contada uma vez só, como no subtotal do banco.`);
         }
     }
     let fatura: ResultadoFatura = { ...f, transacoes: ts };
@@ -491,8 +501,11 @@ function juntarPedacosFatura(resultados: ResultadoFatura[]): ResultadoFatura {
         }
     }
 
-    const relatorios = Array.from(new Set(resultados.map(r => (r.relatorioFalado || '').trim()).filter(Boolean)));
+    // páginas vazias (só cabeçalho) não entram no relatório falado
     const comProblema = resultados.filter(r => r.qualidadeRuim);
+    const bons = resultados.filter(r => !r.qualidadeRuim);
+    const relatorios = Array.from(new Set((bons.length ? bons : resultados).map(r => (r.relatorioFalado || '').trim()).filter(Boolean)));
+    const ruim = transacoes.length === 0 || comProblema.length / resultados.length > 0.5;
 
     return finalizarFatura({
         banco: (primeiroValor('banco') as string) || 'Não identificado',
@@ -517,8 +530,8 @@ function juntarPedacosFatura(resultados: ResultadoFatura[]): ResultadoFatura {
         cartoes: Array.from(cartoes.values()),
         transacoes,
         relatorioFalado: relatorios.slice(0, 2).join(' ') || 'Análise da fatura concluída.',
-        qualidadeRuim: transacoes.length === 0 || comProblema.length / resultados.length > 0.5,
-        motivoQualidadeRuim: comProblema.map(r => r.motivoQualidadeRuim).filter(Boolean).join(' | ')
+        qualidadeRuim: ruim,
+        motivoQualidadeRuim: ruim ? comProblema.map(r => r.motivoQualidadeRuim).filter(Boolean).join(' | ') : undefined
     });
 }
 
