@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · Dívidas: aportes e previsão de quitação';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Dívidas: aporte com qualquer data';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -1757,7 +1757,7 @@ function modalDivida(k) {
     ${aportes.length ? `<table class="dm-t"><thead><tr><th>Data</th><th>Observação</th><th class="num">Valor</th><th class="num">Saldo depois</th><th></th></tr></thead><tbody>
       ${aportes.slice().reverse().map(a => `<tr><td>${dataBR(a.data)}</td><td>${esc(a.obs || '')}</td><td class="num" style="color:var(--verde)">− ${brl(a.valor)}</td><td class="num">${brl(a.depois)}</td><td class="num"><button class="icone-btn" data-acao="div-aporte-del" data-k="${k}" data-i="${a.i}" aria-label="Apagar aporte" title="Apagar aporte"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</tbody></table>` : '<p class="fraco" style="margin:0;font-size:13px">Nenhum aporte registrado ainda.</p>'}
     <div class="dv-form">
-      <div><label class="rot" for="dvApD">Data</label><input id="dvApD" type="date" value="${hoje}" max="${hoje}"></div>
+      <div><label class="rot" for="dvApD">Data</label><input id="dvApD" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" value="${dataBR(hoje)}" data-mascara="data"></div>
       <div><label class="rot" for="dvApV">Valor</label><input id="dvApV" type="text" inputmode="decimal" placeholder="R$ 0,00"></div>
       <div><label class="rot" for="dvApO">Observação <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvApO" type="text" maxlength="120"></div>
       <button class="btn primario" data-acao="div-aporte-add" data-k="${k}">Registrar aporte</button>
@@ -1767,7 +1767,9 @@ function modalDivida(k) {
   if (aberto) aberto.closest('.modal').innerHTML = html; else { abrirModal(html); $('#fundoModal .modal')?.classList.add('modal-larga'); }
   const m = $('#fundoModal .dv-m');
   m?.addEventListener('input', ev => {
-    const t = ev.target; if (!t.dataset.dv) return;
+    const t = ev.target;
+    if (t.dataset.mascara === 'data') { const dg = t.value.replace(/\D/g, '').slice(0, 8); t.value = dg.length > 4 ? `${dg.slice(0, 2)}/${dg.slice(2, 4)}/${dg.slice(4)}` : dg.length > 2 ? `${dg.slice(0, 2)}/${dg.slice(2)}` : dg; return; }
+    if (!t.dataset.dv) return;
     const dd = { ...d, [t.dataset.dv]: t.value === '' ? null : t.dataset.dv === 'juros' ? Number(t.value.replace(',', '.')) : paraNumero(t.value) };
     $('#dvPrev').innerHTML = previsaoDividaHtml(situacaoDivida(dd));
   });
@@ -4211,9 +4213,13 @@ document.addEventListener('click', async ev => {
     case 'div-abrir': { const ab = $('#fundoModal .dv-m'); if (!ab) fecharModal(); modalDivida(+el.dataset.k); break; }
     case 'div-aporte-novo': modalAporteNovo(); break;
     case 'div-aporte-add': {
-      const k = +el.dataset.k, v = paraNumero($('#dvApV')?.value), data = $('#dvApD')?.value, obs = ($('#dvApO')?.value || '').trim();
+      const k = +el.dataset.k, v = paraNumero($('#dvApV')?.value), obs = ($('#dvApO')?.value || '').trim();
+      // qualquer data (passada ou futura), em dd/mm/aaaa
+      const mD = ($('#dvApD')?.value || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      const data = mD ? `${mD[3]}-${mD[2].padStart(2, '0')}-${mD[1].padStart(2, '0')}` : '';
+      const dt = data ? new Date(data + 'T12:00:00') : null;
       if (!v || v <= 0) { toast('Informe o valor do aporte.', true); $('#dvApV')?.focus(); break; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) { toast('Informe a data do aporte.', true); break; }
+      if (!dt || isNaN(dt) || dt.toISOString().slice(0, 10) !== data) { toast('Data inválida. Use dd/mm/aaaa, por exemplo 15/01/2027.', true); $('#dvApD')?.focus(); break; }
       const lista = copia(E.cli.cliente.ficha.dividas); (lista[k].aportes ||= []).push({ data, valor: v, obs });
       salvarDividas(lista, k); toast('Aporte registrado.'); break;
     }
