@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · Parcelas: fatura atual é a mais recente';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Ficha: objetivo "Outro"';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -3661,7 +3661,7 @@ const FC_RENDA = [['clt', 'CLT'], ['autonomo', 'Autônomo'], ['empresario', 'Emp
 const FC_DEPEND = [[0, 'Nenhuma'], [1, '1'], [2, '2'], [3, '3 ou mais']];
 const FC_DIVIDAS = [['emprestimo', 'Empréstimo pessoal'], ['veiculo', 'Financiamento de veículo'], ['imobiliario', 'Financiamento imobiliário'], ['consignado', 'Consignado'], ['cheque_especial', 'Cheque especial']];
 const FC_OBJ = [['reserva', 'Reserva de emergência', 'Para imprevistos'], ['dividas', 'Sair das dívidas', 'Rotativo, empréstimos'], ['viagem', 'Viagem', 'Férias, intercâmbio'],
-  ['carro', 'Carro', 'Troca ou primeiro carro'], ['casa', 'Casa própria', 'Entrada ou quitação'], ['aposentadoria', 'Aposentadoria', 'Viver de renda']];
+  ['carro', 'Carro', 'Troca ou primeiro carro'], ['casa', 'Casa própria', 'Entrada ou quitação'], ['aposentadoria', 'Aposentadoria', 'Viver de renda'], ['outro', 'Outro', 'Você escreve qual é']];
 const fichaVazia = () => ({ nascimento: null, profissao: '', formaRenda: null, dependentes: null, outrasRendas: null, reservaAtual: null, semDividas: false, dividas: [], objetivos: [], lgpd: false, lgpdEm: null, cidade: '', obsRenda: '', obsDinheiro: '' });
 const paraNumero = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; };
 const fmtValor = n => n == null ? '' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -3763,8 +3763,8 @@ function desenharFicha() {
      <p class="fc-apoio">Escolha até três. Com valor e prazo, a gente mostra quanto guardar por mês.</p>
      <div class="fc-objs">${FC_OBJ.map(([v, t, s]) => { const on = f.objetivos.some(o => o.tipo === v); return `<button type="button" class="fc-objc" data-acao="fc-obj" data-tipo="${v}" aria-pressed="${on}" ${!on && f.objetivos.length >= 3 ? 'disabled' : ''}><b>${t}</b><span>${s}</span></button>`; }).join('')}</div>
      ${f.objetivos.length >= 3 ? '<p class="fraco" style="font-size:13px;margin:10px 0 0">Três objetivos escolhidos. Para trocar, desmarque um.</p>' : ''}
-     ${f.objetivos.map((o, k) => `<div class="fc-detalhe"><h2>${esc(FC_OBJ.find(t => t[0] === o.tipo)?.[1] || 'Objetivo')}</h2><div class="fc-g3" style="max-width:680px">
-        <div><label class="rot" for="obD${k}">Para quê</label><input id="obD${k}" type="text" data-fc="obj.${k}.descricao" value="${esc(o.descricao)}" maxlength="120"></div>
+     ${f.objetivos.map((o, k) => `<div class="fc-detalhe"><h2>${o.tipo === 'outro' ? 'Outro objetivo' : esc(FC_OBJ.find(t => t[0] === o.tipo)?.[1] || 'Objetivo')}</h2><div class="fc-g3" style="max-width:680px">
+        <div><label class="rot" for="obD${k}">${o.tipo === 'outro' ? 'Qual é o objetivo' : 'Para quê'}</label><input id="obD${k}" type="text" data-fc="obj.${k}.descricao" value="${esc(o.descricao)}" maxlength="120" ${o.tipo === 'outro' ? 'placeholder="Ex.: Faculdade dos filhos"' : ''} ${F.erroObj === k ? 'aria-invalid="true"' : ''}>${F.erroObj === k ? '<div class="fc-erro" role="alert">Escreva qual é o objetivo.</div>' : ''}</div>
         <div><label class="rot" for="obV${k}">Quanto custa</label>${dinheiroIn('obV' + k, `obj.${k}.valor`, o.valor, false)}</div>
         <div><label class="rot" for="obP${k}">Quando</label><input id="obP${k}" type="month" data-fc="obj.${k}.prazo" value="${esc(o.prazo || '')}"></div>
       </div><p class="fc-resultado" id="obR${k}">${textoGuardar(o)}</p></div>`).join('')}`
@@ -3808,6 +3808,7 @@ function atualizarCampoFicha(t, final) {
   else if (partes[0] === 'div') f.dividas[+partes[1]][partes[2]] = v;
   else if (partes[0] === 'obj') f.objetivos[+partes[1]][partes[2]] = partes[2] === 'prazo' ? (v || null) : v;
   else F.dados[campo] = v;
+  if (partes[0] === 'obj' && partes[2] === 'descricao' && F.erroObj === +partes[1] && String(v).trim()) { F.erroObj = null; t.removeAttribute('aria-invalid'); t.parentElement?.querySelector('.fc-erro')?.remove(); }
   if (partes[0] === 'div' && partes[2] === 'nome' && F.erroDiv === +partes[1] && String(v).trim()) { F.erroDiv = null; t.removeAttribute('aria-invalid'); t.closest('.fc-divida')?.querySelector('.fc-erro')?.remove(); }
   if (campo === 'nome' && F.erro && String(v).trim()) { F.erro = ''; t.removeAttribute('aria-invalid'); $('#fcErro')?.remove(); }
   if (campo === 'f.nascimento') { const a = idadeDe(v); $('#fcIdade').textContent = a != null ? a + ' anos' : ''; }
@@ -3836,8 +3837,10 @@ function fichaClique(a, el) {
   if (a === 'fc-obj') {
     const tipo = el.dataset.tipo, k = f.objetivos.findIndex(o => o.tipo === tipo);
     if (k >= 0) f.objetivos.splice(k, 1);
-    else if (f.objetivos.length < 3) f.objetivos.push({ tipo, descricao: FC_OBJ.find(t => t[0] === tipo)[1], valor: null, prazo: null });
-    desenharFicha(); return;
+    else if (f.objetivos.length < 3) f.objetivos.push({ tipo, descricao: tipo === 'outro' ? '' : FC_OBJ.find(t => t[0] === tipo)[1], valor: null, prazo: null });
+    F.erroObj = null; desenharFicha();
+    if (tipo === 'outro' && k < 0) { const j = f.objetivos.findIndex(o => o.tipo === 'outro'); if (j >= 0) setTimeout(() => $('#obD' + j)?.focus(), 30); }
+    return;
   }
   if (a === 'fc-passo') { irPassoFicha(+el.dataset.p); return; }
   if (a === 'fc-voltar') { irPassoFicha(F.passo - 1); return; }
@@ -3858,6 +3861,7 @@ async function salvarFicha(sair) {
   const F = E.ficha, d = F.dados;
   if (!d.nome.trim()) { F.passo = 0; F.erro = 'Informe o nome do cliente.'; desenharFicha(); return; }
   { const k = F.f.dividas.findIndex(x => !String(x.nome || '').trim()); if (k >= 0) { F.passo = 2; F.erroDiv = k; desenharFicha(); setTimeout(() => $('#dvN' + k)?.focus(), 30); return; } }
+  { const k = F.f.objetivos.findIndex(o => o.tipo === 'outro' && !String(o.descricao || '').trim()); if (k >= 0) { F.passo = 3; F.erroObj = k; desenharFicha(); setTimeout(() => $('#obD' + k)?.focus(), 30); return; } }
   if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { F.passo = 0; desenharFicha(); toast('E-mail inválido. Confira no passo 1.', true); $('#fcEmail')?.focus(); return; }
   const objetivosTxt = F.f.objetivos.map(o => o.descricao || FC_OBJ.find(t => t[0] === o.tipo)?.[1]).filter(Boolean).join(', ');
   const corpo = { ...d, nome: d.nome.trim(), objetivo: objetivosTxt || null, ficha: F.f };
