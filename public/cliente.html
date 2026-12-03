@@ -56,6 +56,7 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 .cp-c>b{grid-column:1/-1;font-size:15px}.cp-c small{display:block;font-size:12px;opacity:.7}.cp-c strong{font-size:16px}
 .cp-c em{grid-column:1/-1;font-style:normal;font-size:12.5px;opacity:.75}
 .at-data{display:block;font-style:normal;font-size:13px;color:var(--s);margin-top:2px}
+.dv{padding:10px 0;border-top:1px solid var(--b)}.dv:first-of-type{border-top:0}.dv-l{display:flex;justify-content:space-between;gap:8px}.dv .bar{margin:6px 0 4px;display:block}.dv .tr{height:7px;background:var(--b2);border-radius:4px;overflow:hidden}.dv .tr i{display:block;height:100%;background:var(--p);border-radius:4px}.dv small{font-size:12.5px;color:var(--s)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chip{font-size:13px;border-radius:20px;padding:6px 12px;background:var(--b2);color:var(--t)}.chip.am{background:var(--am);color:var(--am-t)}.chip.p{background:var(--p-fundo);color:var(--p)}
 .item{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:11px 0;border-bottom:1px solid var(--b)}
@@ -391,12 +392,23 @@ function telaHojeV2() {
     ${blocoReuniao()}${visu2(ms, at, pa)}`;
 }
 
+function blocoDividas() {
+  const ds = F.futuro?.dividas || [];
+  if (!ds.length) return '';
+  const falta = ds.reduce((a, d) => a + d.saldo, 0), pago = ds.reduce((a, d) => a + d.pago, 0);
+  return `<h2>Suas dívidas</h2><div class="card">
+    <p class="at" style="margin:0 0 6px">Faltam <b>${brl0(falta)}</b>${pago > 0 ? ` · você já abateu <b>${brl0(pago)}</b> com aportes` : ''}.</p>
+    ${ds.map(d => `<div class="dv"><div class="dv-l"><span>${esc(d.nome)}</span><b class="num">${brl0(d.saldo)}</b></div>
+      <div class="bar"><div class="tr"><i style="width:${d.pct}%"></i></div></div>
+      <small>${d.pago > 0 ? d.pct + '% pago · ' : ''}${d.termina ? 'termina em ' + mLongo(d.termina) : d.nunca ? 'o pagamento de hoje não cobre os juros: fale com a sua consultora' : 'previsão em breve, com a sua consultora'}</small></div>`).join('')}</div>`;
+}
 function telaObjetivos() {
   const metas = F.futuro?.metas || [];
   return `<h1>Seus objetivos</h1><p class="at">O que você está construindo com a sua consultora.</p>
     ${metas.length ? `<div class="card">${blocoMetas()}</div>
       ${metas.some(m => m.previsao && m.atual < m.valor) ? `<div class="card"><div class="t">Quando você chega lá, seguindo o plano</div>${metas.filter(m => m.previsao && m.atual < m.valor).map(m => `<div class="item"><span>${esc(m.titulo)}</span><b>${mLongo(m.previsao)}</b></div>`).join('')}</div>` : ''}`
-      : '<div class="vazio"><p>A sua consultora ainda vai definir os objetivos com você.</p></div>'}`;
+      : (F.futuro?.dividas || []).length ? '' : '<div class="vazio"><p>A sua consultora ainda vai definir os objetivos com você.</p></div>'}
+    ${blocoDividas()}`;
 }
 
 const ICONES = {

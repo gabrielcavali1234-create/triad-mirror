@@ -6,6 +6,7 @@
 // as 4 telas mostram (Hoje, Parcelas, Plano, Futuro) — nada de lançamentos,
 // CPF, e-mail ou documentos.
 // ══════════════════════════════════════════════════════════════════════════
+import { situacaoDivida } from './dividas';
 import { Lancamento, somarMeses } from './consolidacao';
 import { BasePlano, PlanoConfig, simular } from './plano';
 import { Ficha } from './ficha';
@@ -97,6 +98,8 @@ export interface FotoCliente {
         taxaAno: number;
         horizontes: { rotulo: string; mes: string; comPlano: number; continuando: number }[];
         metas: { titulo: string; valor: number; atual: number; prazo: string | null; previsao: string | null }[];
+        /** Dívidas da ficha: quanto já foi pago com aportes e quando termina. */
+        dividas?: { nome: string; original: number; pago: number; saldo: number; pct: number; termina: string | null; nunca: boolean }[];
     };
 }
 
@@ -209,6 +212,13 @@ export function montarFoto(entrada: {
             previsao: sim.mesReservaCompleta === 0 ? agora.slice(0, 7) : sim.mesReservaCompleta ? mesDoPlano(agora, sim.mesReservaCompleta) : null });
     }
 
+    // ── Dívidas da ficha (aportes e previsão)
+    const NOME_DIV: Record<string, string> = { emprestimo: 'Empréstimo pessoal', veiculo: 'Financiamento de veículo', imobiliario: 'Financiamento imobiliário', consignado: 'Consignado', cheque_especial: 'Cheque especial', outro: 'Dívida' };
+    const dividasApp = (entrada.cliente.ficha?.dividas || []).filter(d => (d.saldo || 0) > 0).map(d => {
+        const s = situacaoDivida(d, entrada.agora || new Date());
+        return { nome: (d.nome || '').trim() || NOME_DIV[d.tipo] || 'Dívida', original: s.original, pago: s.pago, saldo: s.saldo, pct: s.pct, termina: s.previsao?.termina || null, nunca: !!s.previsao?.nunca };
+    });
+
     // ── Plano
     const atitudes: FotoCliente['plano']['atitudes'] = [];
     if (plano.sairRotativo && base.emRotativo && sim.ganhos.rotativo > 0)
@@ -290,7 +300,7 @@ export function montarFoto(entrada: {
             ...(cartoes ? { cartoes } : {})
         },
         plano: { economiaMensal: arred(sim.economiaMensal), atitudes, datas },
-        futuro: { taxaAno: plano.taxaAno, horizontes, metas }
+        futuro: { taxaAno: plano.taxaAno, horizontes, metas, ...(dividasApp.length ? { dividas: dividasApp } : {}) }
     };
 }
 

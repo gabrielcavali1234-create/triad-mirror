@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · Plano: atitudes da consultora, sem sugestões';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Dívidas: aportes e previsão de quitação';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -616,6 +616,19 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .dm-at-li.info{background:var(--linha-hover)}.dm-at-li.info>i{color:var(--suave)}
 .dm-li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--borda2)}.dm-li:first-child{border-top:0}.dm-tx{min-width:0}.dm-tx small{display:block;font-size:12.5px;color:var(--suave);margin-top:2px;line-height:1.4}.dm-li>b{white-space:nowrap}
 .dm-tot{border-top:2px solid var(--borda)}
+.pf-dv{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--borda2);padding:10px 0;font:inherit;color:inherit;cursor:pointer}
+.pf-dv:hover .pf-dv-l>span{text-decoration:underline}.pf-dv-l{display:flex;justify-content:space-between;gap:8px}
+.pf-dv-bar{display:block;height:5px;border-radius:3px;background:var(--borda2);margin:7px 0 5px;overflow:hidden}.pf-dv-bar i{display:block;height:100%;background:var(--verde);border-radius:3px}
+.pf-dv small{font-size:12px;color:var(--suave)}.pf-dv small b{color:var(--texto)}.pf-dv-tot{font-size:12.5px;color:var(--suave);margin:-2px 0 4px}
+.dv-kp{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--borda);border-bottom:1px solid var(--borda);margin-top:16px}
+.dv-kp>div{padding:12px 14px 12px 0}.dv-kp>div+div{padding-left:14px;border-left:1px solid var(--borda)}.dv-kp small{display:block;font-size:12px;color:var(--suave)}.dv-kp b{font-family:var(--serif);font-weight:500;font-size:24px}
+.dv-big{height:9px;border-radius:5px;background:var(--borda2);margin:14px 0 4px;overflow:hidden}.dv-big i{display:block;height:100%;background:var(--verde)}
+.dv-bl{display:flex;justify-content:space-between;font-size:12px;color:var(--suave)}
+.dv-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.dv-g3 small{display:block;font-size:11.5px;margin-top:4px}
+.dv-prev{margin-top:14px;background:var(--amarelo-fundo);border:1px solid var(--marca);border-radius:8px;padding:12px 16px;display:flex;gap:16px;align-items:center}
+.dv-prev .q{font-family:var(--serif);font-size:28px;font-weight:500;white-space:nowrap}.dv-prev p{margin:0;font-size:13px;line-height:1.5}
+.dv-form{display:grid;grid-template-columns:150px 140px minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:12px}
+@media (max-width:700px){.dv-kp,.dv-g3,.dv-form{grid-template-columns:1fr}.dv-kp>div+div{border-left:0;padding-left:0}}
 .dm-caixa{flex-basis:100%;border-top:1px solid var(--borda);padding-top:10px;font-size:13px;color:var(--suave)}.dm-caixa b{font-size:13px!important;color:var(--texto)}
 .dm-abas{margin:0 0 12px}
 .dm-t{width:100%;border-collapse:collapse;font-size:13.5px}.dm-t th{font-size:11.5px;color:var(--fraco);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--borda)}
@@ -1672,12 +1685,120 @@ function pfObjetivos() {
   return `<div class="card"><div class="pf-t">Objetivos</div>${corpo}</div>`;
 }
 
+// ─── Dívidas da ficha: aportes e previsão (mesma conta de src/modules/dividas.ts) ───
+const somarMesesDv = (m, n) => { const [a, b] = m.split('-').map(Number); const t = a * 12 + (b - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+const mesAnoDv = m => /^\d{4}-\d{2}$/.test(m || '') ? MESES_C[+m.slice(5, 7) - 1] + '/' + m.slice(0, 4) : '';
+const arredDv = n => Math.round((n + Number.EPSILON) * 100) / 100;
+function preverQuitacao(saldo, pagamento, jurosMes, mesAtual) {
+  if (saldo <= 0.005) return { termina: mesAtual, meses: 0, juros: 0, nunca: false };
+  if (!(pagamento > 0)) return null;
+  const i = (jurosMes || 0) / 100; let sd = saldo, juros = 0;
+  for (let m = 1; m <= 600; m++) {
+    const j = sd * i; juros += j; sd += j;
+    if (pagamento <= j + 0.005) return { termina: null, meses: null, juros: arredDv(juros), nunca: true };
+    sd -= pagamento;
+    if (arredDv(sd) <= 0.01) return { termina: somarMesesDv(mesAtual, m), meses: m, juros: arredDv(juros), nunca: false };
+  }
+  return { termina: null, meses: null, juros: arredDv(juros), nunca: true };
+}
+function situacaoDivida(d) {
+  const original = d.saldo || 0, pago = arredDv((d.aportes || []).reduce((a, x) => a + x.valor, 0)), saldo = arredDv(Math.max(0, original - pago));
+  const parcela = d.parcela || (d.parcelasRestantes && original ? arredDv(original / d.parcelasRestantes) : 0);
+  const aporteMensal = d.aporteMensal || 0, juros = d.juros || 0, mes = new Date().toISOString().slice(0, 7);
+  return { original, pago, saldo, pct: original > 0 ? Math.min(100, Math.round(pago / original * 100)) : 0, parcela, aporteMensal, juros,
+    previsao: preverQuitacao(saldo, parcela + aporteMensal, juros, mes), soParcelas: aporteMensal > 0 ? preverQuitacao(saldo, parcela, juros, mes) : null };
+}
+const textoPrevisao = p => !p ? 'Sem previsão · falta a parcela' : p.nunca ? 'Não termina: o pagamento não cobre os juros' : p.meses === 0 ? 'Quitada' : 'termina em <b>' + mesCurtoPf(p.termina) + '</b>';
+
 function pfDividas() {
   const fi = E.cli.cliente.ficha || {}, Pp = E.cli.perfil?.parcelas, rot = E.cli.apuracao?.resumo?.endividamentoCartao;
-  const L = (fi.dividas || []).map(d => [nomeDivida(d), [d.saldo ? brl0(d.saldo) : '', d.parcela ? brl0(d.parcela) + (d.parcelasRestantes ? ' · ' + d.parcelasRestantes + 'x' : '') : ''].filter(Boolean).join(' · ') || '—']);
-  if (Pp?.totalRestante > 0) L.push(['Cartão parcelado', brl0(Pp.totalRestante) + (Pp.livreEm ? ' · até ' + mesCurtoPf(Pp.livreEm) : '')]);
-  if (E.cli.documentos.some(d => d.tipo === 'fatura')) L.push(['Rotativo', rot?.emRotativo ? `<span class="pf-ruim">Sim${rot.encargos ? ' · ' + brl0(rot.encargos) + ' de juros' : ''}</span>` : '<span class="pf-bom">Nenhum</span>']);
-  return `<div class="card"><div class="pf-t">Dívidas</div>${L.length ? L.map(([k, v]) => `<div class="pf-lin"><span>${esc(k)}</span><b class="num">${v}</b></div>`).join('') : `<p class="suave" style="margin:0">${fi.semDividas ? 'Cliente sem dívidas.' : 'Nenhuma dívida informada.'}</p>`}</div>`;
+  const ds = (fi.dividas || []).map((d, k) => ({ d, k, s: situacaoDivida(d) }));
+  const tot = ds.reduce((a, x) => a + x.s.saldo, 0), pagoT = ds.reduce((a, x) => a + x.s.pago, 0);
+  const linhas = ds.map(({ d, k, s }) => `<button type="button" class="pf-dv" data-acao="div-abrir" data-k="${k}" title="Ver aportes e previsão">
+      <span class="pf-dv-l"><span>${esc(nomeDivida(d))}</span><b class="num">${d.saldo ? brl0(s.saldo) : '—'}</b></span>
+      ${d.saldo ? `<span class="pf-dv-bar"><i style="width:${s.pct}%"></i></span>` : ''}
+      <small class="${s.previsao && !s.previsao.nunca ? '' : 'fraco'}">${d.saldo ? (s.pago > 0 ? s.pct + '% pago · ' : '') + textoPrevisao(s.previsao) : 'Informe quanto falta na ficha'}</small></button>`).join('');
+  const extras = [];
+  if (Pp?.totalRestante > 0) extras.push(['Cartão parcelado', brl0(Pp.totalRestante) + (Pp.livreEm ? ' · até ' + mesCurtoPf(Pp.livreEm) : '')]);
+  if (E.cli.documentos.some(d => d.tipo === 'fatura')) extras.push(['Rotativo', rot?.emRotativo ? `<span class="pf-ruim">Sim${rot.encargos ? ' · ' + brl0(rot.encargos) + ' de juros' : ''}</span>` : '<span class="pf-bom">Nenhum</span>']);
+  const vazio = !ds.length && !extras.length;
+  return `<div class="card"><div class="pf-t" style="display:flex;justify-content:space-between;align-items:center">Dívidas${ds.some(x => x.d.saldo) ? '<button type="button" class="btn" data-acao="div-aporte-novo" style="padding:3px 9px;font-size:12px;letter-spacing:0;text-transform:none"><i class="ti ti-plus"></i> Aporte</button>' : ''}</div>
+    ${ds.length ? `<div class="pf-dv-tot">Total ${brl0(tot)}${pagoT > 0 ? ' · já abatido ' + brl0(pagoT) : ''}</div>` : ''}
+    ${linhas}${extras.map(([k, v]) => `<div class="pf-lin"><span>${esc(k)}</span><b class="num">${v}</b></div>`).join('')}
+    ${vazio ? `<p class="suave" style="margin:0">${fi.semDividas ? 'Cliente sem dívidas.' : 'Nenhuma dívida informada.'}</p>` : ''}</div>`;
+}
+
+function modalDivida(k) {
+  const d = (E.cli.cliente.ficha?.dividas || [])[k]; if (!d) return;
+  const s = situacaoDivida(d), hoje = new Date().toISOString().slice(0, 10);
+  const dataBR = iso => iso ? iso.split('-').reverse().join('/') : '';
+  let corre = arredDv(s.original);
+  const aportes = (d.aportes || []).map((a, i) => { corre = arredDv(corre - a.valor); return { ...a, i, depois: Math.max(0, corre) }; });
+  const cen = [];
+  if (s.soParcelas) cen.push(['Só as parcelas', s.soParcelas]);
+  if (s.previsao) cen.push([s.aporteMensal > 0 ? `Parcela + aporte de ${brl(s.aporteMensal)}` : 'Com a parcela', s.previsao]);
+  const fimTxt = p => p ? (p.nunca ? 'não termina' : mesAnoDv(p.termina)) : '—';
+  const html = `<div class="dv-m" data-k="${k}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0">${esc(nomeDivida(d))}</h2>
+      <p class="suave" style="margin:4px 0 0">${esc(DIVIDA_TXT[d.tipo] || 'Dívida')}${d.criadaEm ? ' · cadastrada na ficha em ' + dataBR(d.criadaEm) : ''}</p></div>
+      <button class="btn" data-acao="fechar-modal" aria-label="Fechar"><i class="ti ti-x"></i></button></div>
+    ${!d.saldo ? `<div class="alerta" style="margin-top:14px"><i class="ti ti-alert-triangle"></i><span>Informe na ficha quanto falta pagar desta dívida para acompanhar aportes e previsão. <button class="btn" data-acao="editar-perfil" style="padding:2px 8px;font-size:12px">Abrir ficha</button></span></div>` : `
+    <div class="dv-kp"><div><small>Valor da dívida na ficha</small><b class="num">${brl(s.original)}</b></div><div><small>Já abatido com aportes</small><b class="num" style="color:var(--verde)">${brl(s.pago)}</b></div><div><small>Quanto falta hoje</small><b class="num">${brl(s.saldo)}</b></div></div>
+    <div class="dv-big"><i style="width:${s.pct}%"></i></div><div class="dv-bl"><span>${s.pct}% pago</span><span>falta ${100 - s.pct}%</span></div>
+    <h3 class="dm-h">Como ela é paga</h3>
+    <div class="dv-g3">
+      <div><label class="rot" for="dvParc">Parcela por mês</label><input id="dvParc" type="text" inputmode="decimal" data-dv="parcela" value="${d.parcela != null ? fmtValor(d.parcela) : ''}" placeholder="${s.parcela && !d.parcela ? fmtValor(s.parcela) : '0'}"><small class="fraco">${!d.parcela && s.parcela ? `calculada: ${d.parcelasRestantes} parcelas restantes (da ficha)` : 'quanto paga todo mês'}</small></div>
+      <div><label class="rot" for="dvJur">Juros ao mês <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvJur" type="text" inputmode="decimal" data-dv="juros" value="${d.juros != null ? String(d.juros).replace('.', ',') : ''}" placeholder="0"><small class="fraco">em %; deixe vazio se não tem juros</small></div>
+      <div><label class="rot" for="dvApM">Aporte extra por mês <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvApM" type="text" inputmode="decimal" data-dv="aporteMensal" value="${d.aporteMensal != null ? fmtValor(d.aporteMensal) : ''}" placeholder="0"><small class="fraco">além da parcela</small></div>
+    </div>
+    <div class="dv-prev" id="dvPrev">${previsaoDividaHtml(s)}</div>
+    ${cen.length > 1 || (s.previsao && s.previsao.juros > 0) ? `<h3 class="dm-h">Comparativo</h3><table class="dm-t"><thead><tr><th>Cenário</th><th>Termina em</th><th class="num">Meses</th><th class="num">Total de juros</th></tr></thead><tbody>
+      ${cen.map(([n, p]) => `<tr><td>${esc(n)}</td><td>${fimTxt(p)}</td><td class="num">${p.meses ?? '—'}</td><td class="num">${brl(p.juros)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h3 class="dm-h">Aportes feitos</h3>
+    ${aportes.length ? `<table class="dm-t"><thead><tr><th>Data</th><th>Observação</th><th class="num">Valor</th><th class="num">Saldo depois</th><th></th></tr></thead><tbody>
+      ${aportes.slice().reverse().map(a => `<tr><td>${dataBR(a.data)}</td><td>${esc(a.obs || '')}</td><td class="num" style="color:var(--verde)">− ${brl(a.valor)}</td><td class="num">${brl(a.depois)}</td><td class="num"><button class="icone-btn" data-acao="div-aporte-del" data-k="${k}" data-i="${a.i}" aria-label="Apagar aporte" title="Apagar aporte"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</tbody></table>` : '<p class="fraco" style="margin:0;font-size:13px">Nenhum aporte registrado ainda.</p>'}
+    <div class="dv-form">
+      <div><label class="rot" for="dvApD">Data</label><input id="dvApD" type="date" value="${hoje}" max="${hoje}"></div>
+      <div><label class="rot" for="dvApV">Valor</label><input id="dvApV" type="text" inputmode="decimal" placeholder="R$ 0,00"></div>
+      <div><label class="rot" for="dvApO">Observação <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvApO" type="text" maxlength="120"></div>
+      <button class="btn primario" data-acao="div-aporte-add" data-k="${k}">Registrar aporte</button>
+    </div>
+    <p class="fraco" style="font-size:12px;margin:12px 0 0">Cada aporte abate o que falta e a previsão se refaz na hora. A barra e a previsão aparecem para o cliente no app, em Objetivos, depois de publicar o app de novo.</p>`}</div>`;
+  const aberto = $('#fundoModal .dv-m');
+  if (aberto) aberto.closest('.modal').innerHTML = html; else { abrirModal(html); $('#fundoModal .modal')?.classList.add('modal-larga'); }
+  const m = $('#fundoModal .dv-m');
+  m?.addEventListener('input', ev => {
+    const t = ev.target; if (!t.dataset.dv) return;
+    const dd = { ...d, [t.dataset.dv]: t.value === '' ? null : t.dataset.dv === 'juros' ? Number(t.value.replace(',', '.')) : paraNumero(t.value) };
+    $('#dvPrev').innerHTML = previsaoDividaHtml(situacaoDivida(dd));
+  });
+  m?.addEventListener('change', ev => {
+    const t = ev.target; if (!t.dataset.dv) return;
+    const lista = copia(E.cli.cliente.ficha.dividas);
+    lista[k][t.dataset.dv] = t.value === '' ? null : t.dataset.dv === 'juros' ? Number(t.value.replace(',', '.')) : paraNumero(t.value);
+    salvarDividas(lista, k);
+  });
+}
+function previsaoDividaHtml(s) {
+  const p = s.previsao;
+  if (!p) return `<span class="q">—</span><p><b>Sem previsão.</b> Informe a parcela por mês ou um aporte extra por mês para calcular quando a dívida termina.</p>`;
+  if (p.nunca) return `<span class="q" style="color:var(--vermelho)">não termina</span><p><b>O pagamento não cobre os juros.</b> Com ${brl(s.parcela + s.aporteMensal)} por mês e ${String(s.juros).replace('.', ',')}% de juros, a dívida só cresce. Aumente o aporte.</p>`;
+  if (p.meses === 0) return `<span class="q">quitada</span><p><b>Os aportes já cobrem a dívida inteira.</b></p>`;
+  const antes = s.soParcelas && !s.soParcelas.nunca && s.soParcelas.meses ? s.soParcelas.meses - p.meses : 0;
+  return `<span class="q">${mesCurtoPf(p.termina)}</span><p><b>Previsão de quitação.</b> ${s.parcela ? `Com a parcela de ${brl(s.parcela)}` : 'Com'}${s.aporteMensal ? ` ${s.parcela ? 'e mais' : ''} ${brl(s.aporteMensal)} de aporte por mês` : ''}, a dívida termina em <b>${mesAnoDv(p.termina)}</b>${p.meses ? ` (${p.meses} ${p.meses === 1 ? 'mês' : 'meses'})` : ''}${antes > 0 ? `, ${antes} ${antes === 1 ? 'mês' : 'meses'} antes do que só com as parcelas (${mesAnoDv(s.soParcelas.termina)})` : ''}.${p.juros > 0 ? ` Juros até lá: ${brl(p.juros)}.` : ''}</p>`;
+}
+async function salvarDividas(lista, reabrir) {
+  try {
+    const r = await api('PATCH', '/api/app/clientes/' + E.cli.cliente.id, { ficha: { dividas: lista } });
+    E.cli.cliente = r.cliente;
+    const k = reabrir; desenharCliente(); if (k != null) modalDivida(k);
+  } catch (e) { toast(e.message, true); }
+}
+function modalAporteNovo() {
+  const ds = (E.cli.cliente.ficha?.dividas || []).map((d, k) => ({ d, k })).filter(x => x.d.saldo);
+  if (ds.length === 1) return modalDivida(ds[0].k);
+  abrirModal(`<h2 style="margin:0 0 4px">Registrar aporte</h2><p class="suave" style="margin:0 0 14px">Em qual dívida?</p>
+    ${ds.map(({ d, k }) => { const s = situacaoDivida(d); return `<button type="button" class="pf-dv" data-acao="div-abrir" data-k="${k}" style="border:1px solid var(--borda);border-radius:6px;padding:10px 12px;margin-bottom:8px"><span class="pf-dv-l"><span>${esc(nomeDivida(d))}</span><b class="num">${brl0(s.saldo)}</b></span></button>`; }).join('')}
+    <div style="text-align:right;margin-top:6px"><button class="btn" data-acao="fechar-modal">Cancelar</button></div>`);
 }
 
 function pfAtencao() {
@@ -3832,13 +3953,13 @@ function fichaClique(a, el) {
     else if (campo === 'semDividas') { f.semDividas = !f.semDividas; if (f.semDividas) f.dividas = []; }
     else if (campo === 'divida') {
       const k = f.dividas.findIndex(x => x.tipo === raw);
-      if (k >= 0) f.dividas.splice(k, 1); else { f.dividas.push({ tipo: raw, nome: DIVIDA_TXT[raw] || '', saldo: null, parcela: null, parcelasRestantes: null }); f.semDividas = false; }
+      if (k >= 0) f.dividas.splice(k, 1); else { f.dividas.push({ tipo: raw, nome: DIVIDA_TXT[raw] || '', saldo: null, parcela: null, parcelasRestantes: null, criadaEm: new Date().toISOString().slice(0, 10) }); f.semDividas = false; }
       F.erroDiv = null;
     }
     desenharFicha(); return;
   }
   if (a === 'fc-div-nova') {
-    f.dividas.push({ tipo: 'outro', nome: '', saldo: null, parcela: null, parcelasRestantes: null }); f.semDividas = false; F.erroDiv = null;
+    f.dividas.push({ tipo: 'outro', nome: '', saldo: null, parcela: null, parcelasRestantes: null, criadaEm: new Date().toISOString().slice(0, 10) }); f.semDividas = false; F.erroDiv = null;
     desenharFicha(); setTimeout(() => $('#dvN' + (f.dividas.length - 1))?.focus(), 30); return;
   }
   if (a === 'fc-div-remover') { f.dividas.splice(+el.dataset.k, 1); F.erroDiv = null; desenharFicha(); return; }
@@ -4087,6 +4208,19 @@ document.addEventListener('click', async ev => {
     case 'filtro-carteira': E.filtroCarteira = el.dataset.f; desenharClientes(); break;
     case 'abrir-cliente': location.hash = '#/cliente/' + id + '/perfil'; break;
     case 'novo-cliente': location.hash = '#/cliente/novo'; break;
+    case 'div-abrir': { const ab = $('#fundoModal .dv-m'); if (!ab) fecharModal(); modalDivida(+el.dataset.k); break; }
+    case 'div-aporte-novo': modalAporteNovo(); break;
+    case 'div-aporte-add': {
+      const k = +el.dataset.k, v = paraNumero($('#dvApV')?.value), data = $('#dvApD')?.value, obs = ($('#dvApO')?.value || '').trim();
+      if (!v || v <= 0) { toast('Informe o valor do aporte.', true); $('#dvApV')?.focus(); break; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) { toast('Informe a data do aporte.', true); break; }
+      const lista = copia(E.cli.cliente.ficha.dividas); (lista[k].aportes ||= []).push({ data, valor: v, obs });
+      salvarDividas(lista, k); toast('Aporte registrado.'); break;
+    }
+    case 'div-aporte-del': {
+      const k = +el.dataset.k, i = +el.dataset.i, lista = copia(E.cli.cliente.ficha.dividas);
+      lista[k].aportes.splice(i, 1); salvarDividas(lista, k); toast('Aporte apagado.'); break;
+    }
     case 'editar-perfil': location.hash = '#/cliente/' + E.cli.cliente.id + '/ficha'; break;
     case 'cad-editar': E.fichaPasso = +el.dataset.p || 0; location.hash = '#/cliente/' + E.cli.cliente.id + '/ficha'; break;
     case 'fc-chip': case 'fc-obj': case 'fc-div-nova': case 'fc-div-remover': case 'fc-passo': case 'fc-voltar': case 'fc-seguir': case 'fc-concluir': fichaClique(a, el); break;

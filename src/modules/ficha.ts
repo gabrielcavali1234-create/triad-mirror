@@ -18,7 +18,13 @@ export interface Divida {
     saldo: number | null;              // quanto falta pagar
     parcela: number | null;
     parcelasRestantes: number | null;
+    juros?: number | null;             // % ao mês (opcional)
+    aporteMensal?: number | null;      // quanto o cliente põe a mais por mês, além da parcela
+    aportes?: AporteDivida[];          // pagamentos extras já feitos (abatem o saldo)
+    criadaEm?: string | null;          // YYYY-MM-DD: quando a dívida entrou na ficha
 }
+
+export interface AporteDivida { data: string; valor: number; obs: string }
 
 export interface Objetivo {
     tipo: typeof TIPOS_OBJETIVO[number];
@@ -91,7 +97,16 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
     const nascOk = nasc && nasc >= '1900-01-01' && nasc <= agora.toISOString().slice(0, 10) ? nasc : null;
     const dividas: Divida[] = (Array.isArray(v?.dividas) ? v.dividas : []).flatMap((d: any) => {
         const tipo = umDe(TIPOS_DIVIDA, d?.tipo);
-        return tipo ? [{ tipo, nome: texto(d?.nome, 60), saldo: dinheiro(d?.saldo), parcela: dinheiro(d?.parcela), parcelasRestantes: inteiro(d?.parcelasRestantes, 600) }] : [];
+        if (!tipo) return [];
+        const dataOk = (x: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : null;
+        const juros = d?.juros === null || d?.juros === undefined || d?.juros === '' ? null : Number(String(d.juros).replace(',', '.'));
+        const aportes: AporteDivida[] = (Array.isArray(d?.aportes) ? d.aportes : []).flatMap((a: any) => {
+            const data = dataOk(a?.data), valor = dinheiro(a?.valor);
+            return data && valor && valor > 0 ? [{ data, valor, obs: texto(a?.obs, 120) }] : [];
+        }).sort((a: AporteDivida, b: AporteDivida) => a.data.localeCompare(b.data)).slice(-300);
+        return [{ tipo, nome: texto(d?.nome, 60), saldo: dinheiro(d?.saldo), parcela: dinheiro(d?.parcela), parcelasRestantes: inteiro(d?.parcelasRestantes, 600),
+            juros: juros !== null && Number.isFinite(juros) && juros >= 0 ? Math.min(20, Math.round(juros * 100) / 100) : null,
+            aporteMensal: dinheiro(d?.aporteMensal), aportes, criadaEm: dataOk(d?.criadaEm) }];
     }).slice(0, 8);
     const objetivos: Objetivo[] = (Array.isArray(v?.objetivos) ? v.objetivos : []).flatMap((o: any) => {
         const tipo = umDe(TIPOS_OBJETIVO, o?.tipo);
