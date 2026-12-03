@@ -10,14 +10,14 @@
 //    cartão (custo fixo, custo variável, investimento, entrada, cartão à vista
 //    do mês ou fora da planilha). Nada é classificado sozinho; o que estiver
 //    "a classificar" não vai para a planilha.
-//  • Parcelas do cartão: o ANALISTA diz se são custo FIXO ou VARIÁVEL.
-//    Fixo → "Cartão parcelado" (nome, prazo, valor), que o modelo soma em
-//    "Cart. Cred. Fixo". Variável → "Cartão à vista do mês" (nome com a
-//    parcela), que o modelo soma em "Cart. Cred. A vista" (custo variável);
-//    assim a "Fatura paga" do mês continua completa. Entram no mês em que a
-//    fatura é PAGA (vencimento) e são projetadas, no mesmo bloco, em todos os
-//    meses seguintes até a última parcela. Sem escolha: ficam "a classificar"
-//    e não entram (nem na projeção).
+//  • Fatura do cartão NÃO é classificada pelo analista (decisão da consultoria,
+//    dez/2026). Só duas direções, pelo que a IA leu na fatura:
+//      – compra PARCELADA → "Cartão parcelado" (nome, prazo, valor), que o
+//        modelo soma em "Cart. Cred. Fixo"; projetada nos meses seguintes até
+//        a última parcela;
+//      – compra À VISTA (e tarifas, encargos, estornos) → "Custo variável".
+//    Tudo no mês em que a fatura é PAGA (vencimento). O analista só tira do
+//    resumo o que não deve entrar.
 //  • O modelo tem abas Janeiro…Dezembro sem ano: elas ficam para o ano mais
 //    recente com dado real. Meses de outros anos ganham abas novas, cópias
 //    fiéis da aba do modelo ("Janeiro 2027"…), na ordem do calendário.
@@ -170,9 +170,8 @@ export function chaveDeGrupo(nome: string): string {
 /** Bloco da planilha onde o lançamento entra (null = não entra). */
 function blocoDe(l: Lancamento): ChaveBloco | null {
     if (l.situacao !== 'incluido') return null;
-    // Compra parcelada vai SEMPRE para "Cartão parcelado" (decisão da consultoria),
-    // classificada ou não; a classificação fixo/variável fica registrada no comentário.
-    if (l.parcelaCartao) return 'cartaoParcelado';
+    // Fatura: parcelada → "Cartão parcelado"; o resto (à vista) → "Custo variável". Sem classificação.
+    if (l.origem === 'fatura') return l.parcelaCartao ? 'cartaoParcelado' : 'variavel';
     if (!l.classe || l.classe === 'fora') return null;
     return BLOCO_DA_CLASSE[l.classe];
 }
@@ -187,7 +186,7 @@ function linhaDeParcela(_bloco: ChaveBloco, nome: string, parcela: string, fim: 
 
 function linhaDe(l: Lancamento): Linha {
     // entrada soma o que entrou; os blocos de gasto somam o que saiu (estorno / devolução abate)
-    const positivo = l.classe === 'entrada' ? l.direcao === 'entrada' : l.direcao === 'saida';
+    const positivo = l.origem !== 'fatura' && l.classe === 'entrada' ? l.direcao === 'entrada' : l.direcao === 'saida';
     const nome = nomeDoLancamento(l);
     return { rotulo: nome, valor: positivo ? l.valor : -l.valor, nota: notaDe(l), data: l.data, grupo: chaveDeGrupo(nome) || undefined };
 }
@@ -285,9 +284,9 @@ export async function gerarPlanilhaConsultoria(
     };
 
     const noResumo = lancamentos.filter(l => l.situacao === 'incluido');
-    const pendentes = noResumo.filter(l => !l.classe && !l.parcelaCartao);   // parcela entra sozinha
-    res.aClassificar = pendentes.filter(l => l.origem === 'extrato').length;
-    res.aClassificarCartao = pendentes.filter(l => l.origem === 'fatura').length;
+    // só a conta é classificada; o cartão vai sozinho (parcelado ou à vista)
+    res.aClassificar = noResumo.filter(l => l.origem === 'extrato' && !l.classe).length;
+    res.aClassificarCartao = 0;
 
     const mesesReais = Array.from(new Set(noResumo.map(l => l.mesReferencia).filter(m => /^\d{4}-\d{2}$/.test(m)))).sort();
     const anoBase = (mesesReais[mesesReais.length - 1] || parcelamentos?.mesFaturaAtual || new Date().toISOString()).slice(0, 4);
@@ -326,7 +325,7 @@ export async function gerarPlanilhaConsultoria(
             const b = blocoDe(l);
             if (!b) continue;
             const linha: Linha = l.parcelaCartao ? linhaDeParcela(b, nomeDoLancamento(l), l.parcela!, l.parcelaFim!, l.valor,
-                notaDe(l) + `\n1ª parcela: ${mesCurto(l.parcelaInicio!)} · última: ${mesCurto(l.parcelaFim!)}`, l.classe) : linhaDe(l);
+                notaDe(l) + `\n1ª parcela: ${mesCurto(l.parcelaInicio!)} · última: ${mesCurto(l.parcelaFim!)}`) : linhaDe(l);
             (porBloco[b] ||= []).push(linha);
         }
         for (const [b, ls] of Object.entries(porBloco)) enfileirar(mes, b as ChaveBloco, ls!);
@@ -336,10 +335,8 @@ export async function gerarPlanilhaConsultoria(
     // Projeção: cada parcela já comprada vai para TODOS os meses seguintes até a última.
     // Sempre no bloco "Cartão parcelado" (classificada ou não).
     if (opcoes.projetarParcelas !== false && parcelamentos?.itens?.length) {
-        const classeDe = new Map(lancamentos.map(l => [l.id, l.classe]));
         const porMes = new Map<string, Partial<Record<ChaveBloco, Linha[]>>>();
         for (const p of parcelamentos.itens) {
-            const classe = classeDe.get(p.id);
             const bloco: ChaveBloco = 'cartaoParcelado';
             const mesDaFatura = somarMeses(p.inicio, p.parcelaAtual - 1);   // fatura de onde a parcela foi lida
             for (let k = 1; ; k++) {
@@ -348,7 +345,7 @@ export async function gerarPlanilhaConsultoria(
                 const doMes = porMes.get(mes) || {};
                 porMes.set(mes, doMes);
                 (doMes[bloco] ||= []).push(linhaDeParcela(bloco, p.descricao, `${p.parcelaAtual + k}/${p.parcelaTotal}`, p.fim, p.valorParcela,
-                    `Projeção: parcela de compra já feita (lida na fatura de ${mesCurto(mesDaFatura)}).\n1ª parcela: ${mesCurto(p.inicio)} · última: ${mesCurto(p.fim)}`, classe));
+                    `Projeção: parcela de compra já feita (lida na fatura de ${mesCurto(mesDaFatura)}).\n1ª parcela: ${mesCurto(p.inicio)} · última: ${mesCurto(p.fim)}`));
             }
         }
         for (const mes of Array.from(porMes.keys()).sort()) {

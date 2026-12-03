@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · Parcelas: mesmo cartão projeta uma vez só';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Cartão sem classificação: parcelado ou variável';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -623,6 +623,7 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .dm-det{margin-top:8px;border:1px solid var(--borda2);border-radius:8px;padding:8px 12px}.dm-det summary{cursor:pointer;font-size:13.5px;color:var(--suave)}.dm-det[open] summary{margin-bottom:6px}
 .cls-lembrar{border-top:1px solid var(--borda2);margin-top:4px;padding:9px 9px 6px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .cls-lembrar label{display:flex;align-items:center;gap:7px;cursor:pointer}.cls-lembrar input{width:16px;height:16px;accent-color:var(--botao)}.cls-lembrar select{font-size:12.5px;padding:4px 6px;margin-left:23px;width:auto}
+.cls.cls-fixa{cursor:default;background:none;color:var(--suave);font-weight:500;border:1px solid var(--borda)}.cls.cls-fixa.cf-parc{color:var(--texto)}
 .cls-auto{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:var(--botao-fundo);color:var(--texto);border-radius:4px;padding:1px 5px;margin-left:6px}
 .rg-li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--borda2)}.rg-k{font-family:ui-monospace,monospace;font-size:12.5px;font-weight:700;background:var(--linha-hover);padding:3px 7px;border-radius:5px;white-space:nowrap}
 .rg-tx{flex:1;min-width:0}.rg-tx b{display:block}.rg-tx small{display:block;color:var(--suave);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -743,8 +744,8 @@ main > div > .card[style*="padding:16px"]{border:0;border-top:2px solid var(--te
 :root[data-tema="escuro"] .logo-tema-escuro{display:block!important}
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .logo-tema-claro{display:none!important}:root:not([data-tema="claro"]) .logo-tema-escuro{display:block!important}}
 /* no escuro o marca-texto mantém texto escuro para continuar legível */
-:root[data-tema="escuro"] .cls:not(.fixo):not(.variavel):not(.investimento):not(.entrada):not(.fora):not(.cartao_vista):not(.auto),:root[data-tema="escuro"] .pill.amarelo{color:#1C2420}
-@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .cls:not(.fixo):not(.variavel):not(.investimento):not(.entrada):not(.fora):not(.cartao_vista):not(.auto),:root:not([data-tema="claro"]) .pill.amarelo{color:#1C2420}}
+:root[data-tema="escuro"] .cls:not(.fixo):not(.variavel):not(.investimento):not(.entrada):not(.fora):not(.cartao_vista):not(.auto):not(.cls-fixa),:root[data-tema="escuro"] .pill.amarelo{color:#1C2420}
+@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .cls:not(.fixo):not(.variavel):not(.investimento):not(.entrada):not(.fora):not(.cartao_vista):not(.auto):not(.cls-fixa),:root:not([data-tema="claro"]) .pill.amarelo{color:#1C2420}}
 .btn-tema{width:34px;height:34px;border-radius:50%;border:1px solid var(--borda);background:var(--branco);color:var(--suave);display:inline-flex;align-items:center;justify-content:center;font-size:17px}
 .btn-tema:hover{color:var(--texto);border-color:var(--borda-forte)}
 .login{position:relative}
@@ -965,8 +966,9 @@ const CLASSES = [
   ['fora', 'ti-ban', 'Não vai para a planilha', 'Fica de fora da planilha da consultoria']
 ];
 const NOME_CLASSE = Object.fromEntries(CLASSES.map(c => [c[0], c[2]]));
-/** Entra na contagem "a classificar": no resumo e não é parcela de cartão (essa vai sozinha). */
-const classificavel = l => l.situacao === 'incluido';
+/** Entra na contagem "a classificar": só a conta. Cartão vai sozinho: parcelada → "Cartão parcelado", à vista → custo variável. */
+const classificavel = l => l.situacao === 'incluido' && l.origem !== 'fatura';
+const destinoCartao = l => l.parcelaCartao ? ['cf-parc', 'ti-calendar-repeat', 'Cartão parcelado'] : ['cf-var', 'ti-shopping-cart', 'Custo variável'];
 /** Parcela de compra no cartão: o analista escolhe só entre custo fixo e custo variável. */
 const CLASSES_PARCELA = [
   ['fixo', 'ti-lock', 'Custo fixo', 'Para a sua análise. Na planilha, toda parcela vai para "Cartão parcelado", até a última'],
@@ -2697,7 +2699,7 @@ function linha(l) {
       ${l.observacao ? `<div class="nota"><i class="ti ti-note"></i> ${esc(l.observacao)}</div>` : ''}${aviso}</div>
     <div class="cat-col"><button class="cat ${mudouCat ? 'mudou' : ''}" data-acao="editar" data-id="${l.id}" title="${mudouCat ? 'Alterado pelo analista. A IA tinha sugerido: ' + esc(l.categoriaIA + (l.subcategoriaIA ? ' › ' + l.subcategoriaIA : '')) : 'Clique para mudar'}">
       <span class="ponto" style="background:${corDe(l.categoria)}"></span><b>${esc(l.categoria)}</b> <i class="ti ti-chevron-down"></i><br><span class="sub">${esc(l.subcategoria || 'Sem subcategoria')}</span></button>
-      ${classificavel(l) ? `<button class="cls ${l.classe || ''}" data-acao="menu-cls" data-id="${l.id}" title="${l.parcelaCartao ? 'Parcela do cartão: diga se é custo fixo ou variável' : 'Onde este lançamento entra na planilha da consultoria'}"><span><i class="ti ti-table"></i> ${l.classe ? NOME_CLASSE[l.classe] : l.parcelaCartao ? 'Parcela: fixo ou variável?' : 'A classificar'}${l.classeRegra && l.classe ? `<em class="cls-auto" title="Classificado sozinho: regra &quot;${esc(l.classeRegra)}&quot;">lembrado</em>` : ''}</span><i class="ti ti-chevron-down"></i></button>` : ''}</div>
+      ${classificavel(l) ? `<button class="cls ${l.classe || ''}" data-acao="menu-cls" data-id="${l.id}" title="${l.parcelaCartao ? 'Parcela do cartão: diga se é custo fixo ou variável' : 'Onde este lançamento entra na planilha da consultoria'}"><span><i class="ti ti-table"></i> ${l.classe ? NOME_CLASSE[l.classe] : l.parcelaCartao ? 'Parcela: fixo ou variável?' : 'A classificar'}${l.classeRegra && l.classe ? `<em class="cls-auto" title="Classificado sozinho: regra &quot;${esc(l.classeRegra)}&quot;">lembrado</em>` : ''}</span><i class="ti ti-chevron-down"></i></button>` : ''}${l.origem === 'fatura' && l.situacao === 'incluido' ? (d => `<span class="cls cls-fixa ${d[0]}" title="Fatura do cartão: a IA separa sozinha. Parcelada vai para &quot;Cartão parcelado&quot;; à vista vai para &quot;Custo variável&quot;."><span><i class="ti ${d[1]}"></i> ${d[2]}</span></span>`)(destinoCartao(l)) : ''}</div>
     <span class="valor num ${l.direcao === 'entrada' ? 'entrada' : 'saida'}">${l.direcao === 'entrada' ? '+ ' : '− '}${brl(l.valor)}</span>
     <div class="acoes-linha"><button class="sit ${l.situacao}" data-acao="menu-sit" data-id="${l.id}">${NOME_SIT[l.situacao]} <i class="ti ti-chevron-down"></i></button>
       <button class="icone-btn ${l.observacao ? 'tem' : ''}" data-acao="editar" data-id="${l.id}" data-foco="obs" title="Observação" aria-label="Observação"><i class="ti ti-message-2"></i></button></div>
@@ -2915,8 +2917,8 @@ function abaCartao() {
   ${e.emRotativo && (e.saldoFinanciado > 0 || e.encargos > 0) ? `<div class="alerta"><i class="ti ti-alert-triangle"></i><span><b>Cliente no rotativo:</b> ${brl(e.saldoFinanciado)} da fatura anterior foram financiados, gerando ${brl(e.encargos)} de juros, mora e multa.${e.parcelasDeFinanciamento ? ` Há também ${brl(e.parcelasDeFinanciamento)} de parcelamento de fatura.` : ''}</span></div>` : ''}
   ${(() => { const d = dadosCartao(todos); return `<div class="g-grade">${graficoComposicao(d)}${graficoProjecao(d, r.parcelamentos)}</div>${graficoCategorias(d)}`; })()}
   ${secaoParcelas(r.parcelamentos)}
-  ${(() => { const cl = todos.filter(classificavel), f = cl.filter(l => l.classe).length, np = cl.filter(l => l.parcelaCartao && !l.classe).length;
-    return progressoCls(f, cl.length, cl.length - f, np ? ` <span class="fraco">· ${np} parcela(s) esperando fixo ou variável</span>` : ''); })()}
+  ${(() => { const inc = todos.filter(l => l.situacao === 'incluido'), np = inc.filter(l => l.parcelaCartao).length;
+    return `<div class="alerta azul" style="margin:0 0 12px"><i class="ti ti-table"></i><span>Na planilha, o cartão vai sozinho: <b>${np} parcela(s)</b> em "Cartão parcelado" e <b>${inc.length - np} compra(s) à vista</b> em "Custo variável". Não precisa classificar; só tire do resumo o que não deve entrar.</span></div>`; })()}
   ${barraLote()}`;
   for (const d of docs) {
     const itens = todos.filter(l => l.documentoId === d.id);

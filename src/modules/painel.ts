@@ -91,7 +91,7 @@ export function linhaDoPainel(
     const mesesComGasto = evol.filter(m => m.saidasConta || m.gastosCartao);
     const gastoMedio = mesesComGasto.length ? arred(mesesComGasto.reduce((a, m) => a + m.saidasConta + m.gastosCartao, 0) / mesesComGasto.length) : null;
     const parcelas = Number(r.comprometidoProximaFatura) || 0;
-    const aClassificar = lanc.filter(l => l.situacao === 'incluido' && !l.classe).length;
+    const aClassificar = lanc.filter(l => l.situacao === 'incluido' && l.origem !== 'fatura' && !l.classe).length;
     const emRotativo = !!r.endividamentoCartao?.emRotativo;
     const encargos = Number(r.endividamentoCartao?.encargos) || 0;
     const pct = renda && parcelas ? arred(parcelas / renda * 100) : null;

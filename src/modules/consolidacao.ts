@@ -217,7 +217,9 @@ export function consolidar(entrada: EntradaConsolidacao) {
         const aj = ajustes[base.id] || {};
         const situacao = situacaoDe(base.id, base.padraoIncluido);
         const parcela = ehParcelaCartao(base);
-        const regra = !aj.classe && regras.length ? regras.find(r => regraCasa(r.chave, base.descricao) && (!parcela || CLASSES_PARCELA.has(r.classe))) : undefined;
+        // Fatura do cartão não é classificada (dez/2026): parcelada → "Cartão parcelado", à vista → custo variável.
+        const doCartao = base.origem === 'fatura';
+        const regra = !doCartao && !aj.classe && regras.length ? regras.find(r => regraCasa(r.chave, base.descricao)) : undefined;
         return {
             ...base,
             categoriaIA: base.categoria,
@@ -226,12 +228,11 @@ export function consolidar(entrada: EntradaConsolidacao) {
             subcategoria: aj.subcategoria || base.subcategoria,
             observacao: aj.observacao || undefined,
             situacao,
-            // parcela de cartão: só custo fixo ou variável (o resto volta para "a classificar")
-            classe: parcela ? (aj.classe && CLASSES_PARCELA.has(aj.classe) ? aj.classe : regra ? regra.classe : null) : (aj.classe || regra?.classe || null),
+            classe: doCartao ? null : (aj.classe || regra?.classe || null),
             ...(regra ? { classeRegra: regra.chave } : {}),
             parcelaCartao: parcela,
             incluidoNoResumo: situacao === 'incluido',
-            ajustadoPeloAnalista: !!(aj.categoria || aj.subcategoria || aj.observacao || aj.situacao || aj.classe)
+            ajustadoPeloAnalista: !!(aj.categoria || aj.subcategoria || aj.observacao || aj.situacao || (!doCartao && aj.classe))
         };
     };
 
