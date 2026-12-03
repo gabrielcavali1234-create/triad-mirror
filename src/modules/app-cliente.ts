@@ -84,7 +84,9 @@ export interface FotoCliente {
         alivio: { mes: string; valor: number } | null;
         livreEm: string | null;
         totalRestante: number;
-        itens: { descricao: string; parcela: string; fim: string; valor: number }[];
+        itens: { descricao: string; parcela: string; fim: string; valor: number; cartao?: string }[];
+        /** Com mais de um cartão: o mesmo quadro, cartão por cartão (o "geral" é o de cima). */
+        cartoes?: ParcelasCartao[];
     };
     plano: {
         economiaMensal: number;
@@ -112,6 +114,40 @@ const mesesAte = (hoje: string, mes: string) => {
     const [a, b] = [hoje.slice(0, 7), mes].map(k => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1);
     return b - a;
 };
+
+export interface ParcelasCartao {
+    nome: string;
+    proxima: { mes: string; valor: number } | null;
+    porMes: { mes: string; valor: number; terminam: number }[];
+    pico: { mes: string; valor: number } | null;
+    alivio: { mes: string; valor: number } | null;
+    livreEm: string | null;
+    totalRestante: number;
+    itens: { descricao: string; parcela: string; fim: string; valor: number; cartao?: string }[];
+}
+const mesSeguinte = (m: string) => { const [a, b] = m.split('-').map(Number); const t = a * 12 + b; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+/** Quadro de parcelas de UM cartão: mesma conta do geral (mês a mês desde a fatura atual), só com as parcelas dele. */
+export function parcelasDoCartao(nome: string, lista: any[], mesAtual: string, itensDoApp: (l: any[]) => ParcelasCartao['itens']): ParcelasCartao {
+    const porMes: ParcelasCartao['porMes'] = [];
+    if (lista.length) {
+        const ultimo = lista.reduce((m: string, i: any) => (i.fim > m ? i.fim : m), mesAtual);
+        for (let mes = mesAtual; mes <= ultimo; mes = mesSeguinte(mes)) {
+            const caem = lista.filter((i: any) => i.inicio <= mes && mes <= i.fim);
+            porMes.push({ mes, valor: arred(caem.reduce((a: number, i: any) => a + i.valorParcela, 0)), terminam: caem.filter((i: any) => i.fim === mes).length });
+        }
+    }
+    const prox = porMes[1] || null;
+    const pico = porMes.slice(1).reduce<ParcelasCartao['pico']>((m, x) => (!m || x.valor > m.valor ? { mes: x.mes, valor: x.valor } : m), null);
+    const alivio = prox ? porMes.slice(2).find(m => m.valor <= prox.valor / 2) || null : null;
+    return {
+        nome, porMes,
+        proxima: prox ? { mes: prox.mes, valor: prox.valor } : null,
+        pico, alivio: alivio ? { mes: alivio.mes, valor: alivio.valor } : null,
+        livreEm: porMes.length ? mesSeguinte(porMes[porMes.length - 1].mes) : null,
+        totalRestante: arred(lista.reduce((a: number, i: any) => a + (i.valorRestante || 0), 0)),
+        itens: itensDoApp(lista)
+    };
+}
 
 export function montarFoto(entrada: {
     cliente: { nome: string; ficha?: Ficha | null; renda_declarada?: number | null };
@@ -190,9 +226,16 @@ export function montarFoto(entrada: {
     const prox = pm[1] || null;
     const alivio = prox ? pm.slice(2).find(m => m.valor <= prox.valor / 2) || null : null;
     const pico = p?.mesMaisApertado ? pm.find(m => m.mes === p.mesMaisApertado) || null : null;
-    const itens = (p?.itens || []).filter((i: any) => i.restantes > 0)
+    const nomeCartao = (i: any) => String(i.banco || '').trim() || 'Cartão';
+    const listaCartoes = Array.from(new Set((p?.itens || []).map(nomeCartao)));
+    const variosCartoes = listaCartoes.length > 1;
+    const itensDoApp = (lista: any[]) => lista.filter((i: any) => i.restantes > 0)
         .sort((a: any, b: any) => a.fim.localeCompare(b.fim) || b.valorParcela - a.valorParcela).slice(0, 60)
-        .map((i: any) => ({ descricao: String(i.descricao || '').slice(0, 40), parcela: `${i.parcelaAtual}/${i.parcelaTotal}`, fim: i.fim, valor: arred(i.valorParcela) }));
+        .map((i: any) => ({ descricao: String(i.descricao || '').slice(0, 40), parcela: `${i.parcelaAtual}/${i.parcelaTotal}`, fim: i.fim, valor: arred(i.valorParcela), ...(variosCartoes ? { cartao: nomeCartao(i) } : {}) }));
+    const itens = itensDoApp(p?.itens || []);
+    const cartoes = variosCartoes && pm.length
+        ? listaCartoes.map(nome => parcelasDoCartao(nome, (p!.itens || []).filter((i: any) => nomeCartao(i) === nome), pm[0].mes, itensDoApp))
+        : undefined;
 
     const mesesAn = entrada.mesesAnalise.filter(m => /^\d{4}-\d{2}$/.test(m)).sort();
     // ── v2: mês a mês, nota, linha do tempo e histórico
@@ -240,7 +283,8 @@ export function montarFoto(entrada: {
             alivio: alivio ? { mes: alivio.mes, valor: arred(alivio.valor) } : null,
             livreEm: p?.livreDeParcelasEm || null,
             totalRestante: arred(p?.totalRestante || 0),
-            itens
+            itens,
+            ...(cartoes ? { cartoes } : {})
         },
         plano: { economiaMensal: arred(sim.economiaMensal), atitudes, datas },
         futuro: { taxaAno: plano.taxaAno, horizontes, metas }

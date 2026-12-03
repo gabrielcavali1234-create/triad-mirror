@@ -133,6 +133,7 @@ export interface ParcelamentoItem {
     descricao: string;
     portador?: string;
     documento: string;
+    banco?: string;          // banco do cartão (para separar cartão por cartão)
     valorParcela: number;
     parcelaAtual: number;
     parcelaTotal: number;
@@ -421,7 +422,7 @@ export function consolidar(entrada: EntradaConsolidacao) {
             const t = faturas[l.documentoIndice].transacoes[l.ref];
             const restantes = l.parcelasRestantes || 0;
             return {
-                id: l.id, descricao: t.estabelecimento, portador: t.portador, documento: l.documento,
+                id: l.id, descricao: t.estabelecimento, portador: t.portador, documento: l.documento, banco: (l.banco || '').trim() || undefined,
                 valorParcela: l.valor, parcelaAtual: t.parcelaAtual!, parcelaTotal: t.parcelaTotal!,
                 inicio: l.parcelaInicio!, fim: l.parcelaFim!, restantes, valorRestante: arred(l.valor * restantes),
                 categoria: l.categoria, financiamento: t.tipo === 'financiamento'
