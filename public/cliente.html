@@ -56,7 +56,8 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 .cp-c>b{grid-column:1/-1;font-size:15px}.cp-c small{display:block;font-size:12px;opacity:.7}.cp-c strong{font-size:16px}
 .cp-c em{grid-column:1/-1;font-style:normal;font-size:12.5px;opacity:.75}
 .at-data{display:block;font-style:normal;font-size:13px;color:var(--s);margin-top:2px}
-.dv{padding:10px 0;border-top:1px solid var(--b)}.dv:first-of-type{border-top:0}.dv-l{display:flex;justify-content:space-between;gap:8px}.dv .bar{margin:6px 0 4px;display:block}.dv .tr{height:7px;background:var(--b2);border-radius:4px;overflow:hidden}.dv .tr i{display:block;height:100%;background:var(--p);border-radius:4px}.dv small{font-size:12.5px;color:var(--s)}
+.dv{padding:10px 0;border-top:1px solid var(--b)}.dv:first-of-type{border-top:0}.dv-l{display:flex;justify-content:space-between;gap:8px}.dv .bar{margin:6px 0 4px;display:block}.dv .tr{height:7px;background:var(--b2);border-radius:4px;overflow:hidden}.dv .tr i{display:block;height:100%;background:var(--p);border-radius:4px}.dv-pct{font-size:13px;color:var(--p);font-weight:600}.dv-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;margin-top:8px}.dv-g small{display:block;font-size:12px;color:var(--s)}.dv-g b{font-size:15px}.dv-g em{display:block;font-style:normal;font-size:11.5px;color:var(--s)}.dv-obs{display:block;font-size:12.5px;color:var(--s);margin-top:6px}
+@media (max-width:560px){.dv-g{grid-template-columns:1fr 1fr}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chip{font-size:13px;border-radius:20px;padding:6px 12px;background:var(--b2);color:var(--t)}.chip.am{background:var(--am);color:var(--am-t)}.chip.p{background:var(--p-fundo);color:var(--p)}
 .item{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:11px 0;border-bottom:1px solid var(--b)}
@@ -398,9 +399,15 @@ function blocoDividas() {
   const falta = ds.reduce((a, d) => a + d.saldo, 0), pago = ds.reduce((a, d) => a + d.pago, 0);
   return `<h2>Suas dívidas</h2><div class="card">
     <p class="at" style="margin:0 0 6px">Faltam <b>${brl0(falta)}</b>${pago > 0 ? ` · você já abateu <b>${brl0(pago)}</b> com aportes` : ''}.</p>
-    ${ds.map(d => `<div class="dv"><div class="dv-l"><span>${esc(d.nome)}</span><b class="num">${brl0(d.saldo)}</b></div>
+    ${ds.map(d => `<div class="dv"><div class="dv-l"><b>${esc(d.nome)}</b>${d.pago > 0 ? `<span class="dv-pct">${d.pct}% pago</span>` : ''}</div>
       <div class="bar"><div class="tr"><i style="width:${d.pct}%"></i></div></div>
-      <small>${d.pago > 0 ? d.pct + '% pago · ' : ''}${d.termina ? 'termina em ' + mLongo(d.termina) : d.nunca ? 'o pagamento de hoje não cobre os juros: fale com a sua consultora' : 'previsão em breve, com a sua consultora'}</small></div>`).join('')}</div>`;
+      <div class="dv-g">
+        <div><small>No começo</small><b class="num">${brl(d.original)}</b></div>
+        <div><small>Hoje</small><b class="num">${brl(d.saldo)}</b></div>
+        <div><small>Parcela por mês</small><b class="num">${d.parcela || d.aporteMensal ? brl((d.parcela || 0) + (d.aporteMensal || 0)) : '—'}</b>${d.parcela && d.aporteMensal ? `<em>${brl(d.parcela)} + ${brl(d.aporteMensal)} de aporte</em>` : ''}</div>
+        <div><small>Termina em</small><b>${d.termina ? mc(d.termina) : d.nunca ? 'não termina' : '—'}</b></div>
+      </div>
+      ${!d.termina ? `<small class="dv-obs">${d.nunca ? 'O pagamento de hoje não cobre os juros: fale com a sua consultora.' : 'A previsão aparece quando a sua consultora informar a parcela.'}</small>` : ''}</div>`).join('')}</div>`;
 }
 function telaObjetivos() {
   const metas = F.futuro?.metas || [];

@@ -99,7 +99,7 @@ export interface FotoCliente {
         horizontes: { rotulo: string; mes: string; comPlano: number; continuando: number }[];
         metas: { titulo: string; valor: number; atual: number; prazo: string | null; previsao: string | null }[];
         /** Dívidas da ficha: quanto já foi pago com aportes e quando termina. */
-        dividas?: { nome: string; original: number; pago: number; saldo: number; pct: number; termina: string | null; nunca: boolean }[];
+        dividas?: { nome: string; original: number; pago: number; saldo: number; pct: number; termina: string | null; nunca: boolean; parcela: number; aporteMensal: number }[];
     };
 }
 
@@ -216,7 +216,7 @@ export function montarFoto(entrada: {
     const NOME_DIV: Record<string, string> = { emprestimo: 'Empréstimo pessoal', veiculo: 'Financiamento de veículo', imobiliario: 'Financiamento imobiliário', consignado: 'Consignado', cheque_especial: 'Cheque especial', outro: 'Dívida' };
     const dividasApp = (entrada.cliente.ficha?.dividas || []).filter(d => (d.saldo || 0) > 0).map(d => {
         const s = situacaoDivida(d, entrada.agora || new Date());
-        return { nome: (d.nome || '').trim() || NOME_DIV[d.tipo] || 'Dívida', original: s.original, pago: s.pago, saldo: s.saldo, pct: s.pct, termina: s.previsao?.termina || null, nunca: !!s.previsao?.nunca };
+        return { nome: (d.nome || '').trim() || NOME_DIV[d.tipo] || 'Dívida', original: s.original, pago: s.pago, saldo: s.saldo, pct: s.pct, termina: s.previsao?.termina || null, nunca: !!s.previsao?.nunca, parcela: s.parcela, aporteMensal: s.aporteMensal };
     });
 
     // ── Plano
