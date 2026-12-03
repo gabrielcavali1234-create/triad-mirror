@@ -401,14 +401,19 @@ export function consolidar(entrada: EntradaConsolidacao) {
     // Usa a fatura MAIS RECENTE de cada cartão (se houver faturas de meses
     // seguidos, a mesma compra apareceria em todas). Respeita o analista: o que
     // ele marcou como ignorado / entre contas fica fora da projeção.
-    const ultimaPorCartao = new Map<string, number>();
+    // Mesmo cartão = mesmo banco e algum final em comum (a IA escreve o nome do produto de jeitos
+    // diferentes de um mês para o outro, e o mês seguinte pode trazer menos finais). Sem finais, vale o banco.
+    const grupos: { banco: string; finais: Set<string>; di: number }[] = [];
     faturas.forEach((f, di) => {
         if (!f.vencimento) return;
-        const chave = `${f.banco || ''}|${f.produto || ''}|${(f.cartoes || []).map(c => c.final || c.portador).join(',')}`;
-        const atual = ultimaPorCartao.get(chave);
-        if (atual === undefined || (faturas[atual].vencimento || '') < f.vencimento) ultimaPorCartao.set(chave, di);
+        const banco = (f.banco || '').trim().toLowerCase();
+        const finais = new Set((f.cartoes || []).map(c => String(c.final || '').trim()).filter(Boolean));
+        const g = grupos.find(x => x.banco === banco && (!x.finais.size || !finais.size || [...finais].some(fi => x.finais.has(fi))));
+        if (!g) { grupos.push({ banco, finais, di }); return; }
+        finais.forEach(fi => g.finais.add(fi));
+        if ((faturas[g.di].vencimento || '') < f.vencimento) g.di = di;
     });
-    const faturasProjecao = new Set(ultimaPorCartao.values());
+    const faturasProjecao = new Set(grupos.map(g => g.di));
     const itensParcela: ParcelamentoItem[] = lancamentos
         .filter(l => l.origem === 'fatura' && l.parcelaFim && l.direcao === 'saida' && l.situacao === 'incluido' && faturasProjecao.has(l.documentoIndice))
         .map(l => {
