@@ -234,6 +234,7 @@ export function montarFoto(entrada: {
         .map((i: any) => ({ descricao: String(i.descricao || '').slice(0, 40), parcela: `${i.parcelaAtual}/${i.parcelaTotal}`, fim: i.fim, valor: arred(i.valorParcela), ...(variosCartoes ? { cartao: nomeCartao(i) } : {}) }));
     const itens = itensDoApp(p?.itens || []);
     const cartoes = variosCartoes && pm.length
+        // todos os cartões na mesma linha do tempo do geral (fatura mais recente); cartão sem fatura nova segue pela projeção
         ? listaCartoes.map(nome => parcelasDoCartao(nome, (p!.itens || []).filter((i: any) => nomeCartao(i) === nome), pm[0].mes, itensDoApp))
         : undefined;
 

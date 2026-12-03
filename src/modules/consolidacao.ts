@@ -430,7 +430,8 @@ export function consolidar(entrada: EntradaConsolidacao) {
         })
         .sort((a, b) => a.fim.localeCompare(b.fim) || b.valorParcela - a.valorParcela);
     const mesesFatura = Array.from(faturasProjecao).map(di => faturas[di].vencimento!.slice(0, 7)).sort();
-    const mesAtual = mesesFatura[0];
+    // fatura atual = a MAIS RECENTE entre os cartões (cartão sem fatura nova segue pela projeção das parcelas)
+    const mesAtual = mesesFatura[mesesFatura.length - 1];
     const porMesParcelas: MesCompromisso[] = [];
     if (mesAtual && itensParcela.length) {
         const ultimo = itensParcela.reduce((m, i) => (i.fim > m ? i.fim : m), mesAtual);
