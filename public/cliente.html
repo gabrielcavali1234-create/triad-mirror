@@ -55,6 +55,7 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 .card.cp-c{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;text-align:left;margin:0;background:var(--bg2);font:inherit;color:inherit;cursor:pointer;padding:14px 16px}
 .cp-c>b{grid-column:1/-1;font-size:15px}.cp-c small{display:block;font-size:12px;opacity:.7}.cp-c strong{font-size:16px}
 .cp-c em{grid-column:1/-1;font-style:normal;font-size:12.5px;opacity:.75}
+.at-data{display:block;font-style:normal;font-size:13px;color:var(--s);margin-top:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chip{font-size:13px;border-radius:20px;padding:6px 12px;background:var(--b2);color:var(--t)}.chip.am{background:var(--am);color:var(--am-t)}.chip.p{background:var(--p-fundo);color:var(--p)}
 .item{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:11px 0;border-bottom:1px solid var(--b)}
@@ -538,8 +539,10 @@ function telaPlano() {
   const pl = F.plano;
   if (!pl.atitudes.length) return `<h1>Seu plano está sendo preparado.</h1><p class="at">A sua consultora vai combinar as atitudes com você.</p>`;
   const nomes = ['Uma atitude', 'Duas atitudes', 'Três atitudes', 'Quatro atitudes', 'Cinco atitudes'];
-  return `<h1>${nomes[pl.atitudes.length - 1] || pl.atitudes.length + ' atitudes'} ${pl.atitudes.length > 1 ? 'liberam' : 'libera'} <b>${brl0(pl.economiaMensal)} por mês</b>.</h1>
-    ${pl.atitudes.map((a, i) => `<div class="at3"><span class="n">${i + 1}</span><div><b>${esc(a.titulo)}</b><p>${esc(a.texto)}</p></div><span class="g">+${brl0(a.ganho)}<small>por mês</small></span></div>`).join('')}
+  const nAt = nomes[pl.atitudes.length - 1] || pl.atitudes.length + ' atitudes';
+  const dataBR = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+  return `<h1>${pl.economiaMensal > 0 ? `${nAt} ${pl.atitudes.length > 1 ? 'liberam' : 'libera'} <b>${brl0(pl.economiaMensal)} por mês</b>.` : `Seu plano: <b>${nAt.toLowerCase()}</b>.`}</h1>
+    ${pl.atitudes.map((a, i) => `<div class="at3"><span class="n">${i + 1}</span><div><b>${esc(a.titulo)}</b>${a.data ? `<em class="at-data">até ${dataBR(a.data)}</em>` : ''}${a.texto ? `<p>${esc(a.texto)}</p>` : ''}</div>${a.ganho > 0 ? `<span class="g">+${brl0(a.ganho)}<small>por mês</small></span>` : '<span></span>'}</div>`).join('')}
     <h2>Suas datas de liberdade</h2>
     <div class="datas">${pl.datas.map(d => `<div><b>${d.quando ? mc(d.quando) : '—'}</b><span>${esc(d.titulo)}</span></div>`).join('')}</div>
     <p class="nota">Combinado com a sua consultora${F.consultora ? ', ' + esc(F.consultora) : ''}. Seguindo o plano, a economia dos primeiros meses vai primeiro para quitar o que estiver em atraso.</p>`;

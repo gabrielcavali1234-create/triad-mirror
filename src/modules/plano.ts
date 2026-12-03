@@ -17,11 +17,17 @@
 import { CATEGORIAS } from './categorias';
 import type { Lancamento } from './consolidacao';
 
+/**
+ * Atitude do plano, escrita pela consultora (dez/2026: sem sugestões automáticas).
+ * Título, data e explicação são o que o cliente lê. Categoria + % são opcionais:
+ * só servem para a simulação calcular quanto a atitude libera por mês.
+ */
 export interface Corte {
-    categoria: string;
+    categoria: string;      // '' = atitude sem corte de categoria (não entra na simulação)
     percentual: number;     // 0–100: quanto reduzir do gasto médio da categoria
     titulo: string;
     texto: string;
+    data?: string | null;   // YYYY-MM-DD: quando fazer / até quando
 }
 
 export interface PlanoConfig {
@@ -117,13 +123,12 @@ export function basePlano(lancamentos: Lancamento[], resumo: ResumoParaPlano): B
  * categorias ajustáveis mais caras, com 30%. A reserva vem da ficha do cliente.
  */
 export function planoPadrao(base: BasePlano, reservaDaFicha?: number | null): PlanoConfig {
-    const sugeridas = base.mediaPorCategoria.filter(c => AJUSTAVEIS.includes(c.categoria)).slice(0, 2);
+    // Sem sugestões: a consultora escreve as atitudes, as datas e a explicação.
+    void base; void AJUSTAVEIS;
     return {
         taxaAno: 10, reservaAtual: reservaDaFicha && reservaDaFicha > 0 ? arred(reservaDaFicha) : 0, mesesReserva: 6, custoVidaMensal: null,
-        sairRotativo: base.emRotativo,
-        tituloRotativo: 'Sair do rotativo',
-        textoRotativo: 'Pagar a fatura inteira todo mês. O que já está na próxima fatura vem antes de qualquer compra nova.',
-        cortes: sugeridas.map(c => ({ categoria: c.categoria, percentual: 30, titulo: tituloDoCorte(c.categoria), texto: '' }))
+        sairRotativo: false, tituloRotativo: '', textoRotativo: '',
+        cortes: []
     };
 }
 
@@ -132,11 +137,14 @@ export function normalizarPlano(v: any): PlanoConfig {
     const cats = new Set(CATEGORIAS);
     const vistos = new Set<string>();
     const cortes: Corte[] = (Array.isArray(v?.cortes) ? v.cortes : []).flatMap((c: any) => {
-        const categoria = String(c?.categoria || '');
-        if (!cats.has(categoria) || vistos.has(categoria)) return [];
-        vistos.add(categoria);
-        return [{ categoria, percentual: Math.round(numero(c?.percentual, 0, 100, 30)), titulo: texto(c?.titulo, 120) || tituloDoCorte(categoria), texto: texto(c?.texto, 400) }];
-    }).slice(0, 5);
+        const titulo = texto(c?.titulo, 120);
+        let categoria = String(c?.categoria || '');
+        if (categoria && (!cats.has(categoria) || vistos.has(categoria))) categoria = '';
+        if (!titulo) return [];                       // atitude sem título não vale
+        if (categoria) vistos.add(categoria);
+        const data = /^\d{4}-\d{2}-\d{2}$/.test(String(c?.data || '')) ? String(c.data) : null;
+        return [{ categoria, percentual: categoria ? Math.round(numero(c?.percentual, 0, 100, 0)) : 0, titulo, texto: texto(c?.texto, 400), data }];
+    }).slice(0, 8);
     const custo = v?.custoVidaMensal;
     return {
         taxaAno: arred(numero(v?.taxaAno, 0, 30, 10)),

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · Ficha: objetivo "Outro"';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Plano: atitudes da consultora, sem sugestões';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -758,6 +758,10 @@ main > div > .card[style*="padding:16px"]{border:0;border-top:2px solid var(--te
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){--s-mudanca:#38A374;--s-atual:#CC7A22}}
 
 /* aba do analista */
+.at-l1{grid-template-columns:minmax(0,1fr) 170px 34px!important}.at-l3{grid-template-columns:minmax(0,1fr) 120px!important;margin-top:8px}
+.at-sim{margin-top:10px}.at-sim summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--suave)}
+.atitude textarea{width:100%;resize:vertical;font:inherit}
+.ap-data{font-size:13px;color:var(--suave);margin:2px 0 4px!important}
 .plano-grade{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
 @media (max-width:1000px){.plano-grade{grid-template-columns:1fr}}
 .plano-bloco{border-top:2px solid var(--texto);padding:16px 0 22px}
@@ -3344,6 +3348,7 @@ const curtoMil = v => { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toLoc
 const mesDoPlano = n => { const d = new Date(); const t = d.getFullYear() * 12 + d.getMonth() + n; return MESES_C[t % 12] + '/' + Math.floor(t / 12); };
 const mesIso = k => /^\d{4}-\d{2}/.test(k || '') ? MESES_C[Number(k.slice(5, 7)) - 1] + '/' + k.slice(0, 4) : '';
 const copia = o => JSON.parse(JSON.stringify(o));
+const dataCurtaBR = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
 
 function simularPlano(base, cfg, meses = 240) {
   const i = Math.pow(1 + (Number(cfg.taxaAno) || 0) / 100, 1 / 12) - 1;
@@ -3373,7 +3378,7 @@ function simularPlano(base, cfg, meses = 240) {
 function atitudesDo(base, cfg, sim) {
   const lista = [];
   if (cfg.sairRotativo && base.emRotativo) lista.push({ titulo: cfg.tituloRotativo || 'Sair do rotativo', texto: cfg.textoRotativo, valor: sim.ganhos.rotativo, sufixo: 'por mês, sem juros' });
-  cfg.cortes.forEach((c, k) => lista.push({ titulo: c.titulo || tituloDoCorte(c.categoria), texto: c.texto || `Gastar ${c.percentual}% a menos com ${c.categoria.toLowerCase()} por mês.`, valor: sim.ganhos.cortes[k]?.valor || 0, sufixo: 'por mês' }));
+  cfg.cortes.forEach((c, k) => { if (String(c.titulo || '').trim()) lista.push({ titulo: c.titulo, texto: c.texto || '', data: c.data || null, valor: c.categoria ? sim.ganhos.cortes[k]?.valor || 0 : 0, sufixo: 'por mês' }); });
   return lista;
 }
 
@@ -3392,15 +3397,20 @@ function abaPlano() {
       <div class="linha2 grade2" style="margin-top:10px"><div><label class="rot" for="pTitRot">Título</label><input id="pTitRot" type="text" data-plano="tituloRotativo" value="${esc(cfg.tituloRotativo)}" maxlength="120"></div>
         <div><label class="rot" for="pTxtRot">Explicação para o cliente</label><input id="pTxtRot" type="text" data-plano="textoRotativo" value="${esc(cfg.textoRotativo)}" maxlength="400"></div></div>
       <div class="ganho">Libera <b>${brl(b.jurosMensal)}</b> por mês de juros, depois de quitar ${brl(b.saldoRotativo)} do rotativo.</div></div></div>` : '';
-  const cortes = cfg.cortes.map((c, k) => `<div class="atitude"><span class="n">${++n}</span><div>
-      <div class="linha1">
-        <div><label class="rot" for="pCat${k}">Categoria</label><select id="pCat${k}" data-corte="${k}" data-campo="categoria">${opcoesDe(c.categoria)}</select></div>
-        <div><label class="rot" for="pPct${k}">Reduzir</label><div style="position:relative"><input id="pPct${k}" type="number" min="0" max="100" step="5" data-corte="${k}" data-campo="percentual" value="${c.percentual}" style="padding-right:28px"><span class="fraco" style="position:absolute;right:10px;top:50%;transform:translateY(-50%)">%</span></div></div>
-        <div><label class="rot" for="pTit${k}">Título</label><input id="pTit${k}" type="text" data-corte="${k}" data-campo="titulo" value="${esc(c.titulo)}" maxlength="120"></div>
+  const cortes = cfg.cortes.map((c, k) => { const g = c.categoria ? ganhoCorte(c) : 0; return `<div class="atitude"><span class="n">${++n}</span><div>
+      <div class="linha1 at-l1">
+        <div><label class="rot" for="pTit${k}">Atitude</label><input id="pTit${k}" type="text" data-corte="${k}" data-campo="titulo" value="${esc(c.titulo)}" maxlength="120" ${E.planoErro === k ? 'aria-invalid="true"' : ''}>${E.planoErro === k ? '<div class="fc-erro" role="alert">Escreva a atitude.</div>' : ''}</div>
+        <div><label class="rot" for="pDat${k}">Data</label><input id="pDat${k}" type="date" data-corte="${k}" data-campo="data" value="${esc(c.data || '')}"></div>
         <button type="button" class="icone-btn" data-acao="plano-remover" data-k="${k}" aria-label="Remover atitude" title="Remover" style="margin-bottom:5px"><i class="ti ti-trash"></i></button>
       </div>
-      <div class="linha2"><label class="rot" for="pTxt${k}">Explicação para o cliente <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="pTxt${k}" type="text" data-corte="${k}" data-campo="texto" value="${esc(c.texto)}" maxlength="400" placeholder="Ex: cancelar os apps que não usou no último mês…"></div>
-      <div class="ganho" data-ganho="${k}">Libera <b>${brl(ganhoCorte(c))}</b> por mês</div></div></div>`).join('');
+      <div class="linha2"><label class="rot" for="pTxt${k}">Explicação para o cliente</label><textarea id="pTxt${k}" rows="2" data-corte="${k}" data-campo="texto" maxlength="400">${esc(c.texto)}</textarea></div>
+      <details class="at-sim" ${c.categoria ? 'open' : ''}><summary>Libera dinheiro? <span class="fraco">(opcional, entra na simulação)</span></summary>
+        <div class="linha1 at-l3">
+          <div><label class="rot" for="pCat${k}">Categoria</label><select id="pCat${k}" data-corte="${k}" data-campo="categoria"><option value="" ${!c.categoria ? 'selected' : ''}>Nenhuma</option>${opcoesDe(c.categoria)}</select></div>
+          <div><label class="rot" for="pPct${k}">Reduzir</label><div style="position:relative"><input id="pPct${k}" type="number" min="0" max="100" step="5" data-corte="${k}" data-campo="percentual" value="${c.percentual || 0}" ${!c.categoria ? 'disabled' : ''} style="padding-right:28px"><span class="fraco" style="position:absolute;right:10px;top:50%;transform:translateY(-50%)">%</span></div></div>
+        </div>
+        <div class="ganho" data-ganho="${k}" ${c.categoria ? '' : 'hidden'}>Libera <b>${brl(g)}</b> por mês</div>
+      </details></div></div>`; }).join('');
   return `<div class="plano-grade">
     <div>
       <div class="plano-bloco"><h2>Plano do cliente</h2><p>O que o cliente vê em "Ver como cliente": quanto os hábitos custam, as atitudes combinadas e a simulação. Os números vêm da análise; ajuste o que for preciso e salve.</p>
@@ -3420,13 +3430,13 @@ function abaPlano() {
           <div><label class="rot" for="pCusto">Custo de vida (R$/mês)</label><input id="pCusto" type="number" min="0" step="100" data-plano="custoVidaMensal" value="${cfg.custoVidaMensal ?? ''}" placeholder="${Math.round(b.custoVidaEstimado)}"><small>vazio = estimado (${brl0(b.custoVidaEstimado)})</small></div>
         </div>
       </div>
-      <div class="plano-bloco"><h2>Atitudes do plano</h2><p>Na ordem em que o cliente deve fazer. Cada corte reduz o gasto médio da categoria; o que for liberado vai para a simulação.</p>
+      <div class="plano-bloco"><h2>Atitudes do plano</h2><p>Escreva as atitudes na ordem em que o cliente deve fazer, com a data e a explicação que ele vai ler. Se a atitude corta gasto de uma categoria, diga quanto: o valor liberado entra na simulação.</p>
+        ${!cfg.cortes.length && !(b.emRotativo) ? '<p class="fraco" style="font-size:13px">Nenhuma atitude ainda.</p>' : ''}
         ${rot}${cortes}
-        ${cfg.cortes.length < 5 ? `<button class="btn" type="button" data-acao="plano-adicionar"><i class="ti ti-plus"></i> Adicionar atitude</button>` : ''}
+        ${cfg.cortes.length < 8 ? `<button class="btn" type="button" data-acao="plano-adicionar"><i class="ti ti-plus"></i> Adicionar atitude</button>` : ''}
         <div class="plano-acoes">
           <button class="btn primario" type="button" data-acao="plano-salvar"><i class="ti ti-device-floppy"></i> Salvar plano</button>
-          <button class="btn" type="button" data-acao="plano-sugerido">Voltar ao sugerido</button>
-          <span class="fraco" id="planoStatus" style="font-size:13px">${P.salvo ? 'Plano salvo.' : 'Ainda não salvo: este é o plano sugerido pela análise.'}</span>
+          <span class="fraco" id="planoStatus" style="font-size:13px">${P.salvo ? 'Plano salvo.' : 'Ainda não salvo.'}</span>
         </div>
       </div>
     </div>
@@ -3459,11 +3469,9 @@ function ligarPlano() {
       cfg[k] = t.type === 'number' ? (t.value === '' ? (k === 'custoVidaMensal' ? null : 0) : Number(t.value)) : t.value;
     } else if (t.dataset.corte !== undefined) {
       const c = cfg.cortes[Number(t.dataset.corte)], campo = t.dataset.campo;
-      if (campo === 'categoria') {
-        if (!c.titulo || c.titulo === tituloDoCorte(c.categoria)) c.titulo = tituloDoCorte(t.value);
-        c.categoria = t.value; desenharConteudo(); return;
-      }
+      if (campo === 'categoria') { c.categoria = t.value; if (!c.categoria) c.percentual = 0; desenharConteudo(); return; }
       c[campo] = campo === 'percentual' ? Math.max(0, Math.min(100, Number(t.value) || 0)) : t.value;
+      if (campo === 'titulo' && E.planoErro === Number(t.dataset.corte) && t.value.trim()) { E.planoErro = null; t.removeAttribute('aria-invalid'); t.parentElement.querySelector('.fc-erro')?.remove(); }
       const g = el.querySelector(`[data-ganho="${t.dataset.corte}"] b`);
       if (g) g.textContent = brl(arred((E.cli.plano.base.mediaPorCategoria.find(x => x.categoria === c.categoria)?.valor || 0) * c.percentual / 100));
     }
@@ -3607,7 +3615,7 @@ function atualizarSimulacao() {
   marcos.push(['Reserva de emergência completa', s.mesReservaCompleta === 0 ? 'já tem' : s.mesReservaCompleta ? mesDoPlano(s.mesReservaCompleta) : 'acima de 20 anos', `${cfg.mesesReserva} meses do seu custo de vida (${brl0(s.metaReserva)}).`]);
   $('#apMarcos').innerHTML = marcos.map(([o, q, d]) => `<div class="ap-marco"><div class="quando">${q}</div><div class="oque">${o}</div><small>${d}</small></div>`).join('');
   const passos = $('#apPassos');
-  if (passos) passos.innerHTML = at.map(a => `<li><div><h3>${esc(a.titulo)}</h3>${a.texto ? `<p>${esc(a.texto)}</p>` : ''}</div><div class="ganho num">+${brl0(a.valor)}<small>${a.sufixo}</small></div></li>`).join('');
+  if (passos) passos.innerHTML = at.map(a => `<li><div><h3>${esc(a.titulo)}</h3>${a.data ? `<p class="ap-data"><i class="ti ti-calendar"></i> ${dataCurtaBR(a.data)}</p>` : ''}${a.texto ? `<p>${esc(a.texto)}</p>` : ''}</div>${a.valor > 0 ? `<div class="ganho num">+${brl0(a.valor)}<small>${a.sufixo}</small></div>` : ''}</li>`).join('');
   graficoSimulacao(s, n, anos);
 }
 
@@ -4092,16 +4100,15 @@ document.addEventListener('click', async ev => {
     case 'tema': alternarTema(); if ($('#apSvg')) atualizarSimulacao(); break;
     case 'imprimir': window.print(); break;
     case 'ap-anos': E.ap.anos = +el.dataset.anos; document.querySelectorAll('[data-acao="ap-anos"]').forEach(b => b.setAttribute('aria-pressed', b === el)); atualizarSimulacao(); break;
-    case 'plano-salvar': salvarPlano(E.planoEdit); break;
-    case 'plano-sugerido': if (confirm('Descartar o plano salvo e voltar ao sugerido pela análise?')) salvarPlano(null); break;
-    case 'plano-remover': E.planoEdit.cortes.splice(+el.dataset.k, 1); desenharConteudo(); break;
+    case 'plano-salvar': {
+      const k = E.planoEdit.cortes.findIndex(c => !String(c.titulo || '').trim());
+      if (k >= 0) { E.planoErro = k; desenharConteudo(); setTimeout(() => $('#pTit' + k)?.focus(), 30); break; }
+      E.planoErro = null; salvarPlano(E.planoEdit); break;
+    }
+    case 'plano-remover': E.planoEdit.cortes.splice(+el.dataset.k, 1); E.planoErro = null; desenharConteudo(); break;
     case 'plano-adicionar': {
-      const usadas = new Set(E.planoEdit.cortes.map(c => c.categoria));
-      const livre = E.cli.plano.base.mediaPorCategoria.find(c => !FORA_DO_PLANO.has(c.categoria) && !usadas.has(c.categoria) && TITULOS_CORTE[c.categoria])
-        || E.cli.plano.base.mediaPorCategoria.find(c => !FORA_DO_PLANO.has(c.categoria) && !usadas.has(c.categoria));
-      if (!livre) { toast('Não há outra categoria com gasto para incluir.', true); break; }
-      E.planoEdit.cortes.push({ categoria: livre.categoria, percentual: 20, titulo: tituloDoCorte(livre.categoria), texto: '' });
-      desenharConteudo(); break;
+      E.planoEdit.cortes.push({ categoria: '', percentual: 0, titulo: '', texto: '', data: null });
+      desenharConteudo(); setTimeout(() => $('#pTit' + (E.planoEdit.cortes.length - 1))?.focus(), 30); break;
     }
     case 'sair': salvarSessao(null); E.cli = null; E.clientes = null; E.painel = null; location.hash = '#/login'; break;
     case 'pf-nota': {

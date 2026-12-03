@@ -163,14 +163,16 @@ async function main() {
         const PB = cp.corpo.plano?.base, PC = cp.corpo.plano?.config;
         ok(PB && PB.emRotativo && Math.abs(PB.jurosMensal - 485.16) < 0.01 && Math.abs(PB.saldoRotativo - 1924.31) < 0.01, `base do plano: juros ${PB?.jurosMensal}/mês, rotativo ${PB?.saldoRotativo}`);
         ok(PB.rendaMensal > 0 && PB.custoVidaEstimado > 0 && PB.mediaPorCategoria.every((c: any, k: number, a: any[]) => !k || a[k - 1].valor >= c.valor), `renda média ${PB.rendaMensal} e custo de vida ${PB.custoVidaEstimado}, categorias da maior para a menor`);
-        ok(cp.corpo.plano.salvo === false && PC.sairRotativo && PC.cortes.length === 2 && PC.cortes.every((c: any) => c.percentual === 30), `plano sugerido: sair do rotativo + ${PC.cortes.map((c: any) => c.categoria).join(', ')}`);
+        ok(cp.corpo.plano.salvo === false && !PC.sairRotativo && PC.cortes.length === 0 && !PC.tituloRotativo, 'plano começa vazio: sem atitudes sugeridas (a consultora escreve)');
         const aidP = cp.corpo.analise.id;
         ok((await api('PATCH', `/api/app/analises/${aidP}`, {}, T)).status === 400, 'atualizar análise sem nada é recusado');
         const sp = await api('PATCH', `/api/app/analises/${aidP}`, { plano: { taxaAno: 99, reservaAtual: -5, mesesReserva: 6, sairRotativo: true,
-            cortes: [{ categoria: 'Assinaturas', percentual: 150, titulo: '' }, { categoria: 'Inventada', percentual: 10 }, { categoria: 'Assinaturas', percentual: 10 }] } }, T);
+            cortes: [{ categoria: 'Assinaturas', percentual: 150, titulo: 'Cancelar o que não usa', texto: 'Revise os apps.', data: '2027-01-15' }, { categoria: '', percentual: 50, titulo: 'Conversar com o banco', data: 'amanhã' },
+                { categoria: 'Inventada', percentual: 10, titulo: 'X' }, { categoria: 'Assinaturas', percentual: 10, titulo: 'Repetida' }, { categoria: 'Lazer', percentual: 10, titulo: '' }] } }, T);
         const SP = sp.corpo.plano;
-        ok(sp.status === 200 && SP.taxaAno === 30 && SP.reservaAtual === 0 && SP.cortes.length === 1 && SP.cortes[0].percentual === 100 && SP.cortes[0].titulo === 'Revisar as assinaturas',
-            'plano salvo e validado (limites, categoria inexistente e repetida descartadas, título padrão)');
+        ok(sp.status === 200 && SP.taxaAno === 30 && SP.reservaAtual === 0 && SP.cortes.length === 4 && SP.cortes[0].percentual === 100 && SP.cortes[0].titulo === 'Cancelar o que não usa' && SP.cortes[0].data === '2027-01-15'
+            && SP.cortes[1].categoria === '' && SP.cortes[1].percentual === 0 && SP.cortes[1].data === null && SP.cortes[2].categoria === '' && SP.cortes[3].categoria === '',
+            'plano salvo e validado (limites, data, atitude sem categoria; sem título é descartada; categoria inexistente ou repetida fica sem corte)');
         const si = await api('GET', `/api/app/analises/${aidP}/simulacao?meses=120`, undefined, T);
         const SI = si.corpo.simulacao, assin = PB.mediaPorCategoria.find((c: any) => c.categoria === 'Assinaturas').valor;
         ok(si.status === 200 && si.corpo.salvo === true && SI.pontos.length === 121 && Math.abs(SI.economiaMensal - (485.16 + assin)) < 0.02, `simulação: ${SI.economiaMensal}/mês (juros + 100% das assinaturas)`);
@@ -188,7 +190,7 @@ async function main() {
         const tk = pub.corpo.token;
         const pubR = await api('GET', `/api/publico/app/${tk}`);
         const foto = pubR.corpo.foto;
-        ok(pubR.status === 200 && foto?.nome === 'Maria' && foto.hoje.renda > 0 && foto.parcelas.porMes.length > 1 && foto.plano.atitudes.length > 0 && foto.futuro.horizontes.length > 0,
+        ok(pubR.status === 200 && foto?.nome === 'Maria' && foto.hoje.renda > 0 && foto.parcelas.porMes.length > 1 && Array.isArray(foto.plano.atitudes) && foto.futuro.horizontes.length > 0,
             `rota pública devolve a foto sem login (${foto?.nome}, ${foto?.plano?.atitudes?.length} atitudes, ${foto?.futuro?.horizontes?.length} horizontes)`);
         ok(!JSON.stringify(foto).includes('000.000.000-00') && !('lancamentos' in foto), 'foto não leva CPF nem lançamentos');
         ok(foto.futuro.horizontes.some((h: any) => String(h.rotulo).includes('fim das parcelas')), 'futuro vai até o fim das parcelas');

@@ -90,7 +90,7 @@ export interface FotoCliente {
     };
     plano: {
         economiaMensal: number;
-        atitudes: { titulo: string; texto: string; ganho: number }[];
+        atitudes: { titulo: string; texto: string; ganho: number; data?: string }[];
         datas: { titulo: string; quando: string | null }[];      // YYYY-MM ou null (= já tem / sem data)
     };
     futuro: {
@@ -212,11 +212,13 @@ export function montarFoto(entrada: {
     // ── Plano
     const atitudes: FotoCliente['plano']['atitudes'] = [];
     if (plano.sairRotativo && base.emRotativo && sim.ganhos.rotativo > 0)
-        atitudes.push({ titulo: plano.tituloRotativo || 'Sair do rotativo', texto: plano.textoRotativo || 'Pagar a fatura inteira todo mês.', ganho: arred(sim.ganhos.rotativo) });
-    for (const c of plano.cortes) {
-        const g = sim.ganhos.cortes.find(x => x.categoria === c.categoria)?.valor || 0;
-        if (g > 0) atitudes.push({ titulo: c.titulo, texto: c.texto || `Gastar ${c.percentual}% a menos com ${c.categoria.toLowerCase()} por mês.`, ganho: arred(g) });
-    }
+        atitudes.push({ titulo: plano.tituloRotativo || 'Sair do rotativo', texto: plano.textoRotativo || '', ganho: arred(sim.ganhos.rotativo) });
+    // atitudes escritas pela consultora, na ordem dela; "ganho" só quando ligada a uma categoria
+    plano.cortes.forEach((c, k) => {
+        if (!c.titulo) return;
+        const g = c.categoria ? sim.ganhos.cortes[k]?.valor || 0 : 0;
+        atitudes.push({ titulo: c.titulo, texto: c.texto || '', ganho: arred(g), ...(c.data ? { data: c.data } : {}) });
+    });
     const datas: FotoCliente['plano']['datas'] = [];
     if (base.emRotativo && plano.sairRotativo) datas.push({ titulo: 'Fora do rotativo', quando: sim.mesQuitaRotativo ? mesDoPlano(agora, sim.mesQuitaRotativo) : null });
     if (p?.livreDeParcelasEm) datas.push({ titulo: 'Sem parcelas', quando: p.livreDeParcelasEm });
