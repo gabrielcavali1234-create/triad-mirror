@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · App: uma aba por fatura';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Menu lateral novo';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -294,19 +294,39 @@ button.at-tag{cursor:pointer}.at-tag.on{background:var(--primaria);color:#fff}
 .at-anteriores{background:var(--azul-fundo);color:var(--aviso-texto);border-radius:4px;padding:10px 14px;margin-top:16px;font-size:13px}.at-anteriores .at-ck{border-color:var(--azul-borda)}
 .at-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
 @media (max-width:900px){.at-grade{grid-template-columns:1fr}.at-form4{grid-template-columns:1fr 1fr}.at-comb{grid-template-columns:1fr 1fr}.at-comb input:first-child{grid-column:1/-1}.at-form2{grid-template-columns:1fr}}
-.trilho{position:fixed;left:0;top:0;bottom:0;width:72px;background:#0A0A0A;color:#C9CFCB;border-right:1px solid #222;display:flex;flex-direction:column;align-items:center;padding:18px 0 14px;gap:4px;z-index:45;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;box-sizing:border-box}.trilho::-webkit-scrollbar{display:none}
-.tr-logo{display:flex;align-items:center;justify-content:center;flex:none;width:58px;height:28px;margin-bottom:12px}.tr-logo img{width:100%;height:100%;object-fit:contain;display:block}
-.tr-it{position:relative;width:60px;padding:9px 0 7px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:inherit;text-decoration:none;font-size:10.5px;font-weight:600;line-height:1.1;text-align:center}
-.tr-it i{font-size:22px}.tr-it:hover{background:rgba(255,255,255,.08);color:#fff}.tr-it.on{background:rgba(255,255,255,.16);color:#fff}
-.tr-n{position:absolute;top:4px;right:8px;background:var(--marca);color:#3D3300;font-size:10px;border-radius:9px;padding:0 5px;line-height:16px}
-.tr-fim{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px}
-.trilho .btn-tema{color:#C9CFCB;border-color:rgba(255,255,255,.18);background:transparent}
-.tr-it.on{box-shadow:inset 3px 0 0 var(--marca)}
-.trilho .avatar{background:var(--marca);color:#3D3300}
-body:has(.trilho){padding-left:72px}
-.topo{position:fixed!important;left:84px;bottom:18px;top:auto!important;height:auto!important;padding:0!important;background:transparent!important;border:0!important;z-index:30;pointer-events:none}
+.trilho{position:fixed;left:0;top:0;bottom:0;width:236px;background:#0A0A0A;color:#BDBDBD;border-right:1px solid #1E1E1E;display:flex;flex-direction:column;align-items:stretch;padding:18px 14px 14px;gap:2px;z-index:45;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;box-sizing:border-box}.trilho::-webkit-scrollbar{display:none}
+.tr-logo{display:flex;align-items:center;flex:none;height:30px;margin:0 6px 16px}.tr-logo img{height:100%;width:auto;object-fit:contain;display:block}.tr-logo-selo{display:none!important}
+.tr-busca{display:flex;align-items:center;gap:8px;border:1px solid #2A2A2A;background:none;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;color:#8A8A8A;cursor:pointer;margin-bottom:10px;text-align:left}.tr-busca:hover{border-color:#444;color:#ccc}.tr-busca i{font-size:16px}.tr-busca span{flex:1}
+.tr-busca kbd{font:600 10.5px var(--sans,inherit);border:1px solid #333;border-radius:4px;padding:1px 5px;color:#8a8a8a}
+.tr-novo{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--botao);color:var(--botao-texto);font-weight:700;font-size:13.5px;border-radius:8px;padding:10px;margin-bottom:14px;text-decoration:none}.tr-novo:hover{background:var(--botao-hover)}.tr-novo i{font-size:17px}
+.tr-it{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px;color:inherit;text-decoration:none}
+.tr-it i{font-size:20px}.tr-it:hover{background:#161616;color:#fff}.tr-it.on{background:#1C1C1C;color:#fff;box-shadow:inset 3px 0 0 var(--botao)}
+.tr-it span{flex:1}.tr-n{margin-left:auto;font-size:11px;font-weight:700;background:var(--botao);color:#141414;border-radius:10px;padding:1px 7px;line-height:16px}.tr-n.cinza{background:#262626;color:#EBEBEB}
+.tr-sec{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6E6E6E;margin:18px 8px 6px}
+.tr-cli{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:13.5px;color:inherit;text-decoration:none}.tr-cli:hover{background:#161616;color:#fff}.tr-cli.on{background:#1C1C1C;color:#fff}
+.tr-ini{width:26px;height:26px;border-radius:50%;background:#1E1E1E;border:1px solid #333;font-size:10px;font-weight:700;display:grid;place-items:center;color:#EBEBEB;flex:none}
+.tr-cli-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#555}.tr-dot.revisao{background:var(--botao)}.tr-dot.concluida{background:#3FB27F}
+.tr-fim{margin-top:auto;padding-top:12px;border-top:1px solid #1E1E1E;display:flex;align-items:center;gap:8px}
+.tr-eu{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.tr-eu-n{min-width:0}.tr-eu-n b{display:block;color:#EBEBEB;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr-eu-n small{font-size:11.5px;color:#8A8A8A}
+.tr-ctl{display:flex;align-items:center;gap:4px}.tr-rec{background:none;border:0;color:#8A8A8A;width:30px;height:30px;border-radius:6px;cursor:pointer;display:grid;place-items:center}.tr-rec:hover{background:#1C1C1C;color:#fff}
+.trilho .btn-tema{color:#BDBDBD;border-color:rgba(255,255,255,.14);background:transparent}
+.trilho .avatar{background:var(--botao);color:var(--botao-texto);flex:none}
+body:has(.trilho){padding-left:236px}
+/* recolhido: só ícones */
+.trilho.recolhido{width:72px;padding:16px 8px 12px;align-items:center}
+.trilho.recolhido .tr-logo{margin:0 0 14px;height:36px}.trilho.recolhido .tr-logo-inteiro{display:none!important}.trilho.recolhido .tr-logo-selo{display:block!important;width:36px;height:36px;border-radius:9px}
+.trilho.recolhido .tr-busca,.trilho.recolhido .tr-novo,.trilho.recolhido .tr-it,.trilho.recolhido .tr-cli{width:48px;justify-content:center;padding:10px 0}
+.trilho.recolhido .tr-busca span,.trilho.recolhido .tr-busca kbd,.trilho.recolhido .tr-novo span,.trilho.recolhido .tr-it span,.trilho.recolhido .tr-cli-n,.trilho.recolhido .tr-sec,.trilho.recolhido .tr-eu-n,.trilho.recolhido .tr-dot{display:none}
+.trilho.recolhido .tr-novo{border-radius:50%;width:44px;height:44px;padding:0}
+.trilho.recolhido .tr-n{position:absolute;top:2px;right:2px;margin:0;padding:0 5px}
+.trilho.recolhido .tr-fim{flex-direction:column;border-top:0}.trilho.recolhido .tr-eu{flex:none}.trilho.recolhido .tr-ctl{flex-direction:column}
+body:has(.trilho.recolhido){padding-left:72px}
+body:has(.trilho.recolhido) .topo{left:84px}body:has(.trilho.recolhido) .menu-usuario{left:80px!important;bottom:16px}
+.modal-busca{max-width:520px!important;padding:12px!important}.bc-campo{display:flex;align-items:center;gap:8px;border:1px solid var(--borda);border-radius:8px;padding:8px 10px}.bc-campo input{flex:1;border:0!important;outline:0;background:none;font-size:15px;padding:4px 0!important;box-shadow:none!important}.bc-campo kbd{font-size:11px;color:var(--fraco);border:1px solid var(--borda);border-radius:4px;padding:1px 5px}
+.bc-lista{margin-top:8px;max-height:360px;overflow-y:auto}.bc-it{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:6px;color:inherit;text-decoration:none}.bc-it:hover,.bc-it.on{background:var(--linha-hover)}.bc-it span:nth-child(2){flex:1}.bc-it b{display:block;font-weight:600}.bc-it small{color:var(--fraco);font-size:12px}.bc-it .tr-ini{background:var(--borda2);color:var(--texto);border-color:var(--borda)}
+.topo{position:fixed!important;left:248px;bottom:18px;top:auto!important;height:auto!important;padding:0!important;background:transparent!important;border:0!important;z-index:30;pointer-events:none}
 .topo .dir{pointer-events:auto}.topo .salvo{background:var(--tinta);color:#fff;padding:6px 12px;border-radius:20px;font-size:12.5px;box-shadow:0 6px 18px rgba(var(--sombra-rgb),.2)}
-.menu-usuario{position:fixed!important;left:80px!important;right:auto!important;top:auto!important;bottom:16px;z-index:50!important}
+.menu-usuario{position:fixed!important;left:14px!important;right:auto!important;top:auto!important;bottom:72px;z-index:50!important}
 .cli-wrap{display:flex;align-items:flex-start;min-height:100vh}
 .cli-wrap>main{flex:1;min-width:0;margin:0 auto}
 .pf-topo .pf-stats{padding-bottom:20px}
@@ -339,7 +359,12 @@ body:has(.trilho){padding-left:72px}
 @media (max-width:900px){
   body:has(.trilho){padding-left:0;padding-bottom:64px}
   .trilho{top:auto;width:auto;right:0;height:62px;flex-direction:row;justify-content:space-around;padding:0 6px}
-  .tr-logo{display:none}.tr-it{width:auto;flex:1;padding:6px 0}.tr-fim{margin:0;flex-direction:row;gap:8px;padding:0 6px}.tr-fim .btn-tema{display:none}
+  .tr-logo,.tr-busca,.tr-sec,.tr-cli,.tr-eu-n,.tr-rec{display:none!important}.trilho,.trilho.recolhido{width:auto;padding:0 6px;align-items:center}
+  .tr-it,.trilho.recolhido .tr-it{width:auto;flex:1;padding:6px 0;flex-direction:column;gap:2px;font-size:10.5px;justify-content:center}.tr-it span{flex:none}.tr-it.on{box-shadow:none}.tr-n{position:absolute;top:2px;right:18%}
+  .tr-n.cinza{display:none}
+  .tr-novo,.trilho.recolhido .tr-novo{margin:0;width:44px;height:44px;border-radius:50%;padding:0;flex:none}.tr-novo span{display:none}
+  .tr-fim,.trilho.recolhido .tr-fim{margin:0;flex-direction:row;gap:8px;padding:0 6px;border:0}.tr-fim .btn-tema{display:none}
+  body:has(.trilho.recolhido){padding-left:0}
   .topo{left:12px;bottom:76px}.menu-usuario{left:auto!important;right:8px!important;bottom:70px}
   .cli-wrap{display:block}.cli-col{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--borda);padding:12px 16px}
   .cli-col{display:flex;gap:4px;overflow-x:auto;align-items:center;white-space:nowrap;padding:8px 12px}
@@ -1277,7 +1302,7 @@ function desenharClientes() {
 async function telaCliente(id, silencioso) {
   if (!silencioso) { E.catCartao = null; E.calMes = null; }
   if (!silencioso) $('#app').innerHTML = topo() + `<main><div class="carregando">Abrindo análise…</div></main>`;
-  try { E.cli = await api('GET', '/api/app/clientes/' + id); }
+  try { E.cli = await api('GET', '/api/app/clientes/' + id); lembrarClienteAberto(E.cli); }
   catch (e) { return telaErro(e.message); }
   document.title = E.cli.cliente.nome + ' — DEES Company';
   desenharCliente();
@@ -2108,19 +2133,55 @@ function pfUltimaReuniao() {
 // MENU LATERAL — barra fina de ícones (todas as telas) + coluna do cliente
 // (perfil aberto). Agenda e Reuniões juntam o que está na ficha de todos.
 // ════════════════════════════════════════════════════════════════════════
+// Preferências do menu (só deste navegador): recolhido e clientes abertos por último.
+const lerLS = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const gravarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const menuRecolhido = () => lerLS('mirror.menuRecolhido', false) === true;
+function lembrarClienteAberto(cli) {
+  if (!cli?.cliente?.id) return;
+  const st = cli.analise?.status === 'concluida' ? 'concluida' : (cli.documentos || []).length ? 'revisao' : 'novo';
+  const lista = lerLS('mirror.recentes', []).filter(x => x && x.id !== cli.cliente.id);
+  lista.unshift({ id: cli.cliente.id, nome: cli.cliente.nome, st });
+  gravarLS('mirror.recentes', lista.slice(0, 5));
+}
 function trilho() {
   const h = location.hash || '#/clientes';
-  const ativo = h.startsWith('#/agenda') ? 'agenda' : h.startsWith('#/reunioes') ? 'reunioes' : h === '#/cliente/novo' ? 'novo' : 'carteira';
-  const n = E.agendaPendentes || 0;
-  const item = (id, href, ic, txt, extra = '') => `<a class="tr-it ${ativo === id ? 'on' : ''}" href="${href}" title="${txt}" aria-label="${txt}"${ativo === id ? ' aria-current="page"' : ''}><i class="ti ${ic}"></i>${extra}<span>${txt}</span></a>`;
-  return `<nav class="trilho" aria-label="Menu principal">
-    <a class="tr-logo" href="#/clientes" aria-label="Dees — início"><img src="/img/logo-dees-claro.png" alt="Dees"></a>
-    ${item('carteira', '#/clientes', 'ti-layout-dashboard', 'Carteira')}
-    ${item('agenda', '#/agenda', 'ti-calendar-event', 'Agenda', n ? `<b class="tr-n">${n > 99 ? '99+' : n}</b>` : '')}
+  const ativo = h.startsWith('#/agenda') ? 'agenda' : h.startsWith('#/reunioes') ? 'reunioes' : h === '#/cliente/novo' ? 'novo' : h.startsWith('#/cliente/') ? 'cliente' : 'carteira';
+  const n = E.agendaPendentes || 0, rec = menuRecolhido();
+  const nCli = E.painel?.clientes?.length ?? E.listaClientes?.length ?? null;
+  const cliAtual = h.match(/^#\/cliente\/([^/]+)/)?.[1];
+  const item = (id, href, ic, txt, extra = '') => `<a class="tr-it ${ativo === id ? 'on' : ''}" href="${href}" title="${txt}" aria-label="${txt}"${ativo === id ? ' aria-current="page"' : ''}><i class="ti ${ic}"></i><span>${txt}</span>${extra}</a>`;
+  const recentes = lerLS('mirror.recentes', []).filter(x => x && x.id && x.nome).slice(0, 5);
+  const nomeCurto = nm => { const p = String(nm).trim().split(/\s+/); return p.length > 1 ? p[0] + ' ' + p[p.length - 1] : p[0]; };
+  const usuario = sessao?.usuario?.nome || '';
+  return `<nav class="trilho ${rec ? 'recolhido' : 'largo'}" aria-label="Menu principal">
+    <a class="tr-logo" href="#/clientes" aria-label="Dees — início"><img src="/img/logo-dees-claro.png" alt="Dees" class="tr-logo-inteiro"><img src="/img/icone-dees-192.png" alt="Dees" class="tr-logo-selo"></a>
+    <button type="button" class="tr-busca" data-acao="busca-cliente" title="Buscar cliente (Ctrl K)" aria-label="Buscar cliente"><i class="ti ti-search"></i><span>Buscar cliente</span><kbd>Ctrl K</kbd></button>
+    <a class="tr-novo ${ativo === 'novo' ? 'on' : ''}" href="#/cliente/novo" title="Novo cliente" aria-label="Novo cliente"><i class="ti ti-plus"></i><span>Novo cliente</span></a>
+    ${item('carteira', '#/clientes', 'ti-layout-dashboard', 'Carteira', nCli ? `<b class="tr-n cinza">${nCli}</b>` : '')}
+    ${item('agenda', '#/agenda', 'ti-calendar-event', 'Agenda', n ? `<b class="tr-n">${n > 99 ? '99+' : n}${rec ? '' : ' hoje'}</b>` : '')}
     ${item('reunioes', '#/reunioes', 'ti-messages', 'Reuniões')}
-    ${item('novo', '#/cliente/novo', 'ti-user-plus', 'Novo cliente')}
-    <div class="tr-fim">${botaoTema()}<button class="avatar" data-acao="menu-usuario" aria-label="Menu do usuário">${esc(iniciais(sessao?.usuario?.nome))}</button></div>
+    ${recentes.length ? `<div class="tr-sec">Abertos por último</div>${recentes.map(r => `<a class="tr-cli ${cliAtual === r.id ? 'on' : ''}" href="#/cliente/${encodeURIComponent(r.id)}/perfil" title="${esc(r.nome)}"><span class="tr-ini">${esc(iniciais(r.nome))}</span><span class="tr-cli-n">${esc(nomeCurto(r.nome))}</span><i class="tr-dot ${r.st}" title="${r.st === 'concluida' ? 'Análise concluída' : r.st === 'revisao' ? 'Em revisão' : 'Sem documentos'}"></i></a>`).join('')}` : ''}
+    <div class="tr-fim">
+      <div class="tr-eu"><button class="avatar" data-acao="menu-usuario" aria-label="Menu do usuário">${esc(iniciais(usuario))}</button><span class="tr-eu-n"><b>${esc(usuario || 'Consultora')}</b><small>Consultora</small></span></div>
+      <div class="tr-ctl">${botaoTema()}<button type="button" class="tr-rec" data-acao="menu-recolher" aria-label="${rec ? 'Abrir menu' : 'Recolher menu'}" title="${rec ? 'Abrir menu' : 'Recolher menu'}"><i class="ti ${rec ? 'ti-chevron-right' : 'ti-chevron-left'}"></i></button></div>
+    </div>
   </nav>`;
+}
+function modalBuscaCliente() {
+  abrirModal(`<div class="bc"><div class="bc-campo"><i class="ti ti-search"></i><input id="bcQ" type="search" placeholder="Nome do cliente" autocomplete="off" aria-label="Buscar cliente"><kbd>Esc</kbd></div><div id="bcLista" class="bc-lista"><p class="fraco" style="margin:10px 4px">Carregando…</p></div></div>`);
+  $('#fundoModal .modal')?.classList.add('modal-busca');
+  const desenhar = () => {
+    const q = ($('#bcQ')?.value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    const todos = E.listaClientes || [];
+    const ach = todos.filter(c => !q || String(c.nome).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q)).slice(0, 8);
+    const el = $('#bcLista'); if (!el) return;
+    el.innerHTML = ach.length ? ach.map((c, k) => `<a class="bc-it ${k === 0 ? 'on' : ''}" href="#/cliente/${encodeURIComponent(c.id)}/perfil" data-acao="fechar-modal"><span class="tr-ini">${esc(iniciais(c.nome))}</span><span><b>${esc(c.nome)}</b>${c.profissao ? `<small>${esc(c.profissao)}</small>` : ''}</span><i class="ti ti-arrow-right"></i></a>`).join('') : `<p class="fraco" style="margin:10px 4px">Nenhum cliente com esse nome.</p>`;
+  };
+  const q = $('#bcQ'); q?.focus();
+  q?.addEventListener('input', desenhar);
+  q?.addEventListener('keydown', ev => { if (ev.key === 'Enter') { const a = $('#bcLista .bc-it'); if (a) { location.hash = a.getAttribute('href'); fecharModal(); } } });
+  (E.listaClientes ? Promise.resolve() : carregarListaClientes()).then(desenhar).catch(() => { const el = $('#bcLista'); if (el) el.innerHTML = '<p class="fraco">Não deu para carregar os clientes.</p>'; });
 }
 
 /** Coluna do cliente aberto: mini perfil, abas na vertical e ações. */
@@ -4228,7 +4289,7 @@ document.addEventListener('change', ev => {
   if (el.dataset.acaoChange === 'cal-ir') { E.calMes = +el.value; E.calDia = null; desenharConteudo(); }
   if (el.dataset.acaoChange === 'cal-quando') { const d = ['anual', 'unica'].includes(el.value); $('#cfNumBox').hidden = d; $('#cfDataBox').hidden = !d; }
 });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { fecharMenus(); if (!document.querySelector('#dEnviar:disabled')) fecharModal(); } });
+document.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && sessao) { ev.preventDefault(); if (!$('#bcQ')) modalBuscaCliente(); return; } if (ev.key === 'Escape') { fecharMenus(); if (!document.querySelector('#dEnviar:disabled')) fecharModal(); } });
 
 // ════════════════════════════════════════════════════════════════════════
 // Eventos (delegação)
@@ -4278,6 +4339,8 @@ document.addEventListener('click', async ev => {
       document.body.appendChild(m); break;
     }
     case 'tema': alternarTema(); if ($('#apSvg')) atualizarSimulacao(); break;
+    case 'busca-cliente': modalBuscaCliente(); break;
+    case 'menu-recolher': { gravarLS('mirror.menuRecolhido', !menuRecolhido()); const t = $('.trilho'); if (t) t.outerHTML = trilho(); break; }
     case 'imprimir': window.print(); break;
     case 'ap-anos': E.ap.anos = +el.dataset.anos; document.querySelectorAll('[data-acao="ap-anos"]').forEach(b => b.setAttribute('aria-pressed', b === el)); atualizarSimulacao(); break;
     case 'plano-salvar': {
