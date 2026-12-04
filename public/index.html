@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '01/12/2026 · App: dívidas com começo, hoje, parcela e fim';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '01/12/2026 · Mês pela classificação (igual à planilha)';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -232,6 +232,17 @@ main > .card:has(.perfil){border:0;border-radius:0;border-bottom:2px solid var(-
 .sn-nota{font-size:11.5px;color:var(--fraco);margin:10px 0 0;line-height:1.45}
 .pf-bom{color:var(--primaria-texto)}.pf-ruim{color:var(--vermelho)}.pf-atencao{color:#8A6D00}
 .pf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pf-mes{--pfm-fixo:#5F6B65;--pfm-var:#B5BCB7;padding:16px 18px}
+:root[data-theme="dark"] .pf-mes{--pfm-fixo:#8A938E;--pfm-var:#4A4F4C}
+.pfm-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pfm-cab .pf-kpi-ver{background:none;border:0;cursor:pointer;font:inherit}
+.pfm-eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:start}.pfm-eq>span{font-family:var(--serif);font-size:24px;color:var(--fraco);padding-top:18px}
+.pfm-eq small{display:block;font-size:12.5px;color:var(--suave)}.pfm-eq b{display:block;font-size:26px;font-weight:600;letter-spacing:-.01em;margin:2px 0}.pfm-eq em{display:block;font-style:normal;font-size:12px}
+.pfm-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--borda2);margin:12px 0 6px}.pfm-bar i{display:block;height:100%}
+.pfm-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--suave)}.pfm-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.pfm-tab{margin-top:12px}.pfm-l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--borda2);font-size:13px}.pfm-l.pfm-tot{border-top:2px solid var(--texto);font-size:14px}
+.pfm-obs{margin:8px 0 0;font-size:12.5px;color:var(--suave)}.pfm-aviso{color:var(--alerta-texto,#7A5B00)}
+.pfm-mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--borda)}.pfm-mini small{display:block;font-size:12px;color:var(--suave)}.pfm-mini b{display:block;font-size:18px;font-weight:600}.pfm-mini span{font-size:12px}
+@media (max-width:820px){.pfm-eq{grid-template-columns:1fr}.pfm-eq>span{display:none}}
 .pf-kpi small{display:block;color:var(--fraco);font-size:12px}.pf-kpi b{font-size:21px;font-weight:600;display:block;margin:2px 0}.pf-d{font-size:12px}
 .pf-dupla{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .pf-pilha{display:flex;height:14px;border-radius:4px;overflow:hidden;margin-bottom:8px}.pf-pilha i{display:block;height:100%}
@@ -1424,28 +1435,47 @@ function pfSobre() {
 }
 
 function pfKpis() {
-  const { at, pa } = pfUltimos(), R = E.cli.resumoPainel || {}, P = E.cli.perfil, fi = E.cli.cliente.ficha || {};
+  // A conta do mês, igual à planilha: entradas classificadas − custo fixo − custo variável (− investimento) = sobrou.
+  const { at, pa } = pfUltimos(), P = E.cli.perfil, fi = E.cli.cliente.ficha || {}, R = E.cli.resumoPainel || {};
   if (!at) return '';
-  const mm = MESES_C[Number(at.mes.slice(5, 7)) - 1], pm = pa ? mesNomePf(pa.mes) : '';
-  const comparavel = pa && pa.comFatura === at.comFatura;
+  const nomeMes = mesNomePf(at.mes), pm = pa ? MESES_C[Number(pa.mes.slice(5, 7)) - 1] : '';
+  const fixo = at.fixo ?? 0, variavel = at.variavel ?? at.gastou, inv = at.investiu || 0, ent = at.entrou;
+  const pct = v => ent > 0 ? Math.round(v / ent * 100) : null;
+  const larg = v => ent > 0 ? Math.max(0, Math.min(100, v / Math.max(ent, at.gastou + inv) * 100)) : 0;
+  const sobra = at.sobra, falta = sobra < 0;
   const delta = (a, b, menorMelhor) => {
-    if (!comparavel || b == null) return '';
-    const d = a - b; if (Math.abs(d) < 1) return `<div class="pf-d fraco">igual a ${pm}</div>`;
+    if (!pa || b == null) return '';
+    const d = a - b; if (Math.abs(d) < 1) return `<span class="fraco">igual a ${pm}</span>`;
     const bom = menorMelhor ? d < 0 : d > 0;
-    return `<div class="pf-d ${bom ? 'pf-bom' : 'pf-ruim'}">${d > 0 ? '▲' : '▼'} ${brl0(Math.abs(d))} vs ${pm}</div>`;
+    return `<span class="${bom ? 'pf-bom' : 'pf-ruim'}">${d > 0 ? '▲' : '▼'} ${brl0(Math.abs(d))} vs ${pm}</span>`;
   };
+  const rendaDecl = (Number(E.cli.cliente.renda_declarada) || 0) + (Number(fi.outrasRendas) || 0);
   const prox = P?.parcelas?.proxima;
-  const tiles = [
-    `<small>Renda</small><b class="num">${R.renda ? brl0(R.renda + (Number(fi.outrasRendas) || 0)) : '—'}</b><div class="pf-d fraco">${fi.outrasRendas ? 'salário + ' + brl0(fi.outrasRendas) + ' extra' : R.rendaFonte === 'extrato' ? 'pelo extrato' : R.renda ? 'declarada' : 'não informada'}</div>`,
-    `<small>Gastou em ${mm}</small><b class="num">${brl0(at.gastou)}</b>${delta(at.gastou, pa?.gastou, true)}`,
-    at.semRenda ? `<small>Juros em ${mm}</small><b class="num">${brl0(at.juros)}</b><div class="pf-d ${at.juros > 0.5 ? 'pf-ruim' : 'pf-bom'}">${at.juros > 0.5 ? 'pagou juros do cartão' : 'sem juros'}</div>`
-      : `<small>${at.sobra >= 0 ? 'Sobrou' : 'Faltou'} em ${mm}</small><b class="num ${at.sobra < 0 ? 'pf-ruim' : ''}">${brl0(Math.abs(at.sobra))}</b>${delta(at.sobra, pa?.sobra, false)}`,
-    `<small>Parcelas ${prox ? 'em ' + MESES_C[Number(prox.mes.slice(5, 7)) - 1] : ''}</small><b class="num">${prox ? brl0(prox.valor) : 'Nenhuma'}</b><div class="pf-d ${R.pctRendaEmParcelas >= 30 ? 'pf-ruim' : R.pctRendaEmParcelas >= 15 ? 'pf-atencao' : 'fraco'}">${R.pctRendaEmParcelas != null ? Math.round(R.pctRendaEmParcelas) + '% da renda' : prox ? 'cartão parcelado' : 'cartão livre'}</div>`
-  ];
-  // "Gastou" e "Sobrou/Faltou" abrem o passo a passo do mês
-  return `<div class="pf-kpis">${tiles.map((t, i) => (i === 1 || (i === 2 && !at.semRenda))
-    ? `<button class="card pf-kpi pf-kpi-btn" data-acao="detalhe-mes" data-mes="${at.mes}" title="Ver como chegamos neste número">${t}<span class="pf-kpi-ver">ver como chegamos <i class="ti ti-arrow-right"></i></span></button>`
-    : `<div class="card pf-kpi">${t}</div>`).join('')}</div>`;
+  const rotEnt = at.rendaEstimada ? 'Renda declarada' : 'Entradas';
+  const lin = (rot, det, v, cls = '') => `<div class="pfm-l ${cls}"><span>${rot}${det ? ` <span class="fraco">· ${det}</span>` : ''}</span><b class="num">${v}</b></div>`;
+  return `<div class="card pf-mes">
+    <div class="pfm-cab"><b>${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)} de ${at.mes.slice(0, 4)}</b><button class="pf-kpi-ver" data-acao="detalhe-mes" data-mes="${at.mes}">ver como chegamos <i class="ti ti-arrow-right"></i></button></div>
+    <div class="pfm-eq">
+      <div><small>${rotEnt}</small><b class="num">${brl0(ent)}</b>${at.rendaEstimada ? '<em class="fraco">sem extrato do mês</em>' : `<em>${delta(ent, pa?.entrou, false)}</em>`}</div><span>−</span>
+      <div><small>Gastos</small><b class="num">${brl0(at.gastou)}</b><em>${delta(at.gastou, pa?.gastou, true)}</em></div><span>=</span>
+      <div><small>${falta ? 'Faltou' : 'Sobrou'}</small><b class="num ${falta ? 'pf-ruim' : 'pf-bom'}">${brl0(Math.abs(sobra))}</b><em>${delta(sobra, pa?.sobra, false)}</em></div>
+    </div>
+    ${ent > 0 ? `<div class="pfm-bar"><i style="width:${larg(fixo)}%;background:var(--pfm-fixo)"></i><i style="width:${larg(variavel)}%;background:var(--pfm-var)"></i>${inv > 0 ? `<i style="width:${larg(inv)}%;background:var(--azul,#5B7FA6)"></i>` : ''}${!falta ? `<i style="width:${larg(sobra)}%;background:var(--verde)"></i>` : ''}</div>
+    <div class="pfm-leg"><span><i style="background:var(--pfm-fixo)"></i>Custo fixo ${brl0(fixo)}${pct(fixo) != null ? ' · ' + pct(fixo) + '%' : ''}</span><span><i style="background:var(--pfm-var)"></i>Custo variável ${brl0(variavel)}${pct(variavel) != null ? ' · ' + pct(variavel) + '%' : ''}</span>${inv > 0 ? `<span><i style="background:var(--azul,#5B7FA6)"></i>Investimento ${brl0(inv)}</span>` : ''}<span class="${falta ? 'pf-ruim' : 'pf-bom'}" style="margin-left:auto;font-weight:600">${falta ? 'Faltou ' + pct(-sobra) + '%' : 'Sobrou ' + pct(sobra) + '%'}</span></div>` : ''}
+    <div class="pfm-tab">
+      ${lin(rotEnt, at.rendaEstimada ? 'sem extrato: usa a renda da ficha' : 'só o classificado como Entrada', brl(ent))}
+      ${lin('(−) Custo fixo', 'conta + cartão parcelado', brl(fixo))}
+      ${lin('(−) Custo variável', 'conta + cartão à vista', brl(variavel))}
+      ${inv > 0 ? lin('(−) Investimento', '', brl(inv)) : ''}
+      ${lin(`<b>= ${falta ? 'Faltou' : 'Sobrou'}</b>`, '', `<span class="${falta ? 'pf-ruim' : 'pf-bom'}">${falta ? '− ' : ''}${brl(Math.abs(sobra))}</span>`, 'pfm-tot')}
+    </div>
+    ${(at.foraEntrou || at.foraSaiu) ? `<p class="pfm-obs">Fora da conta ("Não vai para a planilha"): ${brl(at.foraEntrou || 0)} que entrou e ${brl(at.foraSaiu || 0)} que saiu.</p>` : ''}
+    ${at.semClasse ? `<p class="pfm-obs pfm-aviso"><i class="ti ti-alert-triangle"></i> ${at.semClasse} lançamento(s) da conta sem classificação não entraram. <a href="#/cliente/${E.cli.cliente.id}/conta">Classificar</a></p>` : ''}
+    <div class="pfm-mini">
+      <div><small>Renda declarada</small><b class="num">${rendaDecl ? brl0(rendaDecl) : '—'}</b><span class="fraco">${fi.outrasRendas ? 'salário ' + brl0(Number(E.cli.cliente.renda_declarada) || 0) + ' + ' + brl0(fi.outrasRendas) + ' extra' : rendaDecl ? 'da ficha' : 'não informada'}</span></div>
+      <div><small>Parcelas ${prox ? 'na fatura de ' + MESES_C[Number(prox.mes.slice(5, 7)) - 1] : ''}</small><b class="num">${prox ? brl0(prox.valor) : 'Nenhuma'}</b><span class="fraco">${prox && ent > 0 ? Math.round(prox.valor / ent * 100) + '% das entradas do mês' : prox ? 'cartão parcelado' : 'cartão livre'}</span></div>
+    </div>
+  </div>`;
 }
 
 // ════════════════════════════════════════════════════════════════════════
@@ -1466,33 +1496,38 @@ function ehDoProprioCliente(desc) {
   return alvo.includes(partes[0]) && partes.slice(1).some(p => alvo.includes(p));
 }
 function detalharMes(mes) {
+  // Mesma conta da planilha (dez/2026): só o que a consultora classificou. Ver mesesDoCliente em src/modules/app-cliente.ts.
   const inc = lancs().filter(l => /^\d{4}-\d{2}$/.test(l.mesReferencia || ''));
-  const noResumo = inc.filter(l => l.situacao === 'incluido');
-  const temFatura = noResumo.some(l => l.origem === 'fatura' && l.mesReferencia === mes);
+  const temFatura = inc.some(l => l.situacao === 'incluido' && l.origem === 'fatura' && l.mesReferencia === mes);
   const doMes = inc.filter(l => l.mesReferencia === mes);
-  const R = { mes, temFatura, renda: [], naoRenda: [], gasto: [], naoGasto: [] };
+  const R = { mes, temFatura, renda: [], naoRenda: [], gasto: [], naoGasto: [], investido: [], semClasse: [] };
+  const NOME_FORA = 'Não vai para a planilha', NOME_SEM = 'Sem classificação (não entrou na conta)';
   for (const l of doMes) {
-    const ok = l.situacao === 'incluido';
-    if (l.origem === 'extrato') {
-      if (l.direcao === 'entrada') {
-        if (ok && !NAO_CONTA.has(l.categoria)) R.renda.push({ l, grupo: l.categoria, v: l.valor });
-        else R.naoRenda.push({ l, grupo: !ok ? (l.situacao === 'entre_contas' ? 'Marcado como entre contas' : 'Tirado do resumo') : l.categoria === 'Investimento' ? 'Resgate de investimento' : l.categoria === 'Estorno' ? 'Estorno ou reembolso' : 'Transferência entre contas', v: l.valor });
-        continue;
-      }
-      if (!ok) { R.naoGasto.push({ l, grupo: l.situacao === 'entre_contas' ? 'Marcado como entre contas' : 'Tirado do resumo', v: l.valor }); continue; }
-      if (NAO_CONTA.has(l.categoria)) { R.naoGasto.push({ l, grupo: l.categoria === 'Investimento' ? 'Dinheiro guardado / aplicado' : l.categoria === 'Estorno' ? 'Estorno ou cancelamento' : 'Transferência entre contas', v: l.valor }); continue; }
-      if (l.categoria === 'Pagamento de fatura') {
-        if (temFatura) R.naoGasto.push({ l, grupo: 'Pagamento de fatura (o detalhe da fatura já está no gasto)', v: l.valor });
-        else R.gasto.push({ l, grupo: 'Cartão de crédito (pagamento da fatura)', v: l.valor });
-        continue;
-      }
-      R.gasto.push({ l, grupo: l.categoria, v: l.valor });
-    } else if (ok) {
-      R.gasto.push({ l, grupo: l.categoria + ' (cartão)', v: l.direcao === 'saida' ? l.valor : -l.valor });
+    const ok = l.situacao === 'incluido', ent = l.direcao === 'entrada', sinal = ent ? -l.valor : l.valor;
+    if (l.origem === 'fatura') {
+      if (ok) R.gasto.push({ l, grupo: l.parcelaCartao ? 'Custo fixo · cartão parcelado' : 'Custo variável · cartão à vista', bloco: l.parcelaCartao ? 'fixo' : 'variavel', v: sinal });
+      continue;
+    }
+    if (!ok) { (ent ? R.naoRenda : R.naoGasto).push({ l, grupo: l.situacao === 'entre_contas' ? 'Marcado como entre contas' : 'Tirado do resumo', v: l.valor }); continue; }
+    switch (l.classe) {
+      case 'entrada': R.renda.push({ l, grupo: l.categoria || 'Entrada', v: ent ? l.valor : -l.valor }); break;
+      case 'fixo': R.gasto.push({ l, grupo: 'Custo fixo · ' + (l.categoria || 'outros'), bloco: 'fixo', v: sinal }); break;
+      case 'variavel': case 'cartao_vista': R.gasto.push({ l, grupo: 'Custo variável · ' + (l.categoria || 'outros'), bloco: 'variavel', v: sinal }); break;
+      case 'investimento': R.investido.push({ l, grupo: 'Investimento', v: sinal }); break;
+      case 'fora': (ent ? R.naoRenda : R.naoGasto).push({ l, grupo: NOME_FORA, v: l.valor }); break;
+      default: R.semClasse.push(l); (ent ? R.naoRenda : R.naoGasto).push({ l, grupo: NOME_SEM, v: l.valor });
     }
   }
+  // parcelas já compradas que caem neste mês (projeção, como na planilha)
+  const somM = (m, n) => { const [a, b] = m.split('-').map(Number); const t = a * 12 + (b - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+  for (const p of E.cli.apuracao?.resumo?.parcelamentos?.itens || []) {
+    const mf = somM(p.inicio, p.parcelaAtual - 1);
+    if (mf < mes && mes <= p.fim) R.gasto.push({ l: { id: 'proj:' + p.id, origem: 'projecao', descricao: p.descricao, categoria: 'Cartão parcelado' }, grupo: 'Custo fixo · cartão parcelado', bloco: 'fixo', v: p.valorParcela, proj: true });
+  }
   const soma = xs => xs.reduce((a, x) => a + x.v, 0);
-  R.totRenda = soma(R.renda); R.totGasto = soma(R.gasto); R.sobra = R.totRenda - R.totGasto;
+  R.totRenda = soma(R.renda); R.totGasto = soma(R.gasto); R.totInvest = soma(R.investido);
+  R.fixo = soma(R.gasto.filter(x => x.bloco === 'fixo')); R.variavel = soma(R.gasto.filter(x => x.bloco === 'variavel'));
+  R.sobra = R.totRenda - R.totGasto - R.totInvest;
   // pontos de atenção
   const at = [];
   const primeiro = E.cli.cliente.nome.split(' ')[0];
@@ -1502,11 +1537,9 @@ function detalharMes(mes) {
   const gastoProprio = R.gasto.filter(x => x.l.origem === 'extrato' && ehDoProprioCliente(x.l.descricao));
   const vGP = soma(gastoProprio);
   if (vGP > 0.5) at.push({ tipo: 'acao', t: `<b>${gastoProprio.length} saída(s) para o próprio ${esc(primeiro)} (${brl(vGP)}) estão contando como gasto.</b> Se o dinheiro foi para outra conta dele, não é gasto: marcando como "entre contas", o ${R.sobra < 0 ? 'faltou' : 'sobrou'} vai para ${brl(Math.abs(R.sobra + vGP))}${R.sobra + vGP >= 0 && R.sobra < 0 ? ' (passa a sobrar)' : ''}.`, ids: gastoProprio.map(x => x.l.id) });
-  if (!temFatura) {
-    const fat = R.gasto.filter(x => x.grupo.startsWith('Cartão de crédito'));
-    const porNome = {}; fat.forEach(x => { const n = contraparte(x.l.descricao); porNome[n] = (porNome[n] || 0) + x.v; });
-    Object.entries(porNome).filter(([, v]) => v >= 300).forEach(([n, v]) => at.push({ tipo: 'info', t: `<b>Fatura ${esc(n)} (${brl(v)})</b> entrou como um gasto só, sem detalhe. Envie essa fatura para ver em que foi gasto.` }));
-  }
+  if (R.semClasse.length) at.unshift({ tipo: 'acao', t: `<b>${R.semClasse.length} lançamento(s) da conta ainda sem classificação</b> (${brl(R.semClasse.reduce((a, l) => a + l.valor, 0))}) não entraram na conta. Classifique na aba Conta bancária para o resultado ficar completo.` });
+  const pagFat = R.gasto.filter(x => x.l.origem === 'extrato' && x.l.categoria === 'Pagamento de fatura');
+  if (temFatura && pagFat.length) at.unshift({ tipo: 'acao', t: `<b>Pagamento de fatura classificado como gasto (${brl(soma(pagFat))})</b>, e a fatura do mês já está no sistema: as compras do cartão podem estar contando duas vezes. Se for a mesma fatura, marque o pagamento como "Não vai para a planilha".` });
   const rep = {}; R.gasto.filter(x => x.l.origem === 'extrato').forEach(x => { const n = contraparte(x.l.descricao), k = x.grupo + '|' + n; (rep[k] = rep[k] || { n, g: x.grupo, q: 0, v: 0 }); rep[k].q++; rep[k].v += x.v; });
   Object.values(rep).filter(r => r.q >= 2 && /Moradia|Contas de consumo|Saúde|Educação|Telecomunica|Impostos/.test(r.g)).forEach(r => at.push({ tipo: 'info', t: `<b>${r.q} pagamentos de ${esc(r.n)} no mesmo mês</b> (${brl(r.v)}). Vale conferir com o cliente: atrasados, adiantados ou mais de um?` }));
   const pessoas = {}; R.gasto.filter(x => x.l.origem === 'extrato' && /Pix Enviado|Transfer/i.test(x.l.categoria) && !ehDoProprioCliente(x.l.descricao)).forEach(x => { const n = contraparte(x.l.descricao); pessoas[n] = (pessoas[n] || 0) + x.v; });
@@ -1517,7 +1550,7 @@ function detalharMes(mes) {
   R.extE = ext.filter(l => l.direcao === 'entrada').reduce((a, l) => a + l.valor, 0);
   R.extS = ext.filter(l => l.direcao === 'saida').reduce((a, l) => a + l.valor, 0);
   R.naoR = soma(R.naoRenda); R.naoG = soma(R.naoGasto);
-  R.cartao = soma(R.gasto.filter(x => x.l.origem === 'fatura'));
+  R.cartao = soma(R.gasto.filter(x => x.l.origem !== 'extrato'));   // fatura do mês + parcelas projetadas
   R.vGP = vGP; R.idsGP = gastoProprio.map(x => x.l.id); R.vRP = vRP;
   return R;
 }
@@ -1526,18 +1559,23 @@ const pctR = (v, base) => base > 0 ? Math.round(v / base * 100) + '%' : '—';
 function dmDre(R) {
   const primeiro = E.cli.cliente.nome.split(' ')[0];
   const idsGP = new Set(R.idsGP);
-  const linhas = agrupar(R.gasto.map(x => idsGP.has(x.l.id) ? { ...x, grupo: `Pix / transferências para o próprio ${primeiro}` } : x));
-  const cen = [['A. Como está hoje', R.totRenda, R.totGasto]];
-  if (R.vGP > 0.5) cen.push([`B. Saídas para o próprio ${primeiro} como "entre contas"`, R.totRenda, R.totGasto - R.vGP]);
+  const marca = x => idsGP.has(x.l.id) ? { ...x, grupo: (x.bloco === 'fixo' ? 'Custo fixo · ' : 'Custo variável · ') + `Pix / transferências para o próprio ${primeiro}` } : x;
+  const linhasDe = b => agrupar(R.gasto.filter(x => x.bloco === b).map(marca)).map(([g, v]) => [g.replace(/^Custo (fixo|variável) · /, ''), v]);
+  const cen = [['A. Como está hoje', R.totRenda, R.totGasto + R.totInvest]];
+  if (R.vGP > 0.5) cen.push([`B. Saídas para o próprio ${primeiro} como "Não vai para a planilha"`, R.totRenda, R.totGasto + R.totInvest - R.vGP]);
   const tr = (rot, v, cls = '', p = '') => `<tr class="${cls}"><td>${rot}</td><td class="num">${v}</td><td class="num fraco">${p}</td></tr>`;
-  return `<table class="dm-t"><thead><tr><th></th><th class="num">Valor</th><th class="num">% da renda</th></tr></thead><tbody>
-      ${tr('<b>RENDA</b>', '<b>' + brl(R.totRenda) + '</b>', 'dm-forte', '100%')}
-      ${linhas.map(([g, v]) => tr('(−) ' + esc(g), '− ' + brl(v), '', pctR(v, R.totRenda))).join('')}
+  return `<table class="dm-t"><thead><tr><th></th><th class="num">Valor</th><th class="num">% das entradas</th></tr></thead><tbody>
+      ${tr('<b>ENTRADAS</b> <span class="fraco">(classificadas como Entrada)</span>', '<b>' + brl(R.totRenda) + '</b>', 'dm-forte', '100%')}
+      ${tr('<b>(−) Custo fixo</b>', '<b>− ' + brl(R.fixo) + '</b>', '', pctR(R.fixo, R.totRenda))}
+      ${linhasDe('fixo').map(([g, v]) => tr('<span style="padding-left:14px">' + esc(g) + '</span>', '− ' + brl(v), 'fraco', pctR(v, R.totRenda))).join('')}
+      ${tr('<b>(−) Custo variável</b>', '<b>− ' + brl(R.variavel) + '</b>', '', pctR(R.variavel, R.totRenda))}
+      ${linhasDe('variavel').map(([g, v]) => tr('<span style="padding-left:14px">' + esc(g) + '</span>', '− ' + brl(v), 'fraco', pctR(v, R.totRenda))).join('')}
       ${tr('<b>= GASTO TOTAL</b>', '<b>− ' + brl(R.totGasto) + '</b>', 'dm-forte', pctR(R.totGasto, R.totRenda))}
+      ${R.totInvest ? tr('(−) Investimento', '− ' + brl(R.totInvest), '', pctR(R.totInvest, R.totRenda)) : ''}
       ${tr(`<b>RESULTADO DO MÊS (${R.sobra >= 0 ? 'sobrou' : 'faltou'})</b>`, `<b style="color:${R.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${R.sobra < 0 ? '− ' : ''}${brl(Math.abs(R.sobra))}</b>`, 'dm-res', pctR(R.sobra, R.totRenda))}
     </tbody></table>
     <h3 class="dm-h">Comparativo: o resultado muda com cada acerto</h3>
-    <table class="dm-t"><thead><tr><th>Cenário</th><th class="num">Renda</th><th class="num">Gasto</th><th class="num">Resultado</th></tr></thead><tbody>
+    <table class="dm-t"><thead><tr><th>Cenário</th><th class="num">Entradas</th><th class="num">Gasto</th><th class="num">Resultado</th></tr></thead><tbody>
       ${cen.map(([n, r, g]) => `<tr><td>${esc(n)}</td><td class="num">${brl(r)}</td><td class="num">${brl(g)}</td><td class="num"><b style="color:${r - g >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${r - g < 0 ? '− ' : ''}${brl(Math.abs(r - g))}</b></td></tr>`).join('')}
       ${R.vRP > 500 ? `<tr><td>C. Pix do próprio ${esc(primeiro)} tratados como transferência dos dois lados</td><td class="num">${brl(R.totRenda - R.vRP)} + renda da outra conta</td><td class="num">${brl(R.totGasto - R.vGP)}</td><td class="num fraco">precisa do extrato da outra conta</td></tr>` : ''}
     </tbody></table>`;
@@ -1548,21 +1586,22 @@ function dmBanco(R) {
   const varSaldo = R.extE - R.extS;
   return `<h3 class="dm-h" style="margin-top:4px">1. O que o banco mostra (caixa)</h3>
     <table class="dm-t"><tbody>${tr('(+) Entradas do extrato', pos(R.extE))}${tr('(−) Saídas do extrato', neg(R.extS))}${tr('<b>= Variação do saldo no mês</b>', `<b>${varSaldo < 0 ? '− ' : '+ '}${brl(Math.abs(varSaldo))}</b>`, 'dm-forte')}</tbody></table>
-    <h3 class="dm-h">2. Das entradas do banco até a renda</h3>
+    <h3 class="dm-h">2. Das entradas do banco até as entradas classificadas</h3>
     <table class="dm-t"><tbody>${tr('<b>Entradas do extrato</b>', '<b>' + brl(R.extE) + '</b>')}
-      ${agrupar(R.naoRenda).map(([g, v]) => tr('(−) ' + esc(g) + ' <span class="fraco">não é renda</span>', neg(v))).join('')}
-      ${tr('<b>= Renda do mês</b>', `<b style="color:var(--verde)">${brl(R.totRenda)}</b>`, 'dm-forte')}</tbody></table>
+      ${agrupar(R.naoRenda).map(([g, v]) => tr('(−) ' + esc(g), neg(v))).join('')}
+      ${tr('<b>= Entradas (classificadas)</b>', `<b style="color:var(--verde)">${brl(R.totRenda)}</b>`, 'dm-forte')}</tbody></table>
     <h3 class="dm-h">3. Das saídas do banco até o gasto</h3>
     <table class="dm-t"><tbody>${tr('<b>Saídas do extrato</b>', '<b>' + brl(R.extS) + '</b>')}
-      ${agrupar(R.naoGasto).map(([g, v]) => tr('(−) ' + esc(g) + ' <span class="fraco">não é gasto</span>', neg(v))).join('')}
-      ${R.cartao > 0.5 ? tr('(+) Compras da fatura do cartão do mês', pos(R.cartao)) : ''}
+      ${agrupar(R.naoGasto).map(([g, v]) => tr('(−) ' + esc(g), neg(v))).join('')}
+      ${R.totInvest ? tr('(−) Investimento <span class="fraco">sai da sobra, não é gasto</span>', neg(R.totInvest)) : ''}
+      ${R.cartao > 0.5 ? tr('(+) Cartão do mês (fatura e parcelas)', pos(R.cartao)) : ''}
       ${tr('<b>= Gasto do mês</b>', '<b>' + brl(R.totGasto) + '</b>', 'dm-forte')}</tbody></table>
     <h3 class="dm-h">4. A ponte entre os dois números</h3>
     <table class="dm-t"><tbody>${tr(`Resultado do mês (sistema)`, `${R.sobra < 0 ? '− ' : '+ '}${brl(Math.abs(R.sobra))}`)}
-      ${tr('(+) Entradas que não são renda', pos(R.naoR))}${tr('(−) Saídas que não são gasto', neg(R.naoG))}
-      ${R.cartao > 0.5 ? tr('(+) Compras no cartão (não saíram da conta neste mês)', pos(R.cartao)) : ''}
+      ${tr('(+) Entradas fora da conta', pos(R.naoR))}${tr('(−) Saídas fora da conta', neg(R.naoG))}
+      ${R.cartao > 0.5 ? tr('(+) Cartão (fatura e parcelas: não saíram desta conta neste mês)', pos(R.cartao)) : ''}
       ${tr('<b>= Variação do saldo no banco</b>', `<b>${varSaldo < 0 ? '− ' : '+ '}${brl(Math.abs(varSaldo))} ✓</b>`, 'dm-forte')}</tbody></table>
-    <p class="suave" style="font-size:13px;margin:10px 0 0">O extrato mostra todo dinheiro que passou pela conta. O sistema separa o que é <b>renda</b> e <b>gasto</b> de verdade: transferências entre contas, estornos e dinheiro da reserva não entram no resultado.${R.naoR > Math.abs(R.sobra) * 0.3 && R.sobra < 0 ? ` Por isso o saldo do banco mexeu menos que o resultado: as entradas que não são renda (${brl(R.naoR)}) cobriram parte do buraco.` : ''}</p>`;
+    <p class="suave" style="font-size:13px;margin:10px 0 0">O extrato mostra todo dinheiro que passou pela conta. O resultado usa só o que foi classificado: <b>Entrada</b>, <b>custo fixo</b> e <b>custo variável</b>, igual à planilha. O que está como "Não vai para a planilha" ou sem classificação fica fora.</p>`;
 }
 function blocoGrupos(itens, total, rotuloTotal, cor) {
   const g = {}; itens.forEach(x => { (g[x.grupo] = g[x.grupo] || []).push(x); });
@@ -1584,18 +1623,19 @@ function modalDetalheMes(mes, aba) {
   if (E.dmAba === 'resumo') corpo = R.atencao.length ? `<div class="dm-at">${R.atencao.map(a => `<div class="dm-at-li ${a.tipo}"><i class="ti ${a.tipo === 'acao' ? 'ti-hand-click' : 'ti-info-circle'}"></i><div>${a.t}${a.ids ? `<div style="margin-top:8px"><button class="btn primario" data-acao="dm-entre-contas" data-ids="${a.ids.join(',')}">Marcar ${a.ids.length} como entre contas</button></div>` : ''}</div></div>`).join('')}</div>` : '<p class="suave">Nada fora do comum neste mês.</p>';
   else if (E.dmAba === 'dre') corpo = dmDre(R);
   else if (E.dmAba === 'banco') corpo = dmBanco(R);
-  else corpo = `<h3 class="dm-h" style="margin-top:4px">O que entrou de renda <span class="fraco">${R.renda.length} lançamento(s)</span></h3>${blocoGrupos(R.renda, R.totRenda, 'Total de renda', 'var(--verde)')}
-    ${R.naoRenda.length ? `<details class="dm-det"><summary>Entrou na conta mas <b>não é renda</b>: ${brl(R.naoR)}</summary>${blocoGrupos(R.naoRenda)}</details>` : ''}
-    <h3 class="dm-h">O que foi gasto <span class="fraco">${R.gasto.length} lançamento(s)${R.temFatura ? ' · conta + fatura do cartão' : ''}</span></h3>${blocoGrupos(R.gasto, R.totGasto, 'Total gasto', 'var(--texto)')}
-    ${R.naoGasto.length ? `<details class="dm-det"><summary>Saiu da conta mas <b>não é gasto</b>: ${brl(R.naoG)}</summary>${blocoGrupos(R.naoGasto)}</details>` : ''}`;
+  else corpo = `<h3 class="dm-h" style="margin-top:4px">Entradas <span class="fraco">${R.renda.length} lançamento(s) classificados como Entrada</span></h3>${blocoGrupos(R.renda, R.totRenda, 'Total de entradas', 'var(--verde)')}
+    ${R.naoRenda.length ? `<details class="dm-det"><summary>Entrou na conta e <b>ficou fora da conta</b>: ${brl(R.naoR)}</summary>${blocoGrupos(R.naoRenda)}</details>` : ''}
+    <h3 class="dm-h">Gastos: custo fixo ${brl(R.fixo)} + custo variável ${brl(R.variavel)} <span class="fraco">${R.gasto.length} lançamento(s)${R.temFatura ? ' · conta + cartão' : ''}</span></h3>${blocoGrupos(R.gasto, R.totGasto, 'Total gasto', 'var(--texto)')}
+    ${R.naoGasto.length ? `<details class="dm-det"><summary>Saiu da conta e <b>ficou fora da conta</b>: ${brl(R.naoG)}</summary>${blocoGrupos(R.naoGasto)}</details>` : ''}
+    ${R.investido.length ? `<h3 class="dm-h">Investimento <span class="fraco">sai da sobra, como na planilha</span></h3>${blocoGrupos(R.investido, R.totInvest, 'Total investido', 'var(--texto)')}` : ''}`;
   const html = `<div class="dm"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0">Como chegamos em ${nomeMes}</h2>
-      <p class="suave" style="margin:4px 0 0">${R.sobra >= 0 ? 'Sobrou' : 'Faltou'} = o que <b>entrou de renda</b> − o que foi <b>gasto</b>. Transferências entre contas, investimentos e estornos não contam nem como renda nem como gasto.</p></div>
+      <p class="suave" style="margin:4px 0 0">${R.sobra >= 0 ? 'Sobrou' : 'Faltou'} = <b>entradas</b> − <b>custo fixo</b> − <b>custo variável</b>${R.totInvest ? ' − <b>investimento</b>' : ''}, só com o que foi classificado, igual à planilha.</p></div>
       <button class="btn" data-acao="fechar-modal" aria-label="Fechar"><i class="ti ti-x"></i></button></div>
-    <div class="dm-conta"><div><small>Entrou de renda</small><b class="num" style="color:var(--verde)">${brl(R.totRenda)}</b></div><span>−</span><div><small>Gastou</small><b class="num">${brl(R.totGasto)}</b></div><span>=</span><div><small>${R.sobra >= 0 ? 'Sobrou' : 'Faltou'}</small><b class="num" style="color:${R.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${brl(Math.abs(R.sobra))}</b></div>
+    <div class="dm-conta"><div><small>Entradas</small><b class="num" style="color:var(--verde)">${brl(R.totRenda)}</b></div><span>−</span><div><small>Gastou</small><b class="num">${brl(R.totGasto)}</b></div><span>=</span><div><small>${R.sobra >= 0 ? 'Sobrou' : 'Faltou'}</small><b class="num" style="color:${R.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${brl(Math.abs(R.sobra))}</b></div>
       <div class="dm-caixa">No extrato, o saldo da conta ${R.extE - R.extS < 0 ? 'caiu' : 'subiu'} <b class="num">${brl(Math.abs(R.extE - R.extS))}</b> (entradas − saídas). A aba <b>Banco × sistema</b> mostra por que os dois números são diferentes.</div></div>
     <div class="bancos-sel dm-abas" role="tablist">${abas.map(([k, t]) => `<button class="${E.dmAba === k ? 'on' : ''}" data-acao="dm-aba" data-aba="${k}" role="tab" aria-selected="${E.dmAba === k}">${t}${k === 'resumo' && R.atencao.length ? ` <span class="pill amarelo" style="font-size:11px;padding:0 6px">${R.atencao.length}</span>` : ''}</button>`).join('')}</div>
     ${corpo}
-    <p class="fraco" style="font-size:12px;margin:14px 0 0">Para mudar o que conta, ajuste os lançamentos na aba Conta bancária ou Cartão ("No resumo", "Entre contas", categoria). Este quadro se atualiza junto.</p></div>`;
+    <p class="fraco" style="font-size:12px;margin:14px 0 0">Para mudar o que conta, ajuste a classificação na aba Conta bancária (Entrada, custo fixo, custo variável, "Não vai para a planilha"). O cartão vai sozinho. Este quadro se atualiza junto.</p></div>`;
   const m = $('#fundoModal .modal');
   if (m && m.querySelector('.dm')) { m.innerHTML = html; return; }
   abrirModal(html); const m2 = $('#fundoModal .modal'); if (m2) m2.classList.add('modal-larga');

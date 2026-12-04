@@ -94,7 +94,9 @@ export function linhaDoPainel(
     const aClassificar = lanc.filter(l => l.situacao === 'incluido' && l.origem !== 'fatura' && !l.classe).length;
     const emRotativo = !!r.endividamentoCartao?.emRotativo;
     const encargos = Number(r.endividamentoCartao?.encargos) || 0;
-    const pct = renda && parcelas ? arred(parcelas / renda * 100) : null;
+    // renda da ficha inteira (salário + outras rendas), a mesma do card do perfil
+    const rendaTotal = renda ? renda + (rendaDeclarada ? Number((cliente as any).ficha?.outrasRendas) || 0 : 0) : 0;
+    const pct = rendaTotal && parcelas ? arred(parcelas / rendaTotal * 100) : null;
 
     const alertas: string[] = [];
     if (emRotativo) alertas.push('Rotativo no cartão');

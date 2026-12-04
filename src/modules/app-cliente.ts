@@ -33,6 +33,13 @@ export interface MesCliente {
     comFatura: boolean;                 // tem a fatura do mês detalhada (só se compara categoria entre meses do mesmo tipo)
     rendaEstimada?: boolean;            // sem extrato: entrou = renda declarada
     semRenda?: boolean;                 // sem extrato e sem renda na ficha: só mostra o que gastou
+    // conta da planilha (dez/2026): só o que a consultora classificou
+    fixo?: number;                      // custo fixo: conta (fixo) + cartão parcelado (e projeção das parcelas)
+    variavel?: number;                  // custo variável: conta (variável / cartão à vista) + cartão à vista
+    investiu?: number;                  // classificado como investimento (sai da sobra, como na planilha)
+    foraEntrou?: number;                // "Não vai para a planilha"
+    foraSaiu?: number;
+    semClasse?: number;                 // lançamentos da conta ainda sem classificação (não entram)
 }
 
 export type TipoEvento = 'conquista' | 'alerta' | 'atencao';
@@ -253,7 +260,7 @@ export function montarFoto(entrada: {
     const mesesAn = entrada.mesesAnalise.filter(m => /^\d{4}-\d{2}$/.test(m)).sort();
     // ── v2: mês a mês, nota, linha do tempo e histórico
     const rendaInformada = Number(entrada.cliente.renda_declarada) > 0 ? Number(entrada.cliente.renda_declarada) : base.rendaMensal;
-    const meses = entrada.lancamentos ? mesesDoCliente(entrada.lancamentos, rendaInformada) : [];
+    const meses = entrada.lancamentos ? mesesDoCliente(entrada.lancamentos, rendaInformada, p) : [];
     const atual = meses[meses.length - 1] || null;
     const anterior = entrada.anterior || null;
     const notaAnterior = anterior?.historico?.length ? anterior.historico[anterior.historico.length - 1].nota : null;
@@ -305,44 +312,68 @@ export function montarFoto(entrada: {
 }
 
 // ─── Mês a mês do cliente ───────────────────────────────────────────────
-const NAO_E_GASTO = new Set(['Transferência', 'Investimento', 'Estorno']);
-const NAO_E_RENDA = new Set(['Transferência', 'Investimento', 'Estorno']);
+// Mesma conta da planilha da consultoria (src/modules/planilha.ts), dez/2026:
+//  • Entrou = só o que a consultora classificou como "Entrada" na conta.
+//  • Gastou = custo fixo + custo variável:
+//      conta: classificado como fixo, variável ou cartão à vista;
+//      cartão: parcelada → fixo (e a projeção das parcelas já compradas), à vista → variável.
+//  • Sobrou = entrou − gastou − investimento (como a "Diferença" da planilha).
+//  • "Não vai para a planilha" e o que ainda não foi classificado ficam fora (contados à parte).
+//  Estorno/devolução abate (mesmo sinal da planilha).
 const JUROS = /Encargos|IOF/i;     // juros, mora, multa e IOF (anuidade e tarifa não são juros)
+const somarMesesMc = (m: string, n: number) => { const [a, b] = m.split('-').map(Number); const t = a * 12 + (b - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
 
-/**
- * Entrou, gastou e sobrou por mês. Onde houver fatura do mês, o "Pagamento de
- * fatura" do extrato sai e entra o detalhe da fatura (por categoria); onde
- * não houver, o pagamento aparece como "Cartão de crédito".
- */
-export function mesesDoCliente(lancamentos: Lancamento[], rendaDeclarada = 0): MesCliente[] {
+/** Parcelas projetadas por mês (as mesmas linhas de projeção da planilha). */
+export function projecaoParcelasPorMes(parcelamentos: any): Map<string, { descricao: string; valor: number }[]> {
+    const porMes = new Map<string, { descricao: string; valor: number }[]>();
+    for (const p of parcelamentos?.itens || []) {
+        const mesDaFatura = somarMesesMc(p.inicio, p.parcelaAtual - 1);
+        for (let k = 1; k <= 600; k++) {
+            const mes = somarMesesMc(mesDaFatura, k);
+            if (mes > p.fim) break;
+            (porMes.get(mes) || porMes.set(mes, []).get(mes)!).push({ descricao: p.descricao, valor: p.valorParcela });
+        }
+    }
+    return porMes;
+}
+
+export function mesesDoCliente(lancamentos: Lancamento[], rendaDeclarada = 0, parcelamentos: any = null): MesCliente[] {
     const inc = lancamentos.filter(l => l.situacao === 'incluido' && /^\d{4}-\d{2}$/.test(l.mesReferencia));
     const mesesExtrato = new Set(inc.filter(l => l.origem === 'extrato').map(l => l.mesReferencia));
     const mesesFatura = new Set(inc.filter(l => l.origem === 'fatura').map(l => l.mesReferencia));
     const semExtrato = mesesExtrato.size === 0;
     const base = Array.from(semExtrato ? mesesFatura : mesesExtrato).sort().slice(-12);
+    const projecao = projecaoParcelasPorMes(parcelamentos);
     return base.map(mes => {
-        let entrou = 0, gastou = 0, juros = 0;
+        let entrou = 0, fixo = 0, variavel = 0, investiu = 0, juros = 0, foraEntrou = 0, foraSaiu = 0, semClasse = 0;
         const cat: Record<string, number> = {};
-        const soma = (c: string, v: number) => { cat[c] = (cat[c] || 0) + v; gastou += v; };
+        const gasto = (c: string, v: number, bloco: 'fixo' | 'variavel') => { cat[c] = (cat[c] || 0) + v; if (bloco === 'fixo') fixo += v; else variavel += v; };
         for (const l of inc) {
             if (l.mesReferencia !== mes) continue;
-            if (l.origem === 'extrato') {
-                if (l.direcao === 'entrada') { if (!NAO_E_RENDA.has(l.categoria)) entrou += l.valor; continue; }
-                if (NAO_E_GASTO.has(l.categoria)) continue;
-                if (l.categoria === 'Pagamento de fatura') { if (!mesesFatura.has(mes)) soma('Cartão de crédito', l.valor); continue; }
-                soma(l.categoria, l.valor);
-            } else {
-                const v = l.direcao === 'saida' ? l.valor : -l.valor;
-                soma(l.categoria, v);
-                if (JUROS.test(l.categoria)) juros += v;
+            const sinalSaida = l.direcao === 'saida' ? l.valor : -l.valor;
+            if (l.origem === 'fatura') {
+                gasto(l.categoria, sinalSaida, l.parcelaCartao ? 'fixo' : 'variavel');
+                if (JUROS.test(l.categoria)) juros += sinalSaida;
+                continue;
+            }
+            switch (l.classe) {
+                case 'entrada': entrou += l.direcao === 'entrada' ? l.valor : -l.valor; break;
+                case 'fixo': gasto(l.categoria, sinalSaida, 'fixo'); break;
+                case 'variavel': case 'cartao_vista': gasto(l.categoria, sinalSaida, 'variavel'); break;
+                case 'investimento': investiu += sinalSaida; break;
+                case 'fora': if (l.direcao === 'entrada') foraEntrou += l.valor; else foraSaiu += l.valor; break;
+                default: semClasse++;
             }
         }
+        for (const p of projecao.get(mes) || []) { fixo += p.valor; cat['Cartão parcelado'] = (cat['Cartão parcelado'] || 0) + p.valor; }
         if (semExtrato) entrou = rendaDeclarada;
+        const gastou = fixo + variavel;
         const top = Object.entries(cat).filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]).slice(0, 10);
         return {
-            mes, entrou: arred(entrou), gastou: arred(gastou), sobra: arred(entrou - gastou), juros: arred(Math.max(0, juros)),
+            mes, entrou: arred(entrou), gastou: arred(gastou), sobra: arred(entrou - gastou - investiu), juros: arred(Math.max(0, juros)),
             categorias: Object.fromEntries(top.map(([k, v]) => [k, arred(v)])),
             comFatura: mesesFatura.has(mes),
+            fixo: arred(fixo), variavel: arred(variavel), investiu: arred(investiu), foraEntrou: arred(foraEntrou), foraSaiu: arred(foraSaiu), semClasse,
             ...(semExtrato ? (rendaDeclarada > 0 ? { rendaEstimada: true } : { semRenda: true }) : {})
         };
     });
