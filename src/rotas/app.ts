@@ -188,7 +188,8 @@ router.post('/api/app/clientes/:id/app/publicar', rota(async (req, res) => {
         lancamentos: apuracao.lancamentos,
         anterior: c.app_snapshot || null,
         whatsappConsultora: typeof req.body?.whatsapp === 'string' ? req.body.whatsapp : null,
-        calendario: (() => { try { return montarCalendario({ lancamentos: apuracao.lancamentos, faturas: entrada.faturas, ficha: c.ficha }); } catch (e: any) { console.error('[calendario]', e?.message); return null; } })()
+        calendario: (() => { try { return montarCalendario({ lancamentos: apuracao.lancamentos, faturas: entrada.faturas, ficha: c.ficha }); } catch (e: any) { console.error('[calendario]', e?.message); return null; } })(),
+        faturas: entrada.faturas
     });
     const salvo = await repo.salvarApp(c.id, { app_token: c.app_token || novoToken(), app_ativo: true, app_snapshot: foto, app_publicado_em: foto.publicadoEm });
     res.json(estadoApp(salvo!));
@@ -301,7 +302,7 @@ router.get('/api/app/clientes/:id', rota(async (req, res) => {
     const cliente = await repo.obterCliente(pid(req));
     if (!cliente) return res.status(404).json({ error: 'Cliente não encontrado.' });
     const analise = await repo.analiseAtual(cliente.id, req.usuario!);
-    const { docs, apuracao } = await montarApuracao(analise.id);
+    const { docs, apuracao, entrada } = await montarApuracao(analise.id);
     const plano = planoDaAnalise(analise, apuracao, cliente);
     // Perfil do cliente: os mesmos números que o app do cliente mostraria se fosse publicado agora
     let perfil = null;
@@ -312,7 +313,8 @@ router.get('/api/app/clientes/:id', rota(async (req, res) => {
                 parcelamentos: (apuracao.resumo as any).parcelamentos,
                 mesesAnalise: Array.from(new Set(apuracao.lancamentos.map(l => l.mesReferencia))),
                 lancamentos: apuracao.lancamentos,
-                anterior: cliente.app_snapshot || null
+                anterior: cliente.app_snapshot || null,
+                faturas: entrada.faturas
             });
         } catch (e: any) { console.error('[perfil]', e?.message); }
     }

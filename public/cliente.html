@@ -58,6 +58,8 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 .at-data{display:block;font-style:normal;font-size:13px;color:var(--s);margin-top:2px}
 .dv{padding:10px 0;border-top:1px solid var(--b)}.dv:first-of-type{border-top:0}.dv-l{display:flex;justify-content:space-between;gap:8px}.dv .bar{margin:6px 0 4px;display:block}.dv .tr{height:7px;background:var(--b2);border-radius:4px;overflow:hidden}.dv .tr i{display:block;height:100%;background:var(--p);border-radius:4px}.dv-pct{font-size:13px;color:var(--p);font-weight:600}.dv-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;margin-top:8px}.dv-g small{display:block;font-size:12px;color:var(--s)}.dv-g b{font-size:15px}.dv-g em{display:block;font-style:normal;font-size:11.5px;color:var(--s)}.dv-obs{display:block;font-size:12.5px;color:var(--s);margin-top:6px}
 @media (max-width:560px){.dv-g{grid-template-columns:1fr 1fr}}
+.card.fat{padding:0}.fat .num{white-space:nowrap}.fat summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}.fat summary::-webkit-details-marker{display:none}.fat summary small{display:block;font-size:12px;color:var(--s);font-weight:400;margin-top:2px}.fat[open] summary{border-bottom:1px solid var(--b)}
+.fat-l{display:flex;justify-content:space-between;gap:10px;padding:9px 16px;font-size:13.5px;border-top:1px solid var(--b2)}.fat-l:first-of-type{border-top:0}.tag-ad{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:var(--b2);color:var(--s)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chip{font-size:13px;border-radius:20px;padding:6px 12px;background:var(--b2);color:var(--t)}.chip.am{background:var(--am);color:var(--am-t)}.chip.p{background:var(--p-fundo);color:var(--p)}
 .item{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:11px 0;border-bottom:1px solid var(--b)}
@@ -516,7 +518,18 @@ function graficoParcelas(p) {
       <span class="gp-mes">${i === 0 ? 'atual' : mc(m.mes)}</span></button>`; }).join('')}</div></div>`;
 }
 
-let cartaoParc = null;   // com mais de um cartão: null = todos, senão o nome do cartão
+let cartaoParc = null;
+/** Faturas enviadas (do cartão escolhido, ou de todos), cada uma com o total de cada final de cartão. */
+function blocoFaturas() {
+  const fs = (F.parcelas.faturas || []).filter(f => !cartaoParc || f.cartao === cartaoParc);
+  if (!fs.length) return '';
+  const dBR = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  const MESL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  return `<h2 style="margin-top:22px">Faturas${cartaoParc ? ' do ' + esc(cartaoParc) : ''} <span class="fraco" style="font-weight:400;font-size:13px">${fs.length} enviada${fs.length > 1 ? 's' : ''}</span></h2>
+    ${fs.map((f, i) => `<details class="card fat" ${i === 0 ? 'open' : ''}><summary><span><b>${!cartaoParc ? esc(f.cartao) + ' · ' : ''}${MESL[+f.vencimento.slice(5, 7) - 1]} de ${f.vencimento.slice(0, 4)}</b><small>${f.produto ? esc(f.produto) + ' · ' : ''}${f.vencimento < new Date().toISOString().slice(0, 10) ? 'venceu' : 'vence'} em ${dBR(f.vencimento)}</small></span><b class="num">${brl(f.total)}</b></summary>
+      ${f.finais.length ? f.finais.map(c => `<div class="fat-l"><span>Final ${esc(c.final || '—')}${c.portador ? ' · ' + esc(c.portador) : ''}${c.adicional ? ' <span class="tag-ad">adicional</span>' : ''}</span><b class="num">${brl(c.subtotal)}</b></div>`).join('') : '<p class="fraco" style="margin:8px 0 0">Sem divisão por cartão nesta fatura.</p>'}
+    </details>`).join('')}`;
+}   // com mais de um cartão: null = todos, senão o nome do cartão
 function telaParcelas() {
   const geral = F.parcelas, cartoes = geral.cartoes || [];
   if (cartaoParc && !cartoes.some(c => c.nome === cartaoParc)) cartaoParc = null;
@@ -530,7 +543,7 @@ function telaParcelas() {
       <span><small>Próxima fatura</small><strong class="num">${c.proxima ? brl(c.proxima.valor) : 'R$ 0,00'}</strong></span>
       <span><small>Ainda faltam</small><strong class="num">${brl(c.totalRestante)}</strong></span>
       <em>${c.livreEm ? 'Sem parcelas a partir de ' + mc(c.livreEm) : 'Sem parcelas pela frente'} ›</em></button>`).join('')}</div>` : '';
-  if (!p.porMes.length || !p.totalRestante) return seletor + (cartaoParc ? `<h1>O ${esc(cartaoParc)} não tem parcelas pela frente.</h1><p class="at">Nenhuma compra parcelada nas faturas desse cartão.</p>` : '') + (cartaoParc ? '' :  `<h1>Você não tem parcelas pela frente.</h1><p class="at">Nenhuma compra parcelada nas faturas analisadas.</p>`);
+  if (!p.porMes.length || !p.totalRestante) return seletor + (cartaoParc ? `<h1>O ${esc(cartaoParc)} não tem parcelas pela frente.</h1><p class="at">Nenhuma compra parcelada nas faturas desse cartão.</p>` : '') + (cartaoParc ? '' :  `<h1>Você não tem parcelas pela frente.</h1><p class="at">Nenhuma compra parcelada nas faturas analisadas.</p>`) + blocoFaturas();
   const renda = F.hoje?.renda || 0, pctR = v => renda ? ` · ${Math.round(v / renda * 100)}% da renda` : '';
   const sel = p.porMes.find(m => m.mes === mesParc);
   const doMes = sel ? p.itens.filter(i => i.fim >= sel.mes) : [];
@@ -551,6 +564,7 @@ function telaParcelas() {
     </div>
     <h2>Ainda faltam ${brl0(p.totalRestante)} em parcelas</h2>
     ${p.itens.map(i => `<div class="item"><span>${esc(i.descricao)}<em>${!cartaoParc && i.cartao ? esc(i.cartao) + ' · ' : ''}parcela ${esc(i.parcela)} · termina em ${mc(i.fim)}</em></span><b class="num">${brl(i.valor)}</b></div>`).join('')}
+    ${blocoFaturas()}
     <p class="nota">Considera só as compras já feitas. Compras novas parceladas aumentam esses valores.</p>`;
 }
 

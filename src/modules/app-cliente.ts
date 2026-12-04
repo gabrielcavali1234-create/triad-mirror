@@ -95,6 +95,8 @@ export interface FotoCliente {
         itens: { descricao: string; parcela: string; fim: string; valor: number; cartao?: string }[];
         /** Com mais de um cartão: o mesmo quadro, cartão por cartão (o "geral" é o de cima). */
         cartoes?: ParcelasCartao[];
+        /** Faturas enviadas, da mais nova para a mais antiga, com o total de cada final de cartão. */
+        faturas?: { cartao: string; produto: string; vencimento: string; total: number; finais: { final: string; portador: string; subtotal: number; adicional: boolean }[] }[];
     };
     plano: {
         economiaMensal: number;
@@ -170,6 +172,7 @@ export function montarFoto(entrada: {
     anterior?: FotoCliente | null;      // publicação anterior (para conquistas e histórico)
     whatsappConsultora?: string | null;
     calendario?: ReturnType<typeof montarCalendario> | null;
+    faturas?: any[];                    // faturas lidas (para a lista de faturas e os finais de cada cartão)
     agora?: Date;
 }): FotoCliente {
     const { base, plano } = entrada;
@@ -252,6 +255,13 @@ export function montarFoto(entrada: {
         .sort((a: any, b: any) => a.fim.localeCompare(b.fim) || b.valorParcela - a.valorParcela).slice(0, 60)
         .map((i: any) => ({ descricao: String(i.descricao || '').slice(0, 40), parcela: `${i.parcelaAtual}/${i.parcelaTotal}`, fim: i.fim, valor: arred(i.valorParcela), ...(variosCartoes ? { cartao: nomeCartao(i) } : {}) }));
     const itens = itensDoApp(p?.itens || []);
+    const faturasApp = (entrada.faturas || []).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f?.vencimento || ''))
+        .map(f => ({
+            cartao: String(f.banco || '').trim() || 'Cartão', produto: String(f.produto || '').slice(0, 60), vencimento: f.vencimento,
+            total: arred(Number(f.valorTotal) || 0),
+            finais: (f.cartoes || []).filter((c: any) => c && (c.final || c.portador)).map((c: any) => ({ final: String(c.final || ''), portador: String(c.portador || '').slice(0, 40), subtotal: arred(Number(c.subtotal) || 0), adicional: !!c.adicional }))
+        }))
+        .sort((a, b) => b.vencimento.localeCompare(a.vencimento)).slice(0, 24);
     const cartoes = variosCartoes && pm.length
         // todos os cartões na mesma linha do tempo do geral (fatura mais recente); cartão sem fatura nova segue pela projeção
         ? listaCartoes.map(nome => parcelasDoCartao(nome, (p!.itens || []).filter((i: any) => nomeCartao(i) === nome), pm[0].mes, itensDoApp))
@@ -304,7 +314,8 @@ export function montarFoto(entrada: {
             livreEm: p?.livreDeParcelasEm || null,
             totalRestante: arred(p?.totalRestante || 0),
             itens,
-            ...(cartoes ? { cartoes } : {})
+            ...(cartoes ? { cartoes } : {}),
+            ...(faturasApp.length ? { faturas: faturasApp } : {})
         },
         plano: { economiaMensal: arred(sim.economiaMensal), atitudes, datas },
         futuro: { taxaAno: plano.taxaAno, horizontes, metas, ...(dividasApp.length ? { dividas: dividasApp } : {}) }
