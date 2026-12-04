@@ -60,6 +60,11 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 @media (max-width:560px){.dv-g{grid-template-columns:1fr 1fr}}
 .card.fat{padding:0}.fat .num{white-space:nowrap}.fat summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}.fat summary::-webkit-details-marker{display:none}.fat summary small{display:block;font-size:12px;color:var(--s);font-weight:400;margin-top:2px}.fat[open] summary{border-bottom:1px solid var(--b)}
 .fat-l{display:flex;justify-content:space-between;gap:10px;padding:9px 16px;font-size:13.5px;border-top:1px solid var(--b2)}.fat-l:first-of-type{border-top:0}.tag-ad{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:var(--b2);color:var(--s)}
+.ft-tabs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px 4px;scrollbar-width:none}.ft-tabs::-webkit-scrollbar{display:none}
+.ft-tab{flex:none;min-width:124px;text-align:left;border:1px solid var(--b);border-radius:12px;padding:8px 12px;background:var(--bg2);color:var(--t);font:inherit;cursor:pointer}
+.ft-tab small{display:block;font-size:11px;color:var(--s)}.ft-tab b{display:block;font-size:13.5px;margin:1px 0}.ft-tab em{font-style:normal;font-size:11.5px;color:var(--s)}
+.ft-tab.on{background:var(--am);border-color:var(--am);color:var(--am-t,#141414)}.ft-tab.on small,.ft-tab.on em{color:inherit;opacity:.75}
+.card.ft-id{display:flex;gap:12px;align-items:center;padding:12px 14px;margin:0 0 14px}.ft-logo{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;background:var(--b2);flex:none}.ft-id b{display:block;font-size:14.5px}.ft-id small{display:block;font-size:12px;color:var(--s);margin-top:2px}.ft-tot{margin-left:auto;text-align:right}.ft-tot b{font-size:16px;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chip{font-size:13px;border-radius:20px;padding:6px 12px;background:var(--b2);color:var(--t)}.chip.am{background:var(--am);color:var(--am-t)}.chip.p{background:var(--p-fundo);color:var(--p)}
 .item{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:11px 0;border-bottom:1px solid var(--b)}
@@ -515,48 +520,45 @@ function graficoParcelas(p) {
       <span class="gp-fim">${m.terminam && i > 0 ? `−${m.terminam}<small>${m.terminam > 1 ? 'acabam' : 'acaba'}</small>` : ''}</span>
       <span class="gp-val">${vTxt(m.valor)}</span>
       <span class="gp-barra" style="height:${Math.max(3, Math.round(m.valor / max * 150))}px"></span>
-      <span class="gp-mes">${i === 0 ? 'atual' : mc(m.mes)}</span></button>`; }).join('')}</div></div>`;
+      <span class="gp-mes">${i === 0 ? (faturaSel ? mc(m.mes) : 'atual') : mc(m.mes)}</span></button>`; }).join('')}</div></div>`;
 }
 
-let cartaoParc = null;
-/** Faturas enviadas (do cartão escolhido, ou de todos), cada uma com o total de cada final de cartão. */
-function blocoFaturas() {
-  const fs = (F.parcelas.faturas || []).filter(f => !cartaoParc || f.cartao === cartaoParc);
-  if (!fs.length) return '';
-  const dBR = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-  const MESL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  return `<h2 style="margin-top:22px">Faturas${cartaoParc ? ' do ' + esc(cartaoParc) : ''} <span class="fraco" style="font-weight:400;font-size:13px">${fs.length} enviada${fs.length > 1 ? 's' : ''}</span></h2>
-    ${fs.map((f, i) => `<details class="card fat" ${i === 0 ? 'open' : ''}><summary><span><b>${!cartaoParc ? esc(f.cartao) + ' · ' : ''}${MESL[+f.vencimento.slice(5, 7) - 1]} de ${f.vencimento.slice(0, 4)}</b><small>${f.produto ? esc(f.produto) + ' · ' : ''}${f.vencimento < new Date().toISOString().slice(0, 10) ? 'venceu' : 'vence'} em ${dBR(f.vencimento)}</small></span><b class="num">${brl(f.total)}</b></summary>
-      ${f.finais.length ? f.finais.map(c => `<div class="fat-l"><span>Final ${esc(c.final || '—')}${c.portador ? ' · ' + esc(c.portador) : ''}${c.adicional ? ' <span class="tag-ad">adicional</span>' : ''}</span><b class="num">${brl(c.subtotal)}</b></div>`).join('') : '<p class="fraco" style="margin:8px 0 0">Sem divisão por cartão nesta fatura.</p>'}
-    </details>`).join('')}`;
-}   // com mais de um cartão: null = todos, senão o nome do cartão
+let faturaSel = null;   // aba de fatura escolhida (null = todos os cartões)
 function telaParcelas() {
-  const geral = F.parcelas, cartoes = geral.cartoes || [];
-  if (cartaoParc && !cartoes.some(c => c.nome === cartaoParc)) cartaoParc = null;
-  const p = cartaoParc ? cartoes.find(c => c.nome === cartaoParc) : geral;
-  const seletor = cartoes.length > 1 ? `<div class="cp-sel" role="tablist" aria-label="Ver as parcelas de qual cartão">
-      <button class="${!cartaoParc ? 'on' : ''}" data-cartao="" role="tab" aria-selected="${!cartaoParc}">Todos os cartões</button>
-      ${cartoes.map(c => `<button class="${cartaoParc === c.nome ? 'on' : ''}" data-cartao="${esc(c.nome)}" role="tab" aria-selected="${cartaoParc === c.nome}">${esc(c.nome)}</button>`).join('')}
+  // Abas: "Todos os cartões" (só as faturas mais recentes, sem repetir parcelas) + uma aba por fatura enviada.
+  const geral = F.parcelas, cartoes = geral.cartoes || [], fats = geral.faturas || [];
+  const chaveF = f => f.vencimento + '|' + f.cartao + '|' + f.final;
+  const fx = faturaSel ? fats.find(f => chaveF(f) === faturaSel) || null : null;
+  if (faturaSel && !fx) faturaSel = null;
+  const cartaoParc = fx ? fx.cartao : null;
+  const p = fx && fx.quadro ? fx.quadro : geral;
+  const MESL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const dBR = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  const seletor = fats.length ? `<div class="ft-tabs" role="tablist" aria-label="Escolher a fatura">
+      <button class="ft-tab ${!fx ? 'on' : ''}" data-fatura="" role="tab" aria-selected="${!fx}"><small>${cartoes.length > 1 ? cartoes.length + ' cartões' : 'Visão geral'}</small><b>Todos os cartões</b><em>faturas mais recentes</em></button>
+      ${fats.map(f => `<button class="ft-tab ${fx === f ? 'on' : ''}" data-fatura="${esc(chaveF(f))}" role="tab" aria-selected="${fx === f}"><small>${esc(f.cartao)}${f.final ? ' · final ' + esc(f.final) : ''}</small><b>Fatura de ${mc(f.vencimento.slice(0, 7))}</b><em class="num">${brl0(f.total)}</em></button>`).join('')}
     </div>` : '';
-  const resumoCartoes = !cartaoParc && cartoes.length > 1 ? `<div class="cp-res">${cartoes.map(c => `<button class="card cp-c" data-cartao="${esc(c.nome)}">
+  const idFatura = fx ? `<div class="card ft-id"><span class="ft-logo">${esc(fx.cartao.charAt(0))}</span><div><b>${esc(fx.cartao)}${fx.produto ? (fx.produto.toLowerCase().startsWith(fx.cartao.toLowerCase()) ? ' · ' + esc(fx.produto.slice(fx.cartao.length).trim()) : ' ' + esc(fx.produto)) : ''}</b><small>${fx.final ? 'Cartão final ' + esc(fx.final) + ' · ' : ''}${fx.vencimento < new Date().toISOString().slice(0, 10) ? 'venceu' : 'vence'} em ${dBR(fx.vencimento)}</small></div><div class="ft-tot"><small>Total</small><b class="num">${brl(fx.total)}</b></div></div>` : '';
+  const finaisFatura = fx && fx.finais.length ? `<h2>Cartões desta fatura</h2>${fx.finais.map(c => `<div class="item"><span>Final ${esc(c.final || '—')}<em>${esc(c.portador || '')}${c.adicional ? ' · adicional' : ''}</em></span><b class="num">${brl(c.subtotal)}</b></div>`).join('')}` : '';
+  const resumoCartoes = !fx && cartoes.length > 1 ? `<div class="cp-res">${cartoes.map(c => { const ult = fats.find(f => f.cartao === c.nome); return `<button class="card cp-c" ${ult ? `data-fatura="${esc(chaveF(ult))}"` : ''}>
       <b>${esc(c.nome)}</b>
       <span><small>Próxima fatura</small><strong class="num">${c.proxima ? brl(c.proxima.valor) : 'R$ 0,00'}</strong></span>
       <span><small>Ainda faltam</small><strong class="num">${brl(c.totalRestante)}</strong></span>
-      <em>${c.livreEm ? 'Sem parcelas a partir de ' + mc(c.livreEm) : 'Sem parcelas pela frente'} ›</em></button>`).join('')}</div>` : '';
-  if (!p.porMes.length || !p.totalRestante) return seletor + (cartaoParc ? `<h1>O ${esc(cartaoParc)} não tem parcelas pela frente.</h1><p class="at">Nenhuma compra parcelada nas faturas desse cartão.</p>` : '') + (cartaoParc ? '' :  `<h1>Você não tem parcelas pela frente.</h1><p class="at">Nenhuma compra parcelada nas faturas analisadas.</p>`) + blocoFaturas();
+      <em>${c.livreEm ? 'Sem parcelas a partir de ' + mc(c.livreEm) : 'Sem parcelas pela frente'} ›</em></button>`; }).join('')}</div>` : '';
+  if (!p.porMes.length || !p.totalRestante) return seletor + idFatura + (fx ? `<h1>Esta fatura não deixou parcelas para as próximas.</h1><p class="at">Nenhuma compra parcelada continua depois de ${MESL[+fx.vencimento.slice(5, 7) - 1]}.</p>` : `<h1>Você não tem parcelas pela frente.</h1><p class="at">Nenhuma compra parcelada nas faturas analisadas.</p>`) + finaisFatura;
   const renda = F.hoje?.renda || 0, pctR = v => renda ? ` · ${Math.round(v / renda * 100)}% da renda` : '';
   const sel = p.porMes.find(m => m.mes === mesParc);
   const doMes = sel ? p.itens.filter(i => i.fim >= sel.mes) : [];
-  return `${seletor}<h1>${p.proxima ? `A próxima fatura já começa com <b>${brl0(p.proxima.valor)}</b> de parcelas.` : `Faltam <b>${brl0(p.totalRestante)}</b> em parcelas.`}</h1>
-    ${cartaoParc ? `<p class="at" style="margin-top:-4px">Só o cartão <b>${esc(cartaoParc)}</b>.</p>` : cartoes.length > 1 ? `<p class="at" style="margin-top:-4px">Somando os ${cartoes.length} cartões.</p>` : ''}
+  return `${seletor}${idFatura}<h1>${fx ? (p.proxima ? `Desta fatura, <b>${brl0(p.proxima.valor)}</b> já vão para a de ${MESL[+p.proxima.mes.slice(5, 7) - 1]}.` : `Desta fatura, faltam <b>${brl0(p.totalRestante)}</b> em parcelas.`) : p.proxima ? `A próxima fatura já começa com <b>${brl0(p.proxima.valor)}</b> de parcelas.` : `Faltam <b>${brl0(p.totalRestante)}</b> em parcelas.`}</h1>
+    ${fx ? `<p class="at" style="margin-top:-4px">São parcelas de compras feitas até ${MESL[+fx.vencimento.slice(5, 7) - 1]}. No total, ${brl(p.totalRestante)} nas próximas faturas.</p>` : cartoes.length > 1 ? `<p class="at" style="margin-top:-4px">Somando os ${cartoes.length} cartões, pelas faturas mais recentes.</p>` : ''}
     <div class="chips">
       ${p.pico ? `<span class="chip am">Mais apertado: ${mc(p.pico.mes)} · ${brl(p.pico.valor)}</span>` : ''}
       ${p.alivio ? `<span class="chip p">Alívio a partir de ${mc(p.alivio.mes)} (cai para ${brl(p.alivio.valor)})</span>` : ''}
-      ${p.livreEm ? `<span class="chip">Sem parcelas a partir de ${mc(p.livreEm)}</span>` : ''}
+      ${p.livreEm ? `<span class="chip">Sem parcelas${fx ? ' desta fatura' : ''} a partir de ${mc(p.livreEm)}</span>` : ''}
     </div>
     ${resumoCartoes}
     <div class="card gp-card">${graficoParcelas(p)}
-      <p class="gp-leg"><i class="gp-q cinza"></i>fatura atual · <i class="gp-q am"></i>mês mais apertado · <b>acaba(m)</b>: parcelas que terminam naquele mês · toque num mês para ver as parcelas${innerWidth < 900 && p.porMes.length > 5 ? ' · arraste o gráfico para o lado' : ''}</p>
+      <p class="gp-leg"><i class="gp-q cinza"></i>${fx ? 'esta fatura' : 'fatura atual'} · <i class="gp-q am"></i>mês mais apertado · <b>acaba(m)</b>: parcelas que terminam naquele mês · toque num mês para ver as parcelas${innerWidth < 900 && p.porMes.length > 5 ? ' · arraste o gráfico para o lado' : ''}</p>
       ${sel ? `<div class="gp-sel"><div class="gp-sel-c"><b>${mLongo(sel.mes).replace(/^./, c => c.toUpperCase())}: ${brl(sel.valor)}</b><button class="gp-x" data-acao="parc-fechar" aria-label="Fechar">✕</button></div>
         <small>${doMes.length} ${doMes.length === 1 ? 'parcela' : 'parcelas'}${pctR(sel.valor)}${sel.terminam ? ` · ${sel.terminam} ${sel.terminam > 1 ? 'acabam' : 'acaba'} neste mês` : ''}</small>
         ${doMes.slice().sort((a, b) => (a.fim === sel.mes ? -1 : 0) - (b.fim === sel.mes ? -1 : 0) || b.valor - a.valor).slice(0, 6).map(i => `<div class="item"><span>${esc(i.descricao)}<em>${!cartaoParc && i.cartao ? esc(i.cartao) + ' · ' : ''}${i.fim === sel.mes ? 'última parcela' : 'termina em ' + mc(i.fim)}</em></span><b class="num">${brl(i.valor)}</b></div>`).join('')}
@@ -564,7 +566,7 @@ function telaParcelas() {
     </div>
     <h2>Ainda faltam ${brl0(p.totalRestante)} em parcelas</h2>
     ${p.itens.map(i => `<div class="item"><span>${esc(i.descricao)}<em>${!cartaoParc && i.cartao ? esc(i.cartao) + ' · ' : ''}parcela ${esc(i.parcela)} · termina em ${mc(i.fim)}</em></span><b class="num">${brl(i.valor)}</b></div>`).join('')}
-    ${blocoFaturas()}
+    ${finaisFatura}
     <p class="nota">Considera só as compras já feitas. Compras novas parceladas aumentam esses valores.</p>`;
 }
 
@@ -626,7 +628,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button,[data-acao]'); if (!b) return;
   if (b.dataset.cm) { calMes = Math.max(0, Math.min((F.calendario?.meses.length || 1) - 1, calMes + +b.dataset.cm)); calDia = null; return desenhar(); }
   if (b.dataset.acao === 'parc-fechar') { mesParc = null; return desenhar(); }
-  if (b.dataset.cartao !== undefined) { cartaoParc = b.dataset.cartao || null; mesParc = null; return desenhar(); }
+  if (b.dataset.fatura !== undefined) { faturaSel = b.dataset.fatura || null; mesParc = null; desenhar(); document.querySelector('.ft-tab.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
   if (b.dataset.acao === 'cal-fechar') { calDia = null; return desenhar(); }
   if (b.dataset.acao === 'abrir-menu') return abrirMenu(true);
   if (b.dataset.acao === 'fechar-menu') return abrirMenu(false);

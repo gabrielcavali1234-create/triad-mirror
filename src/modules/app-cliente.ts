@@ -96,7 +96,7 @@ export interface FotoCliente {
         /** Com mais de um cartão: o mesmo quadro, cartão por cartão (o "geral" é o de cima). */
         cartoes?: ParcelasCartao[];
         /** Faturas enviadas, da mais nova para a mais antiga, com o total de cada final de cartão. */
-        faturas?: { cartao: string; produto: string; vencimento: string; total: number; finais: { final: string; portador: string; subtotal: number; adicional: boolean }[] }[];
+        faturas?: { cartao: string; produto: string; vencimento: string; total: number; final: string; finais: { final: string; portador: string; subtotal: number; adicional: boolean }[]; quadro: ParcelasCartao }[];
     };
     plano: {
         economiaMensal: number;
@@ -160,6 +160,18 @@ export function parcelasDoCartao(nome: string, lista: any[], mesAtual: string, i
         itens: itensDoApp(lista)
     };
 }
+
+/** Quadro de parcelas de UMA fatura: as compras parceladas dela, a partir do mês dela (cada aba do app). */
+function quadroDaFatura(f: any, itensDoApp: (l: any[]) => ParcelasCartao['itens']): ParcelasCartao {
+    const mesF = String(f.vencimento).slice(0, 7);
+    const itens = (f.transacoes || []).filter((t: any) => t && t.tipo !== 'estorno' && t.tipo !== 'pagamento' && Number(t.parcelaTotal) > 1 && Number(t.parcelaAtual) >= 1 && Number(t.valor) > 0)
+        .map((t: any) => {
+            const pa = Number(t.parcelaAtual), pt = Number(t.parcelaTotal), inicio = somarMesesApp(mesF, -(pa - 1));
+            return { descricao: String(t.estabelecimento || t.descricao || 'Compra parcelada'), banco: f.banco, valorParcela: Number(t.valor), parcelaAtual: pa, parcelaTotal: pt, inicio, fim: somarMesesApp(inicio, pt - 1), restantes: Math.max(0, pt - pa), valorRestante: arred(Number(t.valor) * Math.max(0, pt - pa)) };
+        });
+    return parcelasDoCartao(String(f.banco || 'Cartão'), itens, mesF, itensDoApp);
+}
+const somarMesesApp = (m: string, n: number) => { const [a, b] = m.split('-').map(Number); const t = a * 12 + (b - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
 
 export function montarFoto(entrada: {
     cliente: { nome: string; ficha?: Ficha | null; renda_declarada?: number | null };
@@ -259,7 +271,9 @@ export function montarFoto(entrada: {
         .map(f => ({
             cartao: String(f.banco || '').trim() || 'Cartão', produto: String(f.produto || '').slice(0, 60), vencimento: f.vencimento,
             total: arred(Number(f.valorTotal) || 0),
-            finais: (f.cartoes || []).filter((c: any) => c && (c.final || c.portador)).map((c: any) => ({ final: String(c.final || ''), portador: String(c.portador || '').slice(0, 40), subtotal: arred(Number(c.subtotal) || 0), adicional: !!c.adicional }))
+            final: String(((f.cartoes || []).find((c: any) => c?.final && !c.adicional) || (f.cartoes || []).find((c: any) => c?.final) || {}).final || ''),
+            finais: (f.cartoes || []).filter((c: any) => c && (c.final || c.portador)).map((c: any) => ({ final: String(c.final || ''), portador: String(c.portador || '').slice(0, 40), subtotal: arred(Number(c.subtotal) || 0), adicional: !!c.adicional })),
+            quadro: quadroDaFatura(f, itensDoApp)
         }))
         .sort((a, b) => b.vencimento.localeCompare(a.vencimento)).slice(0, 24);
     const cartoes = variosCartoes && pm.length
