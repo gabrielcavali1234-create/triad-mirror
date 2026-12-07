@@ -41,6 +41,19 @@ export interface MesCliente {
     foraEntrou?: number;                // "Não vai para a planilha"
     foraSaiu?: number;
     semClasse?: number;                 // lançamentos da conta ainda sem classificação (não entram)
+    /** Mês incompleto: o extrato cobre poucos dias (ex.: só 01/12) ou nada foi classificado como entrada.
+     *  Fica visível, mas não vira "o mês atual" da nota, da comparação nem dos alertas. */
+    parcial?: boolean;
+    diasExtrato?: number;               // do 1º ao último dia com lançamento de extrato no mês
+    extratoAte?: string | null;         // último dia com extrato no mês (YYYY-MM-DD)
+}
+
+/** Dias mínimos de extrato para o mês contar como fechado. */
+export const DIAS_MES_FECHADO = 20;
+/** Último mês fechado (não parcial); sem nenhum, o último que houver. */
+export function mesFechado(meses: MesCliente[]): MesCliente | null {
+    for (let i = meses.length - 1; i >= 0; i--) if (!meses[i].parcial) return meses[i];
+    return meses[meses.length - 1] || null;
 }
 
 export type TipoEvento = 'conquista' | 'alerta' | 'atencao';
@@ -312,14 +325,15 @@ export function montarFoto(entrada: {
     // ── v2: mês a mês, nota, linha do tempo e histórico
     const rendaInformada = Number(entrada.cliente.renda_declarada) > 0 ? Number(entrada.cliente.renda_declarada) : base.rendaMensal;
     const meses = entrada.lancamentos ? mesesDoCliente(entrada.lancamentos, rendaInformada, p) : [];
-    const atual = meses[meses.length - 1] || null;
+    // nota, histórico e alertas olham o último mês FECHADO (um extrato com só 01/12 não vira "dezembro faltou R$ 22 mil")
+    const atual = mesFechado(meses);
     const anterior = entrada.anterior || null;
     const notaAnterior = anterior?.historico?.length ? anterior.historico[anterior.historico.length - 1].nota : null;
     const nota = notaSaude({ base, plano, atual, proximaParcela: pm[1]?.valor ?? pm[0]?.valor ?? 0, anterior: notaAnterior });
     const metasConcluidas = metas.filter(m => m.atual >= m.valor && m.valor > 0).map(m => m.titulo);
     const agoraHist: HistoricoPublicacao = { data: agora, nota: nota.valor, sobra: arred(atual?.sobra ?? base.rendaMensal - base.custoVidaEstimado),
         juros: arred(atual?.juros ?? 0), rotativo: !!base.emRotativo, metasConcluidas };
-    const eventos = linhaDoTempo({ meses, pm, picoMes: p?.mesMaisApertado || null, agora, ultimo: anterior?.historico?.[anterior.historico.length - 1] || null,
+    const eventos = linhaDoTempo({ meses: meses.filter(m => !m.parcial), pm, picoMes: p?.mesMaisApertado || null, agora, ultimo: anterior?.historico?.[anterior.historico.length - 1] || null,
         atualHist: agoraHist, eventosAnteriores: anterior?.eventos || [] });
     // "Sair das dívidas" concluída quando saiu do rotativo
     if (!base.emRotativo && anterior?.historico?.some(h => h.rotativo)) {
@@ -421,13 +435,17 @@ export function mesesDoCliente(lancamentos: Lancamento[], rendaDeclarada = 0, pa
         for (const p of projecao.get(mes) || []) { fixo += p.valor; cat['Cartão parcelado'] = (cat['Cartão parcelado'] || 0) + p.valor; }
         if (semExtrato) entrou = rendaDeclarada;
         const gastou = fixo + variavel;
+        const diasEx = inc.filter(l => l.origem === 'extrato' && l.mesReferencia === mes && /^\d{4}-\d{2}-\d{2}$/.test(l.data || '')).map(l => l.data).sort();
+        const diasExtrato = diasEx.length ? Math.round((Date.parse(diasEx[diasEx.length - 1]) - Date.parse(diasEx[0])) / 86400000) + 1 : 0;
+        const parcial = !semExtrato && (diasExtrato < DIAS_MES_FECHADO || entrou <= 0);
         const top = Object.entries(cat).filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]).slice(0, 10);
         return {
             mes, entrou: arred(entrou), gastou: arred(gastou), sobra: arred(entrou - gastou - investiu), juros: arred(Math.max(0, juros)),
             categorias: Object.fromEntries(top.map(([k, v]) => [k, arred(v)])),
             comFatura: mesesFatura.has(mes),
             fixo: arred(fixo), variavel: arred(variavel), investiu: arred(investiu), foraEntrou: arred(foraEntrou), foraSaiu: arred(foraSaiu), semClasse,
-            ...(semExtrato ? (rendaDeclarada > 0 ? { rendaEstimada: true } : { semRenda: true }) : {})
+            ...(semExtrato ? (rendaDeclarada > 0 ? { rendaEstimada: true } : { semRenda: true }) : { diasExtrato, extratoAte: diasEx[diasEx.length - 1] || null }),
+            ...(parcial ? { parcial: true } : {})
         };
     });
 }

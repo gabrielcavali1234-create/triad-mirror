@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '07/12/2026 · Investimentos: renda variável, renda fixa e dólar';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '07/12/2026 · Visão geral: escolher o mês e mês parcial';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -232,11 +232,16 @@ main > .card:has(.perfil){border:0;border-radius:0;border-bottom:2px solid var(-
 .sn-nota{font-size:11.5px;color:var(--fraco);margin:10px 0 0;line-height:1.45}
 .pf-bom{color:var(--primaria-texto)}.pf-ruim{color:var(--vermelho)}.pf-atencao{color:#8A6D00}
 .pf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.pf-mes{--pfm-fixo:#5F6B65;--pfm-var:#B5BCB7;padding:16px 18px}
+.pf-mes{--pfm-fixo:#5F6B65;--pfm-var:#B5BCB7;padding:16px 18px;container-type:inline-size}
 :root[data-theme="dark"] .pf-mes{--pfm-fixo:#8A938E;--pfm-var:#4A4F4C}
+.pfm-meses{display:flex;gap:4px;margin:-4px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--borda2);overflow-x:auto}
+.pfm-meses button{border:1px solid var(--borda);background:none;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;color:var(--suave);cursor:pointer;white-space:nowrap;text-transform:capitalize}
+.pfm-meses button small{font-size:10.5px;font-weight:600;margin-left:5px;color:var(--fraco);text-transform:none}
+.pfm-meses button:hover{color:var(--texto);border-color:var(--texto)}.pfm-meses button.on{background:var(--texto);border-color:var(--texto);color:var(--branco)}.pfm-meses button.on small{color:inherit;opacity:.75}
+.pfm-tag{font-family:var(--sans,inherit);font-size:11px;font-weight:700;background:var(--borda2);color:var(--suave);border-radius:4px;padding:2px 7px;vertical-align:3px;margin-left:6px}
 .pfm-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pfm-cab .pf-kpi-ver{background:none;border:0;cursor:pointer;font:inherit}
 .pfm-eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:start}.pfm-eq>span{font-family:var(--serif);font-size:24px;color:var(--fraco);padding-top:18px}
-.pfm-eq small{display:block;font-size:12.5px;color:var(--suave)}.pfm-eq b{display:block;font-size:26px;font-weight:600;letter-spacing:-.01em;margin:2px 0}.pfm-eq em{display:block;font-style:normal;font-size:12px}
+.pfm-eq small{display:block;font-size:12.5px;color:var(--suave)}.pfm-eq>div{min-width:0}.pfm-eq b{display:block;font-size:clamp(18px,4.3cqi,26px);white-space:nowrap;font-weight:600;letter-spacing:-.01em;margin:2px 0}.pfm-eq em{display:block;font-style:normal;font-size:12px}
 .pfm-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--borda2);margin:12px 0 6px}.pfm-bar i{display:block;height:100%}
 .pfm-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--suave)}.pfm-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .pfm-tab{margin-top:12px}.pfm-l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--borda2);font-size:13px}.pfm-l.pfm-tot{border-top:2px solid var(--texto);font-size:14px}
@@ -1163,7 +1168,7 @@ async function rotear() {
   if (h === '#/reunioes') { E.ap = null; return telaReunioesGeral(); }
   const m = h.match(/^#\/cliente\/([0-9a-f-]{36})(?:\/(perfil|cadastro|docs|reunioes|simuladores|calendario|investimentos|conta|cartao|tudo|plano|apresentacao|ficha))?$/i);
   if (m) {
-    if (!E.cli || E.cli.cliente.id !== m[1]) { E.mesSel = null; E.bancoSel = null; E.cartaoSel = null; E.filtroCat = {}; E.busca = {}; E.sel = new Set(); E.planoEdit = null; }
+    if (!E.cli || E.cli.cliente.id !== m[1]) { E.mesSel = null; E.pfMesSel = null; E.bancoSel = null; E.cartaoSel = null; E.filtroCat = {}; E.busca = {}; E.sel = new Set(); E.planoEdit = null; }
     if (m[2] === 'apresentacao') return telaApresentacao(m[1]);
     if (m[2] === 'ficha') { E.ap = null; return telaFicha(m[1]); }
     E.ap = null;
@@ -1397,7 +1402,15 @@ const mesNomePf = k => /^\d{4}-\d{2}/.test(k || '') ? MESES[Number(k.slice(5, 7)
 const PF_CORES = ['var(--primaria)', '#3B7D5E', 'var(--cal-barra)', '#C9A227', 'var(--borda-forte)'];
 
 function pfMeses() { return (E.cli?.perfil?.meses || []).filter(m => m.gastou > 0 || m.entrou > 0); }
-function pfUltimos() { const ms = pfMeses(); return { at: ms[ms.length - 1] || null, pa: ms.length > 1 ? ms[ms.length - 2] : null }; }
+// Mês mostrado na visão geral: o escolhido nas abas de mês ou, por padrão, o último FECHADO
+// (um mês com extrato de poucos dias, ex. só 01/12, aparece como "parcial" e não vira o padrão).
+function pfFechadoAntes(ms, i) { for (let k = i - 1; k >= 0; k--) if (!ms[k].parcial) return ms[k]; return null; }
+function pfUltimos() {
+  const ms = pfMeses(); if (!ms.length) return { at: null, pa: null };
+  let i = E.pfMesSel ? ms.findIndex(m => m.mes === E.pfMesSel) : -1;
+  if (i < 0) { i = ms.length - 1; for (let k = ms.length - 1; k >= 0; k--) if (!ms[k].parcial) { i = k; break; } }
+  return { at: ms[i], pa: pfFechadoAntes(ms, i) };
+}
 
 function cabecalhoPerfil() {
   const { cliente: c, analise, documentos } = E.cli;
@@ -1504,12 +1517,16 @@ function pfKpis() {
   const prox = P?.parcelas?.proxima;
   const rotEnt = at.rendaEstimada ? 'Renda declarada' : 'Entradas';
   const lin = (rot, det, v, cls = '') => `<div class="pfm-l ${cls}"><span>${rot}${det ? ` <span class="fraco">· ${det}</span>` : ''}</span><b class="num">${v}</b></div>`;
-  return `<div class="card pf-mes">
-    <div class="pfm-cab"><b>${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)} de ${at.mes.slice(0, 4)}</b><button class="pf-kpi-ver" data-acao="detalhe-mes" data-mes="${at.mes}">ver como chegamos <i class="ti ti-arrow-right"></i></button></div>
+  const todos = pfMeses().slice(-6), parcial = !!at.parcial;
+  const ateDia = at.extratoAte ? at.extratoAte.slice(8, 10) + '/' + at.extratoAte.slice(5, 7) : '';
+  return `<div class="card pf-mes ${parcial ? 'pfm-parcial' : ''}">
+    ${todos.length > 1 ? `<div class="pfm-meses" role="tablist" aria-label="Escolher o mês">${todos.map(m => `<button role="tab" aria-selected="${m === at}" class="${m === at ? 'on' : ''}" data-acao="pf-mes" data-mes="${m.mes}">${MESES_C[Number(m.mes.slice(5, 7)) - 1]}${m.mes.slice(0, 4) !== at.mes.slice(0, 4) || todos.some(x => x.mes.slice(0, 4) !== m.mes.slice(0, 4)) ? '/' + m.mes.slice(2, 4) : ''}${m.parcial ? '<small>parcial</small>' : ''}</button>`).join('')}</div>` : ''}
+    <div class="pfm-cab"><b>${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)} de ${at.mes.slice(0, 4)}${parcial ? ' <span class="pfm-tag">parcial</span>' : ''}</b><button class="pf-kpi-ver" data-acao="detalhe-mes" data-mes="${at.mes}">ver como chegamos <i class="ti ti-arrow-right"></i></button></div>
+    ${parcial ? `<p class="pfm-obs pfm-aviso" style="margin:0 0 10px"><i class="ti ti-info-circle"></i> Mês incompleto: ${at.diasExtrato ? `o extrato vai só até ${ateDia} (${at.diasExtrato} ${at.diasExtrato === 1 ? 'dia' : 'dias'})` : 'sem extrato do mês'}${at.entrou <= 0 ? ' e nenhuma entrada classificada' : ''}. Os números abaixo são parciais e não entram na nota. O mês fecha quando o extrato do mês inteiro for enviado e classificado.</p>` : ''}
     <div class="pfm-eq">
-      <div><small>${rotEnt}</small><b class="num">${brl0(ent)}</b>${at.rendaEstimada ? '<em class="fraco">sem extrato do mês</em>' : `<em>${delta(ent, pa?.entrou, false)}</em>`}</div><span>−</span>
-      <div><small>Gastos</small><b class="num">${brl0(at.gastou)}</b><em>${delta(at.gastou, pa?.gastou, true)}</em></div><span>=</span>
-      <div><small>${falta ? 'Faltou' : 'Sobrou'}</small><b class="num ${falta ? 'pf-ruim' : 'pf-bom'}">${brl0(Math.abs(sobra))}</b><em>${delta(sobra, pa?.sobra, false)}</em></div>
+      <div><small>${rotEnt}</small><b class="num">${brl0(ent)}</b>${at.rendaEstimada ? '<em class="fraco">sem extrato do mês</em>' : `<em>${parcial ? '' : delta(ent, pa?.entrou, false)}</em>`}</div><span>−</span>
+      <div><small>Gastos</small><b class="num">${brl0(at.gastou)}</b><em>${parcial ? '' : delta(at.gastou, pa?.gastou, true)}</em></div><span>=</span>
+      <div><small>${parcial ? (falta ? 'Faltou até agora' : 'Sobrou até agora') : falta ? 'Faltou' : 'Sobrou'}</small><b class="num ${parcial ? '' : falta ? 'pf-ruim' : 'pf-bom'}">${brl0(Math.abs(sobra))}</b><em>${parcial ? '' : delta(sobra, pa?.sobra, false)}</em></div>
     </div>
     ${ent > 0 ? `<div class="pfm-bar"><i style="width:${larg(fixo)}%;background:var(--pfm-fixo)"></i><i style="width:${larg(variavel)}%;background:var(--pfm-var)"></i>${inv > 0 ? `<i style="width:${larg(inv)}%;background:var(--azul,#5B7FA6)"></i>` : ''}${!falta ? `<i style="width:${larg(sobra)}%;background:var(--verde)"></i>` : ''}</div>
     <div class="pfm-leg"><span><i style="background:var(--pfm-fixo)"></i>Custo fixo ${brl0(fixo)}${pct(fixo) != null ? ' · ' + pct(fixo) + '%' : ''}</span><span><i style="background:var(--pfm-var)"></i>Custo variável ${brl0(variavel)}${pct(variavel) != null ? ' · ' + pct(variavel) + '%' : ''}</span>${inv > 0 ? `<span><i style="background:var(--azul,#5B7FA6)"></i>Investimento ${brl0(inv)}</span>` : ''}<span class="${falta ? 'pf-ruim' : 'pf-bom'}" style="margin-left:auto;font-weight:600">${falta ? 'Faltou ' + pct(-sobra) + '%' : 'Sobrou ' + pct(sobra) + '%'}</span></div>` : ''}
@@ -1518,7 +1535,7 @@ function pfKpis() {
       ${lin('(−) Custo fixo', 'conta + cartão parcelado', brl(fixo))}
       ${lin('(−) Custo variável', 'conta + cartão à vista', brl(variavel))}
       ${inv > 0 ? lin('(−) Investimento', '', brl(inv)) : ''}
-      ${lin(`<b>= ${falta ? 'Faltou' : 'Sobrou'}</b>`, '', `<span class="${falta ? 'pf-ruim' : 'pf-bom'}">${falta ? '− ' : ''}${brl(Math.abs(sobra))}</span>`, 'pfm-tot')}
+      ${lin(`<b>= ${falta ? 'Faltou' : 'Sobrou'}${parcial ? ' até agora' : ''}</b>`, '', `<span class="${parcial ? '' : falta ? 'pf-ruim' : 'pf-bom'}">${falta ? '− ' : ''}${brl(Math.abs(sobra))}</span>`, 'pfm-tot')}
     </div>
     ${(at.foraEntrou || at.foraSaiu) ? `<p class="pfm-obs">Fora da conta ("Não vai para a planilha"): ${brl(at.foraEntrou || 0)} que entrou e ${brl(at.foraSaiu || 0)} que saiu.</p>` : ''}
     ${at.semClasse ? `<p class="pfm-obs pfm-aviso"><i class="ti ti-alert-triangle"></i> ${at.semClasse} lançamento(s) da conta sem classificação não entraram. <a href="#/cliente/${E.cli.cliente.id}/conta">Classificar</a></p>` : ''}
@@ -1699,14 +1716,17 @@ function pfGraficoMeses() {
   const maxV = Math.max(...ms.map(m => Math.max(m.gastou, semRenda ? 0 : m.entrou))) * 1.1 || 1, y = v => pt + (H - pt - pb) * (1 - v / maxV);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Entrou e gastou por mês"><line x1="10" x2="${W - 10}" y1="${y(0)}" y2="${y(0)}" stroke="var(--borda)"/>`;
   ms.forEach((m, i) => {
-    const cx = 10 + i * slot + slot / 2, last = i === n - 1;
+    const cx = 10 + i * slot + slot / 2, last = m === pfUltimos().at;
+    if (m.parcial) s += `<g opacity=".4">`;
     if (!semRenda) s += `<g><title>${nomeMes(m.mes)}: entrou ${brl0(m.entrou)}${m.rendaEstimada ? ' (renda declarada)' : ''}</title><rect x="${cx - bw - 2}" y="${y(m.entrou)}" width="${bw}" height="${y(0) - y(m.entrou)}" rx="2" fill="var(--pf-entrou)" ${m.rendaEstimada ? 'opacity=".55"' : ''}/></g>`;
     s += `<g><title>${nomeMes(m.mes)}: gastou ${brl0(m.gastou)}</title><rect x="${semRenda ? cx - bw / 2 : cx + 2}" y="${y(m.gastou)}" width="${bw}" height="${y(0) - y(m.gastou)}" rx="2" fill="${m.gastou > m.entrou && !m.semRenda ? 'var(--vermelho)' : 'var(--primaria)'}"/></g>`;
-    s += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--fraco)" font-weight="${last ? 700 : 400}">${MESES_C[Number(m.mes.slice(5, 7)) - 1]}</text>`;
+    if (m.parcial) s += `</g>`;
+    s += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${last ? 'var(--texto)' : 'var(--fraco)'}" font-weight="${last ? 700 : 400}">${MESES_C[Number(m.mes.slice(5, 7)) - 1]}${m.parcial ? '*' : ''}</text>`;
   });
   s += `</svg>`;
   return `<div class="card"><div class="pf-t pf-t-flex"><span>${semRenda ? 'Gastos mês a mês' : 'Entrou × gastou, mês a mês'}</span>
-    <span class="pf-leg">${semRenda ? '' : '<i style="background:var(--pf-entrou)"></i>Entrou '}<i style="background:var(--primaria)"></i>Gastou${semRenda ? '' : ' <i style="background:var(--vermelho)"></i>Gastou mais do que entrou'}</span></div>${s}</div>`;
+    <span class="pf-leg">${semRenda ? '' : '<i style="background:var(--pf-entrou)"></i>Entrou '}<i style="background:var(--primaria)"></i>Gastou${semRenda ? '' : ' <i style="background:var(--vermelho)"></i>Gastou mais do que entrou'}</span></div>${s}
+    ${ms.some(m => m.parcial) ? '<p class="fraco" style="font-size:12px;margin:4px 0 0">* mês incompleto (extrato de poucos dias ou sem entrada classificada): aparece mais claro e não entra na nota.</p>' : ''}</div>`;
 }
 
 function pfOndeVai() {
@@ -4686,6 +4706,7 @@ document.addEventListener('click', async ev => {
     case 'pf-contato-limpar': E.pfEditCont = false; pfSalvarFicha({ proximoContato: { data: null, hora: '', duracao: 60, motivo: '' } }, 'Próximo contato removido'); break;
     case 'aba': marcarAnimacao(); E.aba = el.dataset.aba; E.sel.clear(); history.replaceState(null, '', `#/cliente/${E.cli.cliente.id}/${E.aba}`); desenharCliente(); break;
     case 'mes': E.mesSel = el.dataset.mes || null; desenharConteudo(); break;
+    case 'pf-mes': E.pfMesSel = el.dataset.mes || null; desenharConteudo(); break;
     case 'cartao-sel': E.cartaoSel = el.dataset.banco || null; E.calMes = null; desenharConteudo(); break;
     case 'banco-sel': E.bancoSel = el.dataset.banco || null; E.mesSel = null; desenharConteudo(); break;
     case 'mix': E.modoMix = el.dataset.modo; desenharConteudo(); break;

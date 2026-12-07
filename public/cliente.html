@@ -84,6 +84,8 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 .meta .tr{height:11px;background:var(--b2);border-radius:6px;margin:8px 0 5px;overflow:hidden}.meta .tr i{display:block;height:100%;background:var(--p);border-radius:6px}
 .meta em{font-style:normal;font-size:12.5px;color:var(--f);line-height:1.35;display:block}
 .nota{font-size:12px;color:var(--f);margin-top:14px;line-height:1.45}
+.seg-mes button{display:flex;flex-direction:column;align-items:center;gap:1px;text-transform:capitalize}.seg-mes button small{font-size:10.5px;font-weight:600;color:var(--f);text-transform:none}
+.hj-parcial{background:var(--am-fundo);border-color:transparent;font-size:13.5px;line-height:1.45}
 .iv-big{background:#141414;color:#fff;border-radius:16px;padding:16px;margin:6px 0 4px}.iv-big small{color:#BFC5C1;font-size:12px}.iv-big>b{display:block;font-size:28px;margin:2px 0 8px}
 .iv-l{display:flex;justify-content:space-between;font-size:13px;color:#DDE1DE;margin-top:4px}.iv-obs{font-size:11.5px;color:#9FA8A2;margin-top:8px}
 .iv-n{text-align:right}.iv-p{display:block;font-size:12px;font-weight:700;margin-top:2px}.iv-p.up{color:var(--p)}.iv-p.dn{color:var(--v)}
@@ -353,7 +355,7 @@ function visu2(ms, at, pa) {
   return `<div class="tiles" style="margin-top:0">
       ${at.semRenda ? '' : `<div class="tile"><small>Entrou${at.rendaEstimada ? '*' : ''}</small><b class="num">${brl0(at.entrou)}</b>${deltaMes(at.entrou, pa?.entrou, pa?.mes, true)}</div>`}
       <div class="tile"><small>Gastou</small><b class="num">${brl0(at.gastou)}</b>${deltaMes(at.gastou, pa?.gastou, pa?.mes, false)}</div>
-      ${at.semRenda ? '' : `<div class="tile"><small>${at.sobra >= 0 ? 'Sobrou' : 'Faltou'}</small><b class="num">${brl0(Math.abs(at.sobra))}</b>${deltaSobra(at, pa)}</div>`}
+      ${at.semRenda ? '' : `<div class="tile"><small>${at.sobra >= 0 ? 'Sobrou' : 'Faltou'}${at.parcial ? ' até agora' : ''}</small><b class="num">${brl0(Math.abs(at.sobra))}</b>${deltaSobra(at, pa)}</div>`}
       <div class="tile"><small>Juros do cartão</small><b class="num">${brl0(at.juros)}</b>${deltaMes(at.juros, pa?.juros, pa?.mes, false)}</div>
     </div>
     ${ev.length ? `<div class="chips-ev">${ev.map(e => `<div style="background:${corChip[e.tipo]}"><b>${simbChip[e.tipo]} ${esc(e.titulo)}</b><span>${esc(e.texto)}</span></div>`).join('')}</div>` : ''}
@@ -399,10 +401,20 @@ function blocoReuniao(naGaveta) {
     <div class="re-acoes"><a class="re-bt" href="${ics}">${svg('cal')}Adicionar à minha agenda</a><a class="re-g" href="${esc(linkGoogle(pr))}" target="_blank" rel="noopener">ou no Google Agenda</a></div></div>`;
 }
 
+let mesHoje = null;   // mês escolhido na tela Hoje (padrão: o último mês fechado)
 function telaHojeV2() {
-  const ms = F.meses, at = ms[ms.length - 1], pa = ms.length > 1 ? ms[ms.length - 2] : null;
-  return `<h1>Olá, ${esc(F.nome)}</h1><p class="at">${mLongo(at.mes).replace(/^./, c => c.toUpperCase())}${pa ? ' · comparado com ' + nomeCurto(pa.mes) : ''}</p>
-    ${blocoReuniao()}${visu2(ms, at, pa)}`;
+  const ms = F.meses;
+  let i = mesHoje ? ms.findIndex(m => m.mes === mesHoje) : -1;
+  if (i < 0) { i = ms.length - 1; for (let k = ms.length - 1; k >= 0; k--) if (!ms[k].parcial) { i = k; break; } }
+  const at = ms[i];
+  let pa = null; for (let k = i - 1; k >= 0; k--) if (!ms[k].parcial) { pa = ms[k]; break; }
+  const fechados = ms.filter(m => !m.parcial);
+  const abas = ms.slice(-6);
+  const ate = at.extratoAte ? at.extratoAte.slice(8, 10) + '/' + at.extratoAte.slice(5, 7) : '';
+  return `<h1>Olá, ${esc(F.nome)}</h1><p class="at">${mLongo(at.mes).replace(/^./, c => c.toUpperCase())}${at.parcial ? ' · mês ainda incompleto' : pa ? ' · comparado com ' + nomeCurto(pa.mes) : ''}</p>
+    ${abas.length > 1 ? `<div class="seg seg-mes" role="tablist">${abas.map(m => `<button class="${m === at ? 'on' : ''}" data-mesh="${m.mes}" role="tab" aria-selected="${m === at}">${nomeCurto(m.mes).slice(0, 3)}${m.parcial ? "<small>parcial</small>" : ""}</button>`).join('')}</div>` : ''}
+    ${at.parcial ? `<div class="card hj-parcial">Este mês ainda não fechou${ate ? `: o extrato vai só até ${ate}` : ''}. Os números são parciais e mudam quando a sua consultora receber o mês inteiro.</div>` : ''}
+    ${blocoReuniao()}${visu2(fechados.length > 1 ? fechados : ms, at, at.parcial ? null : pa)}`;
 }
 
 function blocoDividas() {
@@ -667,6 +679,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.aba) { abrirMenu(false); animarProx = true; aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); desenhar(); window.scrollTo({ top: 0 }); }
   else if (b.dataset.h) { horizonte = +b.dataset.h; desenhar(); }
   else if (b.dataset.inv) { invAba = b.dataset.inv; desenhar(); }
+  else if (b.dataset.mesh) { mesHoje = b.dataset.mesh; desenhar(); }
   else if (b.dataset.g) { modoGrafico = b.dataset.g; desenhar(); }
   else if (b.dataset.acao === 'fechar-instalar') { guardar('dees.instalar.fechado', '1'); desenhar(); }
   else if (b.dataset.acao === 'instalar' && pedidoInstalar) { pedidoInstalar.prompt(); pedidoInstalar = null; desenhar(); }
