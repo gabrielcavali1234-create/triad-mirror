@@ -7,6 +7,7 @@
 // objetivos com valor e prazo dizem quanto guardar por mês.
 // ══════════════════════════════════════════════════════════════════════════
 import { ConfigCalendario, normalizarConfig } from './calendario';
+import { Investimentos, normalizarInvestimentos } from './investimentos';
 
 export const FORMAS_RENDA = ['clt', 'autonomo', 'empresario', 'aposentado', 'outro'] as const;
 export const TIPOS_DIVIDA = ['emprestimo', 'veiculo', 'imobiliario', 'consignado', 'cheque_especial', 'outro'] as const;
@@ -53,6 +54,7 @@ export interface Ficha {
     proximoContato: { data: string | null; hora: string; duracao: number; motivo: string };   // hora HH:MM ('' = dia todo), duração em minutos
     atas: Ata[];                       // atas de reunião com o cliente
     calendario: ConfigCalendario;      // ajustes do calendário financeiro (saldo, contas incluídas, dias)
+    investimentos: Investimentos;      // carteira do cliente, digitada pela consultora (modules/investimentos.ts)
 }
 
 export interface Nota { texto: string; em: string; autor: string }
@@ -170,6 +172,7 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
             motivo: texto(v?.proximoContato?.motivo, 200)
         },
         atas,
-        calendario: normalizarConfig(v?.calendario)
+        calendario: normalizarConfig(v?.calendario),
+        investimentos: normalizarInvestimentos(v?.investimentos)
     };
 }

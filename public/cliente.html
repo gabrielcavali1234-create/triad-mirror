@@ -84,6 +84,11 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 .meta .tr{height:11px;background:var(--b2);border-radius:6px;margin:8px 0 5px;overflow:hidden}.meta .tr i{display:block;height:100%;background:var(--p);border-radius:6px}
 .meta em{font-style:normal;font-size:12.5px;color:var(--f);line-height:1.35;display:block}
 .nota{font-size:12px;color:var(--f);margin-top:14px;line-height:1.45}
+.iv-big{background:#141414;color:#fff;border-radius:16px;padding:16px;margin:6px 0 4px}.iv-big small{color:#BFC5C1;font-size:12px}.iv-big>b{display:block;font-size:28px;margin:2px 0 8px}
+.iv-l{display:flex;justify-content:space-between;font-size:13px;color:#DDE1DE;margin-top:4px}.iv-obs{font-size:11.5px;color:#9FA8A2;margin-top:8px}
+.iv-n{text-align:right}.iv-p{display:block;font-size:12px;font-weight:700;margin-top:2px}.iv-p.up{color:var(--p)}.iv-p.dn{color:var(--v)}
+.iv-us{font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:3px;background:#E8F0F8;color:#2F5D8A;vertical-align:1px}
+.iv-st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--b2);color:var(--s);align-self:center;white-space:nowrap}.iv-st.ok{background:var(--p-fundo);color:var(--p)}
 .card{border:1px solid var(--b);border-radius:16px;padding:14px;margin:14px 0}
 .card .t{font-size:13px;font-weight:700;color:var(--s);margin-bottom:8px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -416,6 +421,32 @@ function blocoDividas() {
       </div>
       ${!d.termina ? `<small class="dv-obs">${d.nunca ? 'O pagamento de hoje não cobre os juros: fale com a sua consultora.' : 'A previsão aparece quando a sua consultora informar a parcela.'}</small>` : ''}</div>`).join('')}</div>`;
 }
+let invAba = 'rv';   // aba da tela Investimentos (renda variável / renda fixa)
+const usdC = n => 'US$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const valC = (n, m) => n == null ? '—' : m === 'USD' ? usdC(n) : brl(n);
+const pctC = p => p == null ? '' : `<small class="iv-p ${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '+' : '−'}${String(Math.abs(p)).replace('.', ',')}%</small>`;
+const dataC = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
+const qtdC = n => n == null ? '' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 8 }) + (n === 1 ? ' cota' : ' cotas');
+function telaInvestimentos() {
+  const I = F.investimentos;
+  if (!I) return '<h1>Seus investimentos</h1><div class="vazio"><p>A sua consultora ainda vai registrar os seus investimentos.</p></div>';
+  const tagUS = m => m === 'USD' ? ' <span class="iv-us">US$</span>' : '';
+  const rv = I.rv.map(a => `<div class="item"><span><b>${esc(a.codigo || a.nome)}</b>${tagUS(a.moeda)}<em>${[qtdC(a.quantidade), a.codigo ? esc(a.nome) : ''].filter(Boolean).join(' · ')}</em></span><span class="iv-n"><b>${valC(a.total, a.moeda)}</b>${pctC(a.pct)}</span></div>`).join('');
+  const rvq = I.rvQuer.map(d => `<div class="item"><span><b>${esc(d.codigo || d.nome)}</b>${tagUS(d.moeda)}<em>${[qtdC(d.quantidade), d.precoAlvo != null ? 'até ' + (d.moeda === 'USD' ? usdC(d.precoAlvo) : brl(d.precoAlvo)) : ''].filter(Boolean).join(' ')}</em></span>${d.noPreco === true ? '<span class="iv-st ok">No preço</span>' : '<span class="iv-st">Aguardando</span>'}</div>`).join('');
+  const rf = I.rf.map(a => `<div class="item"><span><b>${esc(a.nome)}</b>${tagUS(a.moeda)}<em>${[esc(a.rende || ''), a.vence ? 'vence ' + mc(a.vence) : '', esc(a.liquidez || '')].filter(Boolean).join(' · ')}</em></span><span class="iv-n"><b>${valC(a.valor, a.moeda)}</b>${pctC(a.pct)}</span></div>`).join('');
+  const rfq = I.rfQuer.map(p => `<div class="item"><span><b>${esc(p.nome)}</b>${tagUS(p.moeda)}<em>${[p.frequencia === 'mensal' ? 'todo mês' : 'uma vez', p.inicio ? 'a partir de ' + mc(p.inicio) : '', esc(p.para || '')].filter(Boolean).join(' · ')}</em></span><b>${valC(p.valor, p.moeda)}</b></div>`).join('');
+  const vazio = t => `<p class="at" style="margin:8px 0">${t}</p>`;
+  return `<h1>Seus investimentos</h1><p class="at">${I.atualizadoEm ? 'Atualizado pela sua consultora em ' + dataC(I.atualizadoEm) : 'Registrado pela sua consultora'}</p>
+    <div class="iv-big"><small>Você tem investido</small><b class="num">${brl(I.total)}</b>
+      <div class="iv-l"><span>Renda variável</span><span class="num">${brl(I.totalRV)}</span></div>
+      <div class="iv-l"><span>Renda fixa</span><span class="num">${brl(I.totalRF)}</span></div>
+      ${I.totalDolar > 0 ? `<div class="iv-l"><span>Em dólar</span><span class="num">${usdC(I.totalDolar)}</span></div>` : ''}
+      ${I.semCotacao ? '<div class="iv-obs">O que está em dólar ainda não entrou no total em reais.</div>' : I.totalDolar > 0 && I.cotacaoDolar ? `<div class="iv-obs">Dólar a ${brl(I.cotacaoDolar)}${I.cotacaoEm ? ' em ' + dataC(I.cotacaoEm) : ''}</div>` : ''}</div>
+    <div class="seg" role="tablist"><button class="${invAba === 'rv' ? 'on' : ''}" data-inv="rv">Renda variável</button><button class="${invAba === 'rf' ? 'on' : ''}" data-inv="rf">Renda fixa</button></div>
+    ${invAba === 'rv' ? `<div class="card">${rv || vazio('Nenhum ativo registrado.')}</div>${rvq ? `<h2>Você quer comprar</h2><div class="card">${rvq}</div>` : ''}`
+      : `<div class="card">${rf || vazio('Nenhuma aplicação registrada.')}</div>${rfq ? `<h2>Você quer aplicar</h2><div class="card">${rfq}</div>` : ''}`}
+    <p class="at">Valores informados pela sua consultora. Não são cotações em tempo real.</p>`;
+}
 function telaObjetivos() {
   const metas = F.futuro?.metas || [];
   return `<h1>Seus objetivos</h1><p class="at">O que você está construindo com a sua consultora.</p>
@@ -429,6 +460,7 @@ const ICONES = {
   hoje: '<path d="M3 12l9-8 9 8M5 10v10h14V10"/>', parcelas: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17.5h2"/>',
   plano: '<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', futuro: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  investimentos: '<path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M21 4l-5 4-5-3-5 4"/>',
   objetivos: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 13.5v5M9.5 16h5"/>',
   zap: '<path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5z"/>'
@@ -441,7 +473,7 @@ function gaveta() {
   const dia = pr ? new Date(pr.data + 'T12:00:00') : null;
   return `<div class="gv-cab"><span class="marca">De<span>es</span></span><button class="gv-x" data-acao="fechar-menu" aria-label="Fechar menu">✕</button></div>
     <div class="gv-id"><span class="gv-foto">${esc((F.nome || '?')[0])}</span><span><b>${esc(F.nome)}</b><small>${F.nota ? 'Nota ' + F.nota.valor + ' · ' + esc(F.nota.rotulo) : 'Seu resumo financeiro'}</small></span></div>
-    ${it('hoje', 'Hoje')}${it('calendario', 'Calendário')}${it('parcelas', 'Parcelas', prox ? brl0(prox.valor) : '')}${it('plano', 'Plano')}${it('futuro', 'Futuro')}${it('objetivos', 'Objetivos', metas.length || '')}
+    ${it('hoje', 'Hoje')}${it('calendario', 'Calendário')}${it('parcelas', 'Parcelas', prox ? brl0(prox.valor) : '')}${it('plano', 'Plano')}${it('futuro', 'Futuro')}${it('objetivos', 'Objetivos', metas.length || '')}${F.investimentos ? it('investimentos', 'Investimentos') : ''}
     ${blocoReuniao(true)}
     ${F.consultora || w ? `<div class="gv-t">Sua consultora</div>${F.consultora ? `<div style="padding:2px 10px 6px;font-weight:600">${esc(F.consultora)}</div>` : ''}
       ${w ? `<a class="gv-it gv-zap" href="https://wa.me/${esc(w)}?text=${encodeURIComponent('Olá' + (F.consultora ? ', ' + F.consultora.split(' ')[0] : '') + '! Aqui é ' + F.nome + '.')}" target="_blank" rel="noopener">${svg('zap')}Falar no WhatsApp</a>` : ''}` : ''}
@@ -612,12 +644,12 @@ function barraInstalar() {
 }
 
 function desenhar() {
-  const telas = { hoje: telaHoje, calendario: telaCalendario, parcelas: telaParcelas, plano: telaPlano, futuro: telaFuturo, objetivos: telaObjetivos };
+  const telas = { hoje: telaHoje, calendario: telaCalendario, parcelas: telaParcelas, plano: telaPlano, futuro: telaFuturo, objetivos: telaObjetivos, investimentos: telaInvestimentos };
   $('#app').innerHTML = `<div class="top"><span class="esq"><button class="bt-menu" data-acao="abrir-menu" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="marca">De<span>es</span></span></span><small>${F.consultora ? 'Sua consultora: ' + esc(F.consultora) : ''}</small></div>${barraInstalar()}${telas[aba]()}`;
   const g = $('#gaveta'); g.hidden = false; g.innerHTML = gaveta();
   if (animarProx) { const a = $('#app'); a.classList.remove('anima'); void a.offsetWidth; a.classList.add('anima'); animarProx = false; clearTimeout(window._tA); window._tA = setTimeout(() => a.classList.remove('anima'), 1500); }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
-  document.title = { hoje: 'Hoje', calendario: 'Calendário', parcelas: 'Parcelas', plano: 'Plano', futuro: 'Futuro', objetivos: 'Objetivos' }[aba] + ' — Dees';
+  document.title = { hoje: 'Hoje', calendario: 'Calendário', parcelas: 'Parcelas', plano: 'Plano', futuro: 'Futuro', objetivos: 'Objetivos', investimentos: 'Investimentos' }[aba] + ' — Dees';
 }
 
 document.addEventListener('click', ev => {
@@ -634,6 +666,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.acao === 'fechar-menu') return abrirMenu(false);
   if (b.dataset.aba) { abrirMenu(false); animarProx = true; aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); desenhar(); window.scrollTo({ top: 0 }); }
   else if (b.dataset.h) { horizonte = +b.dataset.h; desenhar(); }
+  else if (b.dataset.inv) { invAba = b.dataset.inv; desenhar(); }
   else if (b.dataset.g) { modoGrafico = b.dataset.g; desenhar(); }
   else if (b.dataset.acao === 'fechar-instalar') { guardar('dees.instalar.fechado', '1'); desenhar(); }
   else if (b.dataset.acao === 'instalar' && pedidoInstalar) { pedidoInstalar.prompt(); pedidoInstalar = null; desenhar(); }
@@ -642,7 +675,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuAberto
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; if (F) desenhar(); });
 
 (async function iniciar() {
-  const h = location.hash.slice(1); if (['hoje', 'calendario', 'parcelas', 'plano', 'futuro', 'objetivos'].includes(h)) aba = h;
+  const h = location.hash.slice(1); if (['hoje', 'calendario', 'parcelas', 'plano', 'futuro', 'objetivos', 'investimentos'].includes(h)) aba = h;
   try {
     const r = await fetch('/api/publico/app/' + encodeURIComponent(token), { cache: 'no-store' });
     const j = await r.json().catch(() => ({}));

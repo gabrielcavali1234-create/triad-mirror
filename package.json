@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test:consolidacao": "tsx scripts/teste-consolidacao.ts",
     "test:fatura": "tsx scripts/teste-fatura-itau.ts",
-    "test": "tsx scripts/teste-consolidacao.ts && tsx scripts/teste-fatura-itau.ts && tsx scripts/teste-fatura-bradesco.ts && tsx scripts/teste-fatura-c6.ts && tsx scripts/teste-fatura-parcela-dup.ts && tsx scripts/teste-projecao-cartao.ts && tsx scripts/teste-dividas.ts && tsx scripts/teste-mes-classificado.ts && tsx scripts/teste-conferencia-regras.ts && tsx scripts/teste-regras.ts && tsx scripts/teste-app.ts",
+    "test": "tsx scripts/teste-consolidacao.ts && tsx scripts/teste-fatura-itau.ts && tsx scripts/teste-fatura-bradesco.ts && tsx scripts/teste-fatura-c6.ts && tsx scripts/teste-fatura-parcela-dup.ts && tsx scripts/teste-projecao-cartao.ts && tsx scripts/teste-dividas.ts && tsx scripts/teste-mes-classificado.ts && tsx scripts/teste-conferencia-regras.ts && tsx scripts/teste-investimentos.ts && tsx scripts/teste-regras.ts && tsx scripts/teste-app.ts",
     "test:bradesco": "tsx scripts/teste-fatura-bradesco.ts",
     "extrair:fatura": "tsx scripts/extrair-fatura.ts",
     "exemplo:excel": "tsx scripts/teste-excel.ts",
