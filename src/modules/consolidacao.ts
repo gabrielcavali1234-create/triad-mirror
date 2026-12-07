@@ -194,6 +194,8 @@ function mensagemDuplicidade(valor: number, fat: ReturnType<typeof acharFaturaCo
 }
 
 export function consolidar(entrada: EntradaConsolidacao) {
+    // linhas tiradas pela consultora valem zero em todas as somas (o índice das outras não muda)
+    entrada = { ...entrada, faturas: entrada.faturas.map(f => f.transacoes.some(t => t.ignorada) ? { ...f, transacoes: f.transacoes.map(t => t.ignorada ? { ...t, valor: 0 } : t) } : f) };
     const exclusoes = new Set(entrada.exclusoes || []);
     const inclusoes = new Set(entrada.inclusoes || []);
     const faturas = entrada.faturas || [];
@@ -297,6 +299,7 @@ export function consolidar(entrada: EntradaConsolidacao) {
         const refDe = (data: string) => mesFatura || (data || '').slice(0, 7);
 
         fat.transacoes.forEach((t, i) => {
+            if (t.ignorada) return;   // linha tirada pela consultora: não vira lançamento (o índice das outras não muda)
             const id = idsFat[di] ? `${idsFat[di]}:${i}` : `fatura-${di}-${i}`;
             const parcela = t.parcelaAtual && t.parcelaTotal ? `${t.parcelaAtual}/${t.parcelaTotal}` : undefined;
             const temParcela = !!(mesFatura && t.parcelaAtual && t.parcelaTotal && t.parcelaTotal >= t.parcelaAtual);

@@ -166,6 +166,8 @@ export interface Repositorio {
     obterDocumento(id: string): Promise<Documento | null>;
     inserirDocumento(d: NovoDocumento): Promise<Documento>;
     excluirDocumento(id: string): Promise<void>;
+    /** Troca o resultado lido (correção da conferência pela consultora). */
+    atualizarResultadoDocumento(id: string, resultado: any): Promise<void>;
     listarAjustes(documentoIds: string[]): Promise<Ajuste[]>;
     salvarAjustes(salvar: Ajuste[], remover: { documento_id: string; lancamento_ref: number }[]): Promise<void>;
     /** regras do cliente + as de todos os clientes */
@@ -330,6 +332,11 @@ class RepoSupabase implements Repositorio {
         if (error) this.falhar(error, 'excluir documento');
     }
 
+    async atualizarResultadoDocumento(id: string, resultado: any): Promise<void> {
+        const { error } = await this.db.from('mirror_documentos').update({ resultado, qualidade_ruim: !!resultado?.qualidadeRuim }).eq('id', id);
+        if (error) this.falhar(error, 'atualizar documento');
+    }
+
     async listarAjustes(documentoIds: string[]): Promise<Ajuste[]> {
         if (!documentoIds.length) return [];
         const { data, error } = await this.db.from('mirror_ajustes').select('*').in('documento_id', documentoIds);
@@ -480,6 +487,9 @@ class RepoMemoria implements Repositorio {
         this.documentos.set(doc.id, doc);
         const a = this.analises.get(d.analise_id); if (a) { a.atualizado_em = this.agora(); this.tocarCliente(a.cliente_id); }
         return doc;
+    }
+    async atualizarResultadoDocumento(id: string, resultado: any) {
+        const d = this.documentos.get(id); if (d) d.resultado = resultado;
     }
     async excluirDocumento(id: string) {
         this.documentos.delete(id);

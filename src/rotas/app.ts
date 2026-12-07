@@ -2,6 +2,7 @@
 // Rotas da APLICAÇÃO (analistas logados): /api/auth/*, /api/app/*, /api/admin/*
 // As rotas antigas /api/mirror/* (página /teste) continuam funcionando.
 // ══════════════════════════════════════════════════════════════════════════
+import { conferirFatura } from '../modules/fatura';
 import { montarCalendario } from '../modules/calendario';
 import { chaveRegra } from '../modules/consolidacao';
 import fs from 'fs';
@@ -278,6 +279,17 @@ function planoDaAnalise(analise: Analise, apuracao: ReturnType<typeof consolidar
     return { base, config: analise.plano ? normalizarPlano(analise.plano) : planoPadrao(base, cliente?.ficha?.reservaAtual), salvo: !!analise.plano };
 }
 
+/** Conferência sempre com as regras de hoje (faturas antigas ganham as correções novas sem reenviar). Respeita o aceite da consultora. */
+function conferenciaAtual(r: any) {
+    if (!Array.isArray(r?.transacoes) || !r.transacoes.length) return r?.conferencia || null;
+    try {
+        const conf: any = conferirFatura(r);
+        const ajustes = r.conferencia?.ajustes;
+        if (ajustes?.length) { conf.ajustes = ajustes; if (conf.bateu) conf.observacao = conf.observacao + ' Ajustes automáticos: ' + ajustes.join(' '); }
+        if (r.aceite && conf.bateu === false) { conf.bateu = true; conf.aceita = r.aceite; conf.observacao = `Diferença aceita por ${r.aceite.por}: ${r.aceite.motivo}`; }
+        return conf;
+    } catch { return r.conferencia || null; }
+}
 const resumoDocumento = (d: Documento) => {
     const r = d.resultado || {};
     return {
@@ -289,7 +301,7 @@ const resumoDocumento = (d: Documento) => {
         lancamentos: Array.isArray(r.transacoes) ? r.transacoes.length : 0,
         // só fatura
         vencimento: r.vencimento || null, valor_total: r.valorTotal ?? null, cartoes: r.cartoes || [],
-        produto: r.produto || null, conferencia: r.conferencia || null,
+        produto: r.produto || null, conferencia: d.tipo === 'fatura' ? conferenciaAtual(r) : r.conferencia || null,
         saldo_financiado: r.saldoFinanciado ?? null, encargos: r.encargosTotal ?? null,
         limite_disponivel: r.limiteDisponivel ?? null, proxima_fatura: r.proximaFatura ?? null,
         total_proximas_faturas: r.totalProximasFaturas ?? null, pagamento_minimo: r.pagamentoMinimo ?? null
@@ -437,6 +449,52 @@ router.delete('/api/app/documentos/:id', rota(async (req, res) => {
     await repo.excluirDocumento(doc.id);
     await apagarArquivo(doc.arquivo_caminho);
     res.json({ ok: true });
+}));
+
+// ── Corrigir a conferência de uma fatura (sem apagar e reenviar) ─────────
+// acao: reconferir | ignorar {indice, motivo} | restaurar {indice} | adicionar {linha} | aceitar {motivo} | desfazer_aceite
+// Linhas nunca são apagadas: "ignorar" marca a linha (o índice das outras não muda, as classificações ficam no lugar).
+router.post('/api/app/documentos/:id/conferencia', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const doc = UUID.test(pid(req)) ? await repo.obterDocumento(pid(req)) : null;
+    if (!doc) return res.status(404).json({ error: 'Documento não encontrado.' });
+    if (doc.tipo !== 'fatura') return res.status(400).json({ error: 'Só faturas têm conferência.' });
+    const r: any = JSON.parse(JSON.stringify(doc.resultado || {}));
+    r.transacoes = Array.isArray(r.transacoes) ? r.transacoes : [];
+    const quem = (req as any).usuario?.nome || 'consultora';
+    const b = req.body || {}, acao = String(b.acao || '');
+    const idx = Number(b.indice);
+    const indiceOk = Number.isInteger(idx) && idx >= 0 && idx < r.transacoes.length;
+    const hist = (txt: string) => { r.correcoes = [...(Array.isArray(r.correcoes) ? r.correcoes : []), { em: new Date().toISOString(), por: quem, txt }].slice(-100); };
+    const brl = (n: number) => 'R$ ' + Number(n).toFixed(2).replace('.', ',');
+    if (acao === 'ignorar' || acao === 'restaurar') {
+        if (!indiceOk) return res.status(400).json({ error: 'Linha inválida.' });
+        const t = r.transacoes[idx];
+        if (acao === 'ignorar') { t.ignorada = true; t.motivoIgnorada = String(b.motivo || '').slice(0, 120) || 'lida errado'; hist(`Tirou "${t.estabelecimento}" (${brl(t.valor)}): ${t.motivoIgnorada}`); }
+        else { delete t.ignorada; delete t.motivoIgnorada; hist(`Voltou "${t.estabelecimento}" (${brl(t.valor)})`); }
+    } else if (acao === 'adicionar') {
+        const l = b.linha || {};
+        const valor = Number(String(l.valor ?? '').replace(/\./g, '').replace(',', '.'));
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(l.data || '')) || !(valor > 0) || !String(l.estabelecimento || '').trim()) return res.status(400).json({ error: 'Informe data, descrição e valor da linha.' });
+        const pa = Number(l.parcelaAtual) || undefined, pt = Number(l.parcelaTotal) || undefined;
+        const tipo = ['compra', 'anuidade', 'tarifa', 'estorno', 'encargo', 'iof'].includes(l.tipo) ? l.tipo : 'compra';
+        r.transacoes.push({ data: l.data, estabelecimento: String(l.estabelecimento).trim().slice(0, 80), valor: Math.round(valor * 100) / 100, tipo,
+            secao: tipo === 'anuidade' || tipo === 'tarifa' ? 'produtos_servicos' : tipo === 'encargo' || tipo === 'iof' ? 'encargos' : 'compras',
+            cartaoFinal: l.cartaoFinal ? String(l.cartaoFinal).slice(0, 8) : undefined, portador: l.portador || r.titular || undefined,
+            categoria: String(l.categoria || 'Outros').slice(0, 40), ...(pa && pt && pt > 1 ? { parcelaAtual: pa, parcelaTotal: pt } : {}), adicionadaPor: quem });
+        hist(`Adicionou "${String(l.estabelecimento).trim()}" (${brl(valor)})`);
+    } else if (acao === 'aceitar') {
+        const motivo = String(b.motivo || '').trim().slice(0, 200);
+        if (!motivo) return res.status(400).json({ error: 'Escreva o motivo para aceitar a diferença.' });
+        r.aceite = { por: quem, em: new Date().toISOString(), motivo };
+        hist(`Aceitou a diferença: ${motivo}`);
+    } else if (acao === 'desfazer_aceite') {
+        delete r.aceite; hist('Desfez o aceite da diferença');
+    } else if (acao !== 'reconferir') return res.status(400).json({ error: 'Ação desconhecida.' });
+    const conf: any = conferenciaAtual(r);
+    r.conferencia = conf;
+    await repo.atualizarResultadoDocumento(doc.id, r);
+    res.json({ ok: true, conferencia: conf, transacoes: r.transacoes, correcoes: r.correcoes || [] });
 }));
 
 // ── Arquivos guardados (original do extrato/fatura e arquivos do cliente) ──

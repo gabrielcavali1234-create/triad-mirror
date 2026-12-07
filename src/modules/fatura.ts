@@ -47,6 +47,8 @@ export type TipoLancamentoFatura =
 export type SecaoFatura = 'compras' | 'internacional' | 'produtos_servicos' | 'encargos' | 'pagamentos';
 
 export interface TransacaoFatura {
+    ignorada?: boolean;                 // tirada pela consultora (linha lida errado); o índice continua o mesmo
+    motivoIgnorada?: string;
     data: string;                       // YYYY-MM-DD (data da compra original)
     estabelecimento: string;
     secao?: SecaoFatura;
@@ -104,6 +106,7 @@ export interface ResultadoFatura {
 }
 
 export interface Verificacao {
+    nota?: string;                      // ex.: dentro do arredondamento do banco
     nome: string;
     declarado: number;
     calculado: number;
@@ -308,13 +311,15 @@ function verificar(nome: string, declarado: number | undefined | null, calculado
     const candidatos = [calculado, ...(opcoes.alternativas || [])];
     const melhor = candidatos.reduce((m, c) => Math.abs(declarado - c) < Math.abs(declarado - m) ? c : m, calculado);
     const diferenca = arred(declarado - melhor);
-    return { nome, declarado, calculado: melhor, diferenca, bateu: Math.abs(diferenca) <= tol };
+    const bateu = Math.abs(diferenca) <= tol;
+    return { nome, declarado, calculado: melhor, diferenca, bateu,
+        ...(bateu && Math.abs(diferenca) > TOLERANCIA ? { nota: 'centavos de arredondamento do banco nas parcelas' } : {}) };
 }
 
 /** Quanto ainda falta pagar das parcelas desta fatura (parcela × parcelas que restam). */
-export function parcelasRestantesDaFatura(ts: TransacaoFatura[]): number {
+export function parcelasRestantesDaFatura(ts: TransacaoFatura[], comAnuidade = false): number {
     return arred(ts
-        .filter(t => (t.tipo === 'compra' || t.tipo === 'financiamento') && t.parcelaAtual && t.parcelaTotal && t.parcelaTotal > t.parcelaAtual)
+        .filter(t => (t.tipo === 'compra' || t.tipo === 'financiamento' || (comAnuidade && (t.tipo === 'anuidade' || t.tipo === 'tarifa'))) && t.parcelaAtual && t.parcelaTotal && t.parcelaTotal > t.parcelaAtual)
         .reduce((s, t) => s + t.valor * (t.parcelaTotal! - t.parcelaAtual!), 0));
 }
 
@@ -324,7 +329,7 @@ export function parcelasRestantesDaFatura(ts: TransacaoFatura[]): number {
  * qual seção), em vez de só dizer que o total geral não fechou.
  */
 export function conferirFatura(f: ResultadoFatura): ConferenciaFatura {
-    const ts = f.transacoes;
+    const ts = f.transacoes.filter(t => !t.ignorada);   // linhas que a consultora tirou da conferência
     const naoEncargo = ts.filter(t => t.secao !== 'encargos' && t.tipo !== 'pagamento');
     const encargos = ts.filter(t => t.secao === 'encargos');
     const pagamentosNasLinhas = arred(ts.filter(t => t.tipo === 'pagamento').reduce((s, t) => s + t.valor, 0));
@@ -354,8 +359,11 @@ export function conferirFatura(f: ResultadoFatura): ConferenciaFatura {
             : ts.filter(t => t.secao === 'compras' && !!c.portador && !!t.portador && t.portador.toLowerCase() === c.portador.toLowerCase()
                 && (!t.cartaoFinal || !cartoes.some(o => o !== c && o.final === t.cartaoFinal)));
         const brutoCartao = arred(somaAssinada(doCartao) + doCartao.filter(t => valorAssinado(t) < 0).reduce((s, t) => s + t.valor, 0));
+        // alguns bancos (Itaú/Luiza, BB) somam anuidade e tarifas do cartão no subtotal dele
+        const servicos = ts.filter(t => t.secao === 'produtos_servicos' && (c.final && t.cartaoFinal ? t.cartaoFinal === c.final : cartoes.length === 1));
+        const comServicos = arred(somaAssinada(doCartao) + somaAssinada(servicos));
         const rotulo = nomeRepetido(c.portador) || !c.portador ? `final ${c.final}${c.portador ? ` (${c.portador})` : ''}` : c.portador;
-        add(verificar(`Compras do cartão ${rotulo}`, c.subtotal, somaAssinada(doCartao), { alternativas: [brutoCartao] }));
+        add(verificar(`Compras do cartão ${rotulo}`, c.subtotal, somaAssinada(doCartao), { alternativas: [brutoCartao, ...(servicos.length ? [comServicos] : [])] }));
     }
     add(verificar('Total dos lançamentos atuais', f.totalLancamentosAtuais, lancamentosAtuais, { alternativas: [lancamentosBrutos] }));
     add(verificar('Total de encargos', f.encargosTotal, encargosCalc));
@@ -363,10 +371,17 @@ export function conferirFatura(f: ResultadoFatura): ConferenciaFatura {
     if (pagamentosNasLinhas > 0) add(verificar('Pagamentos efetuados', f.pagamentosEfetuados, pagamentosNasLinhas, { alternativas: [arred(pagamentosNasLinhas + creditos)] }));
     const vTotal = verificar('Total desta fatura', f.valorTotal, totalCalculado, { alternativas: [totalAlternativo] });
     add(vTotal);
-    // Parcelas: o banco arredonda cada parcela; centavos de diferença são normais (tolerância R$ 1).
-    const futuras = ts.filter(t => (t.tipo === 'compra' || t.tipo === 'financiamento') && t.parcelaAtual && t.parcelaTotal && t.parcelaTotal > t.parcelaAtual);
-    add(verificar('Parcelas na próxima fatura', f.proximaFatura, arred(futuras.reduce((s, t) => s + t.valor, 0)), { tolerancia: 1 }));
-    add(verificar('Parcelas de todas as próximas faturas', f.totalProximasFaturas, parcelasRestantesDaFatura(ts), { tolerancia: 1 }));
+    // Parcelas: o banco arredonda cada parcela (a 1ª costuma ter alguns centavos a mais que as seguintes).
+    // Tolerância: R$ 1, ou até 3 centavos por parcela que ainda falta, o que for maior. O banco também pode
+    // contar a anuidade parcelada junto com as compras: as duas contas valem.
+    const parcelada = (t: TransacaoFatura, comAnuidade: boolean) => (t.tipo === 'compra' || t.tipo === 'financiamento' || (comAnuidade && (t.tipo === 'anuidade' || t.tipo === 'tarifa'))) && !!t.parcelaAtual && !!t.parcelaTotal && t.parcelaTotal > t.parcelaAtual;
+    const futuras = ts.filter(t => parcelada(t, false)), futurasCom = ts.filter(t => parcelada(t, true));
+    const temAnuidadeParcelada = futurasCom.length > futuras.length;
+    const nRestantes = futurasCom.reduce((s, t) => s + (t.parcelaTotal! - t.parcelaAtual!), 0);
+    add(verificar('Parcelas na próxima fatura', f.proximaFatura, arred(futuras.reduce((s, t) => s + t.valor, 0)),
+        { tolerancia: Math.max(1, 0.03 * futurasCom.length), alternativas: temAnuidadeParcelada ? [arred(futurasCom.reduce((s, t) => s + t.valor, 0))] : [] }));
+    add(verificar('Parcelas de todas as próximas faturas', f.totalProximasFaturas, parcelasRestantesDaFatura(ts),
+        { tolerancia: Math.max(1, 0.03 * nRestantes), alternativas: temAnuidadeParcelada ? [parcelasRestantesDaFatura(ts, true)] : [] }));
 
     const falhas = verificacoes.filter(v => !v.bateu);
     const bateu = verificacoes.length === 0 ? null : falhas.length === 0;
