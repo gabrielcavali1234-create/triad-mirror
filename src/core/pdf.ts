@@ -4,6 +4,7 @@
 // (restrição de permissão sem senha real), comum em extratos e faturas.
 // ══════════════════════════════════════════════════════════════════════════
 import crypto from 'crypto';
+import { desprotegerPdf, pareceCriptografado } from './pdf-senha';
 import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 
 export const MAX_PDF_PAGES_PER_CALL = 5;
@@ -102,6 +103,12 @@ function descriptografarPdfRC4(pdfDoc: PDFDocument): PDFDocument {
 
 /** Retorna null quando o PDF não pode ser recortado (aí ele é enviado inteiro). */
 export async function splitPdfIntoChunks(fileBuffer: Buffer, password?: string): Promise<{ chunks: string[]; pageCount: number } | null> {
+    // PDF protegido: abre de verdade com o MuPDF (RC4/AES). Senha que falta ou está
+    // errada vira PDF_PASSWORD_REQUIRED / PDF_PASSWORD_INCORRECT (a tela pede a senha).
+    if (pareceCriptografado(fileBuffer)) {
+        const aberto = await desprotegerPdf(fileBuffer, password);
+        if (aberto.protegido) fileBuffer = aberto.buffer;
+    }
     let pdfDoc: PDFDocument;
     let bufferDescriptografado: Buffer | null = null;
 

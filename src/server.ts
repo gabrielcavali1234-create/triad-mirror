@@ -58,7 +58,7 @@ app.get('/api/mirror/health', (_req, res) => {
         ok: true,
         servico: 'TRIAD Mirror',
         versao: '0.2.0',
-        atualizacao: '07/12/2026 · Visão geral: escolher o mês e mês parcial',
+        atualizacao: '08/12/2026 · PDF com senha: abre sozinho com CPF/nascimento e lembra a senha',
         anthropicConfigurado: !!process.env.ANTHROPIC_API_KEY,
         supabaseConfigurado: !!supabaseAdmin,
         acessoProtegido: !!process.env.MIRROR_ACCESS_KEY,

@@ -55,6 +55,7 @@ export interface Ficha {
     atas: Ata[];                       // atas de reunião com o cliente
     calendario: ConfigCalendario;      // ajustes do calendário financeiro (saldo, contas incluídas, dias)
     investimentos: Investimentos;      // carteira do cliente, digitada pela consultora (modules/investimentos.ts)
+    senhasPdf: string[];               // senhas de PDF que já abriram documentos deste cliente, CIFRADAS (core/pdf-senha.ts)
 }
 
 export interface Nota { texto: string; em: string; autor: string }
@@ -173,6 +174,7 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
         },
         atas,
         calendario: normalizarConfig(v?.calendario),
-        investimentos: normalizarInvestimentos(v?.investimentos)
+        investimentos: normalizarInvestimentos(v?.investimentos),
+        senhasPdf: Array.isArray(v?.senhasPdf) ? v.senhasPdf.filter((x: any) => typeof x === 'string' && /^v1:[A-Za-z0-9+/=]{20,400}$/.test(x)).slice(-10) : []
     };
 }

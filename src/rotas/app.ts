@@ -2,6 +2,7 @@
 // Rotas da APLICAÇÃO (analistas logados): /api/auth/*, /api/app/*, /api/admin/*
 // As rotas antigas /api/mirror/* (página /teste) continuam funcionando.
 // ══════════════════════════════════════════════════════════════════════════
+import { desprotegerPdf, pareceCriptografado, senhasDoCliente, cifrarSenha, decifrarSenha } from '../core/pdf-senha';
 import { conferirFatura } from '../modules/fatura';
 import { montarCalendario } from '../modules/calendario';
 import { chaveRegra } from '../modules/consolidacao';
@@ -364,14 +365,36 @@ router.post('/api/app/clientes/:id/documentos', upload.single('file'), rota(asyn
     jobs.set(jobId, { status: 'processing', tipoDocumento: tipo, startedAt });
     console.log(`[App] Job ${jobId} (${tipo}) — cliente ${cliente.id} — ${originalname}`);
 
+    const lembrarSenha = String(req.body?.lembrarSenha ?? '1') !== '0';
+
     (async () => {
         try {
-            const fileHash = hashArquivo(await fs.promises.readFile(filePath));
-            const cacheado = password ? null : await buscarResultadoCacheado(fileHash, tipo, usuario.id || 'admin');
+            const original = await fs.promises.readFile(filePath);
+            const fileHash = hashArquivo(original);
+            // PDF com senha: tenta a digitada, as já usadas neste cliente, CPF e nascimento.
+            // O que segue para a leitura (e fica guardado) é o PDF já sem senha.
+            if (mimetype === 'application/pdf' && pareceCriptografado(original)) {
+                const fichaAtual: any = cliente.ficha || {};
+                const lembradas = (fichaAtual.senhasPdf || []).map(decifrarSenha).filter(Boolean) as string[];
+                const aberto = await desprotegerPdf(original, password, [...lembradas, ...senhasDoCliente(cliente.cpf, fichaAtual.nascimento)]);
+                if (aberto.protegido) await fs.promises.writeFile(filePath, aberto.buffer);
+                if (aberto.protegido) console.log(`[App] Job ${jobId}: PDF protegido aberto (${aberto.comoAbriu}).`);
+                if (aberto.comoAbriu === 'senha-digitada' && lembrarSenha && aberto.senhaUsada && !lembradas.includes(aberto.senhaUsada)) {
+                    const cifrada = cifrarSenha(aberto.senhaUsada);
+                    if (cifrada) {
+                        try {
+                            const atual = await repo!.obterCliente(cliente.id);
+                            const fa: any = atual?.ficha || {};
+                            await repo!.atualizarCliente(cliente.id, { ficha: { ...fa, senhasPdf: [...(fa.senhasPdf || []), cifrada] } as any });
+                        } catch (e: any) { console.error('[App] Senha do PDF não guardada:', e?.message); }
+                    }
+                }
+            }
+            const cacheado = await buscarResultadoCacheado(fileHash, tipo, usuario.id || 'admin');
             const usage = novoUsageTotal();
             const result: any = cacheado
                 ? { ...cacheado, _custoUSDTotal: 0 }
-                : await analisarDocumento(modulo, filePath, mimetype, usage, password, (progress) => {
+                : await analisarDocumento(modulo, filePath, mimetype, usage, undefined, (progress) => {
                     const atual = jobs.get(jobId);
                     if (atual?.status === 'processing') jobs.set(jobId, { ...atual, progress });
                 });

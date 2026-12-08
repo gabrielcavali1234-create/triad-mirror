@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '07/12/2026 · Visão geral: escolher o mês e mês parcial';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '08/12/2026 · PDF com senha: abre sozinho com CPF/nascimento e lembra a senha';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -710,6 +710,8 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .inv-prev{font-size:13px;color:var(--suave);background:var(--linha-hover);border-radius:6px;padding:9px 11px;margin-top:12px}
 @media (max-width:900px){.inv-res{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.inv-res,.inv-fg{grid-template-columns:1fr}}
+.d-senha{margin-top:14px;background:var(--linha-hover);border-radius:8px;padding:12px 14px;font-size:13.5px}
+.d-lembrar{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--suave);cursor:pointer}.d-lembrar input{width:auto}
 .icone-btn{border:1px solid transparent;background:none;border-radius:3px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;color:var(--apagado);font-size:16px}
 .icone-btn:hover{border-color:var(--borda);color:var(--texto);background:var(--branco)}
 .icone-btn.tem{color:var(--marrom);background:var(--amarelo-fundo)}
@@ -4404,7 +4406,8 @@ function modalDocumento(tipoInicial) {
       <button type="button" class="opcao-tipo ${tipo === 'fatura' ? 'on' : ''}" data-tipo="fatura"><span class="ic cartao"><i class="ti ti-credit-card"></i></span><span><b>Fatura do cartão</b><br><small class="suave">Cartão de crédito de qualquer banco</small></span></button>
     </div>
     <div style="margin-top:14px"><label class="rot" for="dArq">Arquivo</label><input id="dArq" type="file" accept="application/pdf,image/*"></div>
-    <div id="dSenhaBox" class="oculto" style="margin-top:14px"><label class="rot" for="dSenha">Senha do PDF</label><input id="dSenha" type="password" autocomplete="off"></div>
+    <div id="dSenhaBox" class="oculto d-senha"><p id="dSenhaMsg" style="margin:0 0 10px"></p><label class="rot" for="dSenha">Senha do PDF</label><input id="dSenha" type="password" autocomplete="off">
+      <label class="d-lembrar"><input type="checkbox" id="dLembrar" checked> Lembrar esta senha para os próximos documentos de ${esc(E.cli.cliente.nome.split(' ')[0])}</label></div>
     <div class="progresso oculto" id="dProg"><div></div></div>
     <div class="suave" id="dStatus" style="font-size:13px;margin-top:8px;min-height:18px"></div>
     <div class="erro-txt" id="dErro" role="alert"></div>
@@ -4416,7 +4419,7 @@ function modalDocumento(tipoInicial) {
     if (!tipo) { $('#dErro').textContent = 'Escolha se é extrato da conta ou fatura do cartão.'; return; }
     if (!arq) { $('#dErro').textContent = 'Escolha o arquivo.'; return; }
     const fd = new FormData(); fd.append('file', arq); fd.append('tipoDocumento', tipo);
-    if ($('#dSenha').value) fd.append('password', $('#dSenha').value);
+    if ($('#dSenha').value) { fd.append('password', $('#dSenha').value); fd.append('lembrarSenha', $('#dLembrar').checked ? '1' : '0'); }
     $('#dEnviar').disabled = true; $('#dErro').textContent = ''; $('#dProg').classList.remove('oculto');
     const barra = p => { $('#dProg').firstElementChild.style.width = p + '%'; };
     barra(5); $('#dStatus').textContent = 'Enviando…';
@@ -4435,7 +4438,13 @@ function modalDocumento(tipoInicial) {
         }
         if (j.status === 'error') {
           if (j.errorCode === 'PDF_PASSWORD_REQUIRED' || j.errorCode === 'PDF_PASSWORD_INCORRECT') {
-            $('#dSenhaBox').classList.remove('oculto'); $('#dSenha').focus();
+            const c = E.cli.cliente, temDados = !!(c.cpf && c.ficha?.nascimento);
+            $('#dSenhaMsg').innerHTML = j.errorCode === 'PDF_PASSWORD_INCORRECT' ? '<b>Essa senha não abriu o PDF.</b> Confira e tente de novo.'
+              : `<b>Este PDF tem senha.</b> O sistema já tentou ${c.cpf ? 'o CPF' : ''}${c.cpf && c.ficha?.nascimento ? ', ' : ''}${c.ficha?.nascimento ? 'a data de nascimento' : ''}${c.cpf || c.ficha?.nascimento ? ' e ' : ''}as senhas já usadas para este cliente, e nenhuma abriu. Digite a senha do PDF.${temDados ? '' : ' <span class="suave">Dica: com CPF e data de nascimento na ficha, o sistema tenta sozinho, porque muitos bancos usam isso como senha.</span>'}`;
+            $('#dSenhaBox').classList.remove('oculto'); $('#dSenha').value = ''; $('#dSenha').focus();
+            $('#dEnviar').innerHTML = '<i class="ti ti-lock-open"></i> Abrir com a senha';
+            $('#dEnviar').disabled = false; $('#dProg').classList.add('oculto'); $('#dStatus').textContent = '';
+            return;
           }
           throw new Error(j.error);
         }
