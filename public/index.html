@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '09/12/2026 · Renda em moeda estrangeira (dólar, euro…) com cotação manual';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '09/12/2026 · Renda fixa: pré, pós e híbrido, com prazo e valor no vencimento';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -719,10 +719,15 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .inv-aba{background:none;border:0;padding:10px 0 11px;font:inherit;font-weight:600;color:var(--fraco);position:relative;cursor:pointer}.inv-aba span{font-weight:400;font-size:12px;margin-left:6px}
 .inv-aba:hover{color:var(--texto)}.inv-aba.on{color:var(--texto)}.inv-aba.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--primaria)}
 .inv-card{padding:14px 16px;margin-bottom:14px}.inv-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}.inv-ch h3{margin:0;font-size:19px}.inv-ch small{display:block;font-size:12px}
-.inv-rolar{overflow-x:auto}.inv-t td{vertical-align:middle;padding:9px 8px}.inv-lin{cursor:pointer}.inv-lin:hover td{background:var(--linha-hover)}
+.inv-rolar{overflow-x:auto}.inv-t{font-size:13px}.inv-t td{vertical-align:middle;padding:8px 5px}.inv-t th{padding:6px 5px}.inv-lin{cursor:pointer}.inv-lin:hover td{background:var(--linha-hover)}
 .inv-tk{display:block}.inv-sub{display:block;color:var(--fraco);font-size:11.5px}.inv-lp{display:block;color:var(--fraco);font-size:11.5px}
 .inv-grp td{background:var(--linha-hover);font-size:11px;font-weight:700;color:var(--fraco);letter-spacing:.06em;text-transform:uppercase;padding:6px 8px}
-.inv-acoes{white-space:nowrap;text-align:right;width:1%}.inv-ac{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--borda);background:var(--branco);color:var(--suave);border-radius:6px;padding:4px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;margin-left:4px}
+.inv-prem{display:flex;gap:14px 18px;align-items:flex-end;flex-wrap:wrap}.inv-pct{position:relative}.inv-pct input{width:110px!important;padding-right:24px;font-weight:700}.inv-pct span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--fraco)}
+:root{--rf-pre:#7E5BC2;--rf-pos:#4A7FB5;--rf-hib:#D98A2B}
+.rf-tag{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;background:var(--borda2);color:var(--suave)}.rf-tag.pre{background:#EDE7F6;color:#4A2E8A}.rf-tag.pos{background:#E8F0F8;color:#2F5D8A}.rf-tag.hibrido{background:#FFF1DE;color:#8A4B00}
+:root[data-tema="escuro"] .rf-tag.pre{background:#2A2140;color:#C9B6F2}:root[data-tema="escuro"] .rf-tag.pos{background:#1D2B3A;color:#9CC2E8}:root[data-tema="escuro"] .rf-tag.hibrido{background:#3A2A14;color:#F2C48A}
+.inv-rent{display:flex;margin-top:4px;max-width:420px}.inv-rent button{flex:1;white-space:nowrap}
+.inv-acoes{white-space:nowrap;text-align:right;width:1%}.inv-t .inv-acoes{display:table-cell}.inv-t .inv-acoes .inv-ac{display:flex;width:100%;justify-content:center;margin:2px 0;padding:3px 6px}.inv-t td:first-child{min-width:120px}.inv-sub .inv-up,.inv-sub .inv-dn{font-weight:600}.inv-ac{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--borda);background:var(--branco);color:var(--suave);border-radius:6px;padding:4px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;margin-left:4px}
 .inv-ac:hover{color:var(--texto);border-color:var(--texto)}.inv-ac-x:hover{color:var(--vermelho);border-color:var(--vermelho)}
 .inv-tot td{font-weight:700;border-bottom:0}
 .inv-up{color:var(--verde);font-weight:700}.inv-dn{color:var(--vermelho);font-weight:700}
@@ -2974,13 +2979,51 @@ function ligarSim() {
 const INV_TIPOS_RV = { acao: 'Ação', fii: 'FII', etf: 'ETF', bdr: 'BDR', acao_exterior: 'Ação EUA', etf_exterior: 'ETF exterior', reit: 'REIT', cripto: 'Cripto', outro: 'Outro' };
 const INV_TIPOS_RF = { cdb: 'CDB', tesouro: 'Tesouro Direto', lci_lca: 'LCI / LCA', cri_cra: 'CRI / CRA', debenture: 'Debênture', poupanca: 'Poupança', previdencia: 'Previdência', fundo: 'Fundo', conta_dolar: 'Conta em dólar', outro: 'Outro' };
 const arredInv = n => Math.round((n + Math.sign(n) * Number.EPSILON) * 100) / 100;
-const invDe = () => { const i = E.cli.cliente.ficha?.investimentos || {}; return { cotacaoDolar: i.cotacaoDolar ?? null, cotacaoEm: i.cotacaoEm ?? null, atualizadoEm: i.atualizadoEm ?? null, rv: i.rv || [], rvQuer: i.rvQuer || [], rf: i.rf || [], rfQuer: i.rfQuer || [] }; };
+const invDe = () => { const i = E.cli.cliente.ficha?.investimentos || {}; return { cotacaoDolar: i.cotacaoDolar ?? null, cotacaoEm: i.cotacaoEm ?? null, atualizadoEm: i.atualizadoEm ?? null, rv: i.rv || [], rvQuer: i.rvQuer || [], rf: i.rf || [], rfQuer: i.rfQuer || [], premissas: { cdi: i.premissas?.cdi ?? null, ipca: i.premissas?.ipca ?? null, em: i.premissas?.em ?? null } }; };
 const usd = n => 'US$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const moedaFmt = (n, m) => n == null ? '—' : m === 'USD' ? usd(n) : brl(n);
 const precoFmt = (n, m) => n == null ? '—' : (m === 'USD' ? 'US$ ' : 'R$ ') + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const qtdFmt = n => n == null ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 8 });
 const pctFmt = p => p == null ? '' : String(Math.abs(p)).replace('.', ',') + '%';
 const mesAnoInv = m => m ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m.slice(5, 7) - 1] + '/' + m.slice(0, 4) : '—';
+// Mesma conta de src/modules/investimentos.ts (estimarVencimento): rentabilidade, prazo, IR regressivo.
+const RENT_TXT = { pre: 'Pré-fixado', pos: 'Pós-fixado', hibrido: 'Híbrido' };
+const RENT_SUB = { pre: 'taxa única, combinada na aplicação', pos: 'acompanha o CDI', hibrido: 'inflação + taxa fixa', sem: 'aplicações antigas: edite para escolher o tipo' };
+const aliquotaIRInv = d => d <= 180 ? 22.5 : d <= 360 ? 20 : d <= 720 ? 17.5 : 15;
+const diasEntreInv = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+function taxaAnualInv(a, p) {
+  if (a.rentabilidade === 'pre') return a.taxa ?? null;
+  if (a.rentabilidade === 'pos') { if (p.cdi == null || a.percentual == null) return null; const d = Math.pow(1 + p.cdi / 100, 1 / 252) - 1; return (Math.pow(1 + d * a.percentual / 100, 252) - 1) * 100; }
+  if (a.rentabilidade === 'hibrido') { if (p.ipca == null || a.taxa == null) return null; return ((1 + p.ipca / 100) * (1 + a.taxa / 100) - 1) * 100; }
+  return null;
+}
+function estimarInv(a, p) {
+  const t = taxaAnualInv(a, p), isento = ['lci_lca', 'cri_cra', 'poupanca'].includes(a.tipo), soBruto = ['previdencia', 'fundo', 'conta_dolar'].includes(a.tipo);
+  const prazoDias = a.aplicadoEm && a.vencimento ? diasEntreInv(a.aplicadoEm, a.vencimento) : null;
+  const taxaAnual = t == null ? null : Math.round(t * 100 + 1e-7) / 100;
+  if (t == null || a.aplicado == null || prazoDias == null || prazoDias <= 0) return { taxaAnual, prazoDias, bruto: null, ir: null, liquido: null, isento, soBruto };
+  const bruto = arredInv(a.aplicado * Math.pow(1 + t / 100, prazoDias / 365));
+  const ir = isento || soBruto ? null : aliquotaIRInv(prazoDias);
+  return { taxaAnual, prazoDias, bruto, ir, liquido: soBruto ? null : arredInv(bruto - (ir ? (bruto - a.aplicado) * ir / 100 : 0)), isento, soBruto };
+}
+function textoRentInv(a) {
+  const f = n => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  if (a.rentabilidade === 'pre' && a.taxa != null) return `${f(a.taxa)}% ao ano`;
+  if (a.rentabilidade === 'pos' && a.percentual != null) return `${Number(a.percentual).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% do ${a.indexador === 'SELIC' ? 'Selic' : 'CDI'}`;
+  if (a.rentabilidade === 'hibrido' && a.taxa != null) return `IPCA + ${f(a.taxa)}%`;
+  return a.rende || '';
+}
+/** "faltam 2 anos e 1 mês" até a data (de hoje). */
+function faltaInv(iso) {
+  if (!iso) return '';
+  const h = new Date(), [y, m, d] = iso.split('-').map(Number);
+  let meses = (y - h.getFullYear()) * 12 + (m - 1 - h.getMonth()); if (d < h.getDate()) meses--;
+  if (diasEntreInv(h.toLocaleDateString('sv-SE'), iso) < 0) return 'já venceu';
+  if (meses <= 0) return 'vence este mês';
+  const a = Math.floor(meses / 12), r = meses % 12;
+  return 'faltam ' + [a ? a + (a === 1 ? ' ano' : ' anos') : '', r ? r + (r === 1 ? ' mês' : ' meses') : ''].filter(Boolean).join(' e ');
+}
+const dataBRInv = iso => iso ? iso.split('-').reverse().join('/') : '—';
 function resumoInv(I) {
   const cot = I.cotacaoDolar;
   const emReais = (v, m) => v == null ? null : m === 'BRL' ? v : cot ? arredInv(v * cot) : null;
@@ -3042,13 +3085,31 @@ function abaInvestimentos() {
         <td>${q.noPreco === true ? '<span class="inv-st ok">Chegou no preço</span>' : q.noPreco === false ? `<span class="inv-st">Falta cair ${pctFmt(q.faltaCairPct)}</span>` : '<span class="inv-st">Sem preço atual</span>'}</td>`); }).join('')}
     </tbody></table></div><p class="inv-nota">Abra a linha e use "Comprou" para levar o ativo para a Carteira atual, com a quantidade e o preço pago.</p>`
       : vazio('Nenhum ativo na lista de desejos do cliente.', 'rvQuer', 'Adicionar ativo')}</div>`;
-  const cardRF = `<div class="card inv-card"><div class="inv-ch"><div><h3>Aplicações atuais</h3><small class="suave">CDB, Tesouro, LCI/LCA, previdência, conta em dólar…</small></div>${I.rf.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rf"><i class="ti ti-plus"></i> Adicionar aplicação</button>' : ''}</div>
-    ${I.rf.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Moeda</th><th>Rende</th><th class="num">Aplicado</th><th class="num">Valor hoje</th><th class="num">Rendeu</th><th>Vence</th><th>Liquidez</th><th></th></tr></thead><tbody>
-      ${I.rf.map((a, i) => { const l = R.rf[i]; return linha('rf', a.id, `<td><b class="inv-tk">${esc(a.nome)}</b><small class="inv-sub">${[INV_TIPOS_RF[a.tipo] || '', esc(a.instituicao || '')].filter(Boolean).join(' · ')}</small></td>
-        <td>${moedaTag(a.moeda)}</td><td>${esc(a.rende || '—')}</td><td class="num">${moedaFmt(a.aplicado, a.moeda)}</td><td class="num">${totalCel({ ...l, total: a.valorHoje ?? l.total }, a.moeda)}</td>
-        <td class="num">${resultadoInv(l, a.moeda)}</td><td>${a.vence ? a.vence.slice(5, 7) + '/' + a.vence.slice(0, 4) : '—'}</td><td>${esc(a.liquidez || '—')}</td>`); }).join('')}
-      <tr class="inv-tot"><td colspan="4">Total renda fixa</td><td class="num">${brl(R.totalRF)}</td><td colspan="4"></td></tr>
-    </tbody></table></div><p class="inv-nota">Sem "valor hoje", conta o valor aplicado. Use Editar ou Excluir no fim de cada linha.</p>`
+  const P = I.premissas, rfE = I.rf.map(a => estimarInv(a, P));
+  const pctTxt = n => n == null ? '' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  const premissas = `<div class="card inv-card"><div class="inv-ch"><div><h3>Premissas da projeção</h3><small class="suave">Você digita. Usadas só para estimar quanto o pós-fixado e o híbrido vão valer no vencimento</small></div></div>
+    <div class="inv-prem"><div><label class="rot" for="invCdi">CDI ao ano</label><div class="inv-pct"><input id="invCdi" type="text" inputmode="decimal" placeholder="0,00" value="${pctTxt(P.cdi)}"><span>%</span></div></div>
+      <div><label class="rot" for="invIpca">IPCA ao ano</label><div class="inv-pct"><input id="invIpca" type="text" inputmode="decimal" placeholder="0,00" value="${pctTxt(P.ipca)}"><span>%</span></div></div>
+      <button class="btn" data-acao="inv-premissas">Salvar</button><span class="fraco" style="font-size:12px">${P.em ? 'Atualizadas em ' + dataBRInv(P.em) : 'Ainda não informadas'}</span></div></div>`;
+  const tiposRF = ['pre', 'pos', 'hibrido', 'sem'].map(tp => { const idx = I.rf.map((a, i) => i).filter(i => (I.rf[i].rentabilidade || 'sem') === tp); const total = arredInv(idx.reduce((t, i) => t + (R.rf[i].emReais || 0), 0)); return { tp, idx, total, pct: R.totalRF > 0 ? Math.round(total / R.totalRF * 1000) / 10 : 0 }; }).filter(x => x.idx.length);
+  const corRF = { pre: 'var(--rf-pre)', pos: 'var(--rf-pos)', hibrido: 'var(--rf-hib)', sem: 'var(--borda)' };
+  const divisao = I.rf.length ? `<div class="card inv-card"><div class="inv-ch"><div><h3>Como está dividida a renda fixa</h3><small class="suave">${brl(R.totalRF)} em ${I.rf.length} ${I.rf.length === 1 ? 'aplicação' : 'aplicações'}</small></div></div>
+    <div class="inv-bar" style="height:10px">${tiposRF.map(x => `<i style="width:${x.pct}%;background:${corRF[x.tp]}"></i>`).join('')}</div>
+    <div class="inv-d">${tiposRF.map(x => `<span><i style="background:${corRF[x.tp]}"></i>${x.tp === 'sem' ? 'Sem tipo' : RENT_TXT[x.tp] + (x.tp === 'hibrido' ? ' (IPCA+)' : '')} ${brl0(x.total)} · ${x.pct.toLocaleString('pt-BR')}%</span>`).join('')}</div></div>` : '';
+  const somaVenc = I.rf.map((a, i) => ({ a, e: rfE[i] })).filter(x => (x.e.liquido ?? x.e.bruto) != null);
+  const totVenc = somaVenc.length ? arredInv(somaVenc.reduce((t, x) => t + (x.a.moeda === 'USD' ? (I.cotacaoDolar ? arredInv((x.e.liquido ?? x.e.bruto) * I.cotacaoDolar) : 0) : (x.e.liquido ?? x.e.bruto)), 0)) : null;
+  const linhaRF = i => { const a = I.rf[i], l = R.rf[i], e = rfE[i];
+    return linha('rf', a.id, `<td><b class="inv-tk">${esc(a.nome)}</b><small class="inv-sub">${[INV_TIPOS_RF[a.tipo] || '', esc(a.instituicao || ''), a.moeda === 'USD' ? 'em dólar' : ''].filter(Boolean).join(' · ')}</small></td>
+      <td>${textoRentInv(a) ? `<span class="rf-tag ${a.rentabilidade || 'sem'}">${esc(textoRentInv(a))}</span>` : '<span class="fraco">—</span>'}${a.rentabilidade && a.rentabilidade !== 'pre' && e.taxaAnual != null ? `<small class="inv-sub">≈ ${e.taxaAnual.toLocaleString('pt-BR')}% a.a.</small>` : ''}</td>
+      <td class="num">${moedaFmt(a.aplicado, a.moeda)}${a.aplicadoEm ? `<small class="inv-sub">em ${dataBRInv(a.aplicadoEm)}</small>` : ''}</td><td class="num">${totalCel({ ...l, total: a.valorHoje ?? l.total }, a.moeda)}${l.resultado != null ? `<small class="inv-sub">${resultadoInv(l, a.moeda)}</small>` : ''}</td>
+      <td>${a.vencimento ? dataBRInv(a.vencimento) : '—'}<small class="inv-sub">${[a.vencimento ? faltaInv(a.vencimento) : '', /diári/i.test(a.liquidez || '') ? 'liquidez diária' : esc(a.liquidez || '')].filter(Boolean).join(' · ')}</small></td>
+      <td class="num">${(e.liquido ?? e.bruto) != null ? `<b>${moedaFmt(e.liquido ?? e.bruto, a.moeda)}</b><small class="inv-sub">${e.isento ? 'isenta de IR' : e.soBruto ? 'bruto (IR próprio)' : `bruto ${moedaFmt(e.bruto, a.moeda)} · IR ${String(e.ir).replace('.', ',')}%`}</small>`
+        : `<span class="fraco">${!a.rentabilidade ? '—' : a.rentabilidade === 'pos' && P.cdi == null ? 'informe o CDI' : a.rentabilidade === 'hibrido' && P.ipca == null ? 'informe o IPCA' : 'faltam datas'}</span>`}</td>`); };
+  const cardRF = `<div class="card inv-card"><div class="inv-ch"><div><h3>Aplicações atuais</h3><small class="suave">Separadas por tipo de rentabilidade</small></div>${I.rf.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rf"><i class="ti ti-plus"></i> Adicionar aplicação</button>' : ''}</div>
+    ${I.rf.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Rentabilidade</th><th class="num">Aplicado</th><th class="num">Valor hoje</th><th>Retirar em</th><th class="num">No vencimento*</th><th></th></tr></thead><tbody>
+      ${tiposRF.map(x => `<tr class="inv-grp"><td colspan="7">${x.tp === 'sem' ? 'Sem tipo de rentabilidade' : RENT_TXT[x.tp]} · ${RENT_SUB[x.tp]}</td></tr>${x.idx.map(linhaRF).join('')}`).join('')}
+      <tr class="inv-tot"><td colspan="2">Total renda fixa</td><td class="num">${(() => { const ap = I.rf.filter(a => a.aplicado != null && (a.moeda !== 'USD' || I.cotacaoDolar)); return ap.length ? brl(arredInv(ap.reduce((t, a) => t + (a.moeda === 'USD' ? arredInv(a.aplicado * I.cotacaoDolar) : a.aplicado), 0))) : ''; })()}</td><td class="num">${brl(R.totalRF)}</td><td></td><td class="num">${totVenc != null ? brl(totVenc) : ''}</td><td></td></tr>
+    </tbody></table></div><p class="inv-nota">* Estimativa ${somaVenc.some(x => x.e.liquido != null) ? 'líquida de IR' : ''}, se ficar até o vencimento. Pré-fixado usa a taxa combinada; pós-fixado usa o CDI das premissas; híbrido usa o IPCA das premissas + a taxa. IR pela tabela regressiva (22,5% até 6 meses → 15% acima de 2 anos); LCI/LCA, CRI/CRA e poupança são isentas; previdência, fundos e conta em dólar mostram o valor bruto. Sem "valor hoje", conta o valor aplicado.</p>`
       : vazio('Nenhuma aplicação cadastrada.', 'rf', 'Adicionar aplicação')}</div>`;
   const cardRFQ = `<div class="card inv-card"><div class="inv-ch"><div><h3>Quer aplicar</h3><small class="suave">Aplicações que o cliente pretende fazer</small></div>${I.rfQuer.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rfQuer"><i class="ti ti-plus"></i> Adicionar</button>' : ''}</div>
     ${I.rfQuer.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Moeda</th><th class="num">Valor</th><th>Como</th><th>A partir de</th><th>Para quê</th><th></th></tr></thead><tbody>
@@ -3070,12 +3131,21 @@ function abaInvestimentos() {
       <button class="inv-aba ${aba === 'rv' ? 'on' : ''}" data-acao="inv-aba" data-v="rv" role="tab" aria-selected="${aba === 'rv'}">Renda variável<span>${brl(R.totalRV)}</span></button>
       <button class="inv-aba ${aba === 'rf' ? 'on' : ''}" data-acao="inv-aba" data-v="rf" role="tab" aria-selected="${aba === 'rf'}">Renda fixa<span>${brl(R.totalRF)}</span></button>
     </div>
-    ${aba === 'rv' ? cardRV + cardRVQ : cardRF + cardRFQ}
+    ${aba === 'rv' ? cardRV + cardRVQ : premissas + divisao + cardRF + cardRFQ}
     <p class="fraco" style="font-size:12px;margin:4px 0 0">${nItens ? 'Aparece para o cliente no app, em Investimentos, depois de publicar o app de novo.' : ''}</p>`;
 }
 
+/** Aplicação antiga com "rende" em texto: tenta entender o tipo (ex.: "110% do CDI", "IPCA + 6,2%", "13% a.a."). */
+function rentDoTexto(t) {
+  const n = x => paraNumero(x);
+  let m = /([\d.,]+)\s*%\s*(?:do\s*)?(CDI|selic)/i.exec(t || ''); if (m) return { rentabilidade: 'pos', percentual: n(m[1]), indexador: /selic/i.test(m[2]) ? 'SELIC' : 'CDI' };
+  m = /IPCA\s*\+\s*([\d.,]+)/i.exec(t || ''); if (m) return { rentabilidade: 'hibrido', taxa: n(m[1]), indexador: 'IPCA' };
+  m = /([\d.,]+)\s*%\s*(?:a\.?\s*a\.?|ao ano)/i.exec(t || ''); if (m) return { rentabilidade: 'pre', taxa: n(m[1]) };
+  return {};
+}
 function modalInvestimento(lista, id, base) {
-  const I = invDe(), item = id ? (I[lista] || []).find(x => x.id === id) : null;
+  const I = invDe(), item0 = id ? (I[lista] || []).find(x => x.id === id) : null;
+  const item = item0 && lista === 'rf' && !item0.rentabilidade ? { ...item0, ...rentDoTexto(item0.rende) } : item0;
   const d = item || base || { moeda: 'BRL' };
   const v = (k, casas) => d[k] == null ? '' : casas ? Number(d[k]).toLocaleString('pt-BR', { maximumFractionDigits: casas }) : esc(String(d[k]));
   const campo = (k, rot, ex = '', tipo = 'text', extra = '') => `<div><label class="rot" for="inv_${k}">${rot}${ex ? ` <span class="fraco" style="font-weight:400">${ex}</span>` : ''}</label><input id="inv_${k}" data-inv="${k}" type="${tipo}" ${extra}></div>`;
@@ -3091,8 +3161,17 @@ function modalInvestimento(lista, id, base) {
       + campo('dataCompra', 'Data da compra', '(opcional)', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.dataCompra ? d.dataCompra.split('-').reverse().join('/') : ''}"`),
     rvQuer: txt('codigo', 'Código', '(ex: BBAS3)', 20) + txt('nome', 'Nome') + sel('tipo', 'Tipo', INV_TIPOS_RV) + num('quantidade', 'Quantidade pretendida', '', 8)
       + num('precoAlvo', 'Preço-alvo', '(quanto aceita pagar)', 4) + num('precoAtual', 'Preço atual', '(opcional)', 4) + mes('ate', 'Até quando', '(opcional)'),
-    rf: txt('nome', 'Nome', '(ex: CDB Banco Inter)') + sel('tipo', 'Tipo', INV_TIPOS_RF) + txt('instituicao', 'Instituição', '(opcional)', 60) + txt('rende', 'Quanto rende', '(ex: 110% do CDI)', 60)
-      + num('aplicado', 'Valor aplicado') + num('valorHoje', 'Valor hoje', '(opcional)') + mes('vence', 'Vencimento', '(opcional)') + txt('liquidez', 'Liquidez', '(ex: diária)', 60),
+    rf: `<div style="grid-column:1/-1"><span class="rot" style="display:block">Tipo de rentabilidade</span><div class="inv-seg inv-rent" id="invRent">${['pre', 'pos', 'hibrido'].map(r => `<button type="button" class="${(d.rentabilidade || 'pre') === r ? 'on' : ''}" data-acao="inv-rent" data-v="${r}">${RENT_TXT[r]}</button>`).join('')}</div>
+        ${!item0 || item0.rentabilidade ? '' : `<small class="fraco" style="display:block;margin-top:4px">Antes estava como: "${esc(item0.rende || 'sem informação')}".${d.rentabilidade ? ' Já preenchi o tipo e a taxa a partir disso: confira e salve.' : ' Escolha o tipo e preencha a taxa.'}</small>`}</div>`
+      + `<div style="grid-column:1/-1">${txt('nome', 'Nome', '(ex: CDB Banco Inter)')}</div>` + sel('tipo', 'Tipo', INV_TIPOS_RF) + txt('instituicao', 'Instituição', '(opcional)', 60)
+      + `<div data-rent="pre hibrido">${num('taxa', '', '', 4).replace(/^<div>|<\/div>$/g, '')}</div>`
+      + `<div data-rent="pos">${`<label class="rot" for="inv_indexador">Indexador</label><select id="inv_indexador" data-inv="indexador"><option value="CDI" ${d.indexador !== 'SELIC' ? 'selected' : ''}>CDI</option><option value="SELIC" ${d.indexador === 'SELIC' ? 'selected' : ''}>Selic</option></select>`}</div>`
+      + `<div data-rent="pos">${num('percentual', 'Percentual do indexador', '(ex.: 110)', 2).replace(/^<div>|<\/div>$/g, '')}</div>`
+      + num('aplicado', 'Valor aplicado')
+      + campo('aplicadoEm', 'Aplicado em', '', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.aplicadoEm ? dataBRInv(d.aplicadoEm) : ''}"`)
+      + campo('vencimento', 'Pode retirar em', '(vencimento)', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.vencimento ? dataBRInv(d.vencimento) : ''}"`)
+      + campo('liquidez', 'Liquidez', '', 'text', `maxlength="60" list="invLiq" placeholder="Diária, no vencimento…" value="${v('liquidez')}"`) + '<datalist id="invLiq"><option value="Diária"><option value="No vencimento"><option value="D+1"><option value="D+30"><option value="D+90"></datalist>'
+      + num('valorHoje', 'Valor hoje', '(opcional)'),
     rfQuer: txt('nome', 'Aplicação', '(ex: Tesouro Selic)') + num('valor', 'Valor') + sel('frequencia', 'Como', { unica: 'Uma vez', mensal: 'Todo mês' }) + mes('inicio', 'A partir de', '(opcional)')
       + `<div style="grid-column:1/-1">${txt('para', 'Para quê', '(opcional)', 120)}</div>`
   }[lista];
@@ -3117,8 +3196,15 @@ function modalInvestimento(lista, id, base) {
     if (t.dataset.mascara === 'data') { const dg = t.value.replace(/\D/g, '').slice(0, 8); t.value = dg.length > 4 ? `${dg.slice(0, 2)}/${dg.slice(2, 4)}/${dg.slice(4)}` : dg.length > 2 ? `${dg.slice(0, 2)}/${dg.slice(2)}` : dg; }
     previaInv();
   });
+  if (lista === 'rf') aplicarRentInv();
   previaInv();
   m.querySelector('input')?.focus();
+}
+/** Mostra só os campos do tipo de rentabilidade escolhido (e ajusta o rótulo da taxa). */
+function aplicarRentInv() {
+  const r = $('#invRent .on')?.dataset.v || 'pre';
+  $('#fundoModal').querySelectorAll('[data-rent]').forEach(el => el.hidden = !el.dataset.rent.split(' ').includes(r));
+  const lb = $('#fundoModal label[for=inv_taxa]'); if (lb) lb.textContent = r === 'hibrido' ? 'IPCA + taxa ao ano (%)' : 'Taxa ao ano (%)';
 }
 function lerFormInv() {
   const m = $('#fundoModal .inv-m'); if (!m) return null;
@@ -3126,10 +3212,18 @@ function lerFormInv() {
   m.querySelectorAll('[data-inv]').forEach(el => {
     const k = el.dataset.inv, val = el.value.trim();
     if (['quantidade', 'precoMedio', 'precoAtual', 'precoAlvo', 'aplicado', 'valorHoje', 'valor'].includes(k)) o[k] = val === '' ? null : paraNumero(val);
+    else if (['taxa', 'percentual'].includes(k)) o[k] = val === '' ? null : paraNumero(val.replace('%', ''));
+    else if (['aplicadoEm', 'vencimento'].includes(k)) { const mm = val.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); o[k] = mm ? `${mm[3]}-${mm[2]}-${mm[1]}` : null; }
     else if (k === 'dataCompra') { const mm = val.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); o[k] = mm ? `${mm[3]}-${mm[2]}-${mm[1]}` : null; }
     else if (['ate', 'vence', 'inicio'].includes(k)) o[k] = /^\d{4}-\d{2}$/.test(val) ? val : null;
     else o[k] = k === 'codigo' ? val.toUpperCase() : val;
   });
+  if (lista === 'rf') {
+    o.rentabilidade = $('#invRent .on')?.dataset.v || 'pre';
+    if (o.rentabilidade !== 'pos') { o.percentual = null; o.indexador = o.rentabilidade === 'hibrido' ? 'IPCA' : null; }
+    if (o.rentabilidade === 'pos') o.taxa = null;
+    o.vence = o.vencimento ? o.vencimento.slice(0, 7) : null;
+  }
   return { lista, id: m.dataset.id, de: m.dataset.de, o };
 }
 function previaInv() {
@@ -3143,9 +3237,13 @@ function previaInv() {
   } else if (lista === 'rvQuer' && o.quantidade != null && (o.precoAtual ?? o.precoAlvo) != null) {
     const c = arredInv(o.quantidade * (o.precoAtual ?? o.precoAlvo));
     h = `Vai custar: <b>${moedaFmt(c, o.moeda)}</b>${emR(c)}${o.precoAtual != null && o.precoAlvo != null ? (o.precoAtual <= o.precoAlvo ? ' · <span class="inv-up">chegou no preço</span>' : ` · falta cair ${pctFmt(Math.round((o.precoAtual - o.precoAlvo) / o.precoAtual * 1000) / 10)}`) : ''}`;
-  } else if (lista === 'rf' && (o.valorHoje ?? o.aplicado) != null) {
-    const t = o.valorHoje ?? o.aplicado, r = o.valorHoje != null && o.aplicado != null ? arredInv(o.valorHoje - o.aplicado) : null;
-    h = `Conta no total: <b>${moedaFmt(t, o.moeda)}</b>${emR(t)}${r != null ? ` · rendeu ${resultadoInv({ resultado: r, pct: o.aplicado ? Math.round(r / o.aplicado * 1000) / 10 : null }, o.moeda)}` : ''}`;
+  } else if (lista === 'rf') {
+    const e = estimarInv(o, I.premissas), P = I.premissas, partes = [];
+    if (e.prazoDias != null && e.prazoDias > 0) { const a = Math.floor(e.prazoDias / 365), mm = Math.round((e.prazoDias % 365) / 30.4); partes.push(`Prazo: <b>${[a ? a + (a === 1 ? ' ano' : ' anos') : '', mm ? mm + (mm === 1 ? ' mês' : ' meses') : ''].filter(Boolean).join(' e ') || e.prazoDias + ' dias'}</b>`); }
+    if (o.rentabilidade === 'pos') partes.push(P.cdi != null ? (e.taxaAnual != null ? `Com CDI de ${pctFmt(P.cdi)}: rende <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>` : '') : 'Informe o CDI nas premissas para estimar');
+    if (o.rentabilidade === 'hibrido') partes.push(P.ipca != null ? (e.taxaAnual != null ? `Com IPCA de ${pctFmt(P.ipca)}: rende <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>${o.taxa != null ? ` (${pctFmt(o.taxa)} acima da inflação)` : ''}` : '') : 'Informe o IPCA nas premissas para estimar');
+    if (e.bruto != null) partes.push(`No vencimento: <b>${moedaFmt(e.bruto, o.moeda)}</b> bruto${e.liquido != null && !e.isento ? ` · <b>${moedaFmt(e.liquido, o.moeda)}</b> líquido (IR ${String(e.ir).replace('.', ',')}%)` : e.isento ? ' (isenta de IR)' : ''}`);
+    h = partes.filter(Boolean).join('. ') + (partes.filter(Boolean).length ? '.' : '');
   }
   el.innerHTML = h; el.hidden = !h;
 }
@@ -3160,6 +3258,14 @@ async function acaoInvestimento(a, el) {
   if (a === 'inv-novo') { modalInvestimento(el.dataset.lista); return true; }
   if (a === 'inv-editar') { modalInvestimento(el.dataset.lista, el.dataset.id); return true; }
   if (a === 'inv-trocar') { const f = lerFormInv(); modalInvestimento(el.dataset.lista, null, null); const n = $('#fundoModal .inv-m'); if (f) { n.querySelectorAll('[data-inv]').forEach(x => { const val = f.o[x.dataset.inv]; if (val != null && x.tagName === 'INPUT' && x.type === 'text' && typeof val === 'string') x.value = val; }); if (f.o.moeda === 'USD') { $('#invMoeda [data-v="USD"]').classList.add('on'); $('#invMoeda [data-v="BRL"]').classList.remove('on'); } previaInv(); } return true; }
+  if (a === 'inv-rent') { $('#invRent').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); aplicarRentInv(); previaInv(); return true; }
+  if (a === 'inv-premissas') {
+    const ler = id => { const x = $(id).value.replace('%', '').trim(); return x ? paraNumero(x) : null; };
+    const cdi = ler('#invCdi'), ipca = ler('#invIpca');
+    if ((cdi != null && !(cdi >= 0 && cdi < 100)) || (ipca != null && !(ipca > -50 && ipca < 100))) { toast('Valor inválido nas premissas.', true); return true; }
+    const I = invDe(); I.premissas = { cdi, ipca, em: hojeISO() };
+    await salvarInvestimentos(I, 'Premissas salvas.'); return true;
+  }
   if (a === 'inv-moeda') { $('#invMoeda').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); previaInv(); return true; }
   if (a === 'inv-cotacao') {
     const v = paraNumero($('#invCot').value);

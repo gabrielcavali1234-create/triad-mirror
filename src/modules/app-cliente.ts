@@ -7,7 +7,7 @@
 // CPF, e-mail ou documentos.
 // ══════════════════════════════════════════════════════════════════════════
 import { situacaoDivida } from './dividas';
-import { resumirInvestimentos, normalizarInvestimentos, Moeda } from './investimentos';
+import { resumirInvestimentos, normalizarInvestimentos, textoRentabilidade, Moeda } from './investimentos';
 import { resumirJornada, sistemaDaFicha, ResumoJornada } from './jornada';
 import { Lancamento, somarMeses } from './consolidacao';
 import { BasePlano, PlanoConfig, simular } from './plano';
@@ -136,7 +136,7 @@ export interface InvestimentosApp {
     total: number; totalRV: number; totalRF: number; totalDolar: number; totalDolarReais: number;
     rv: { codigo: string; nome: string; tipo: string; moeda: Moeda; quantidade: number | null; total: number | null; investido: number | null; resultado: number | null; pct: number | null }[];
     rvQuer: { codigo: string; nome: string; moeda: Moeda; quantidade: number | null; precoAlvo: number | null; noPreco: boolean | null; ate: string | null }[];
-    rf: { nome: string; tipo: string; moeda: Moeda; instituicao: string; rende: string; valor: number | null; resultado: number | null; pct: number | null; vence: string | null; liquidez: string }[];
+    rf: { nome: string; tipo: string; moeda: Moeda; instituicao: string; rende: string; rentabilidade: string | null; valor: number | null; resultado: number | null; pct: number | null; vence: string | null; vencimento: string | null; liquidez: string; noVencimento: number | null; noVencimentoLiquido: boolean }[];
     rfQuer: { nome: string; moeda: Moeda; valor: number | null; frequencia: 'mensal' | 'unica'; inicio: string | null; para: string }[];
 }
 
@@ -149,7 +149,7 @@ export function investimentosDoApp(bruto: any): InvestimentosApp | null {
         total: R.total, totalRV: R.totalRV, totalRF: R.totalRF, totalDolar: R.totalDolar, totalDolarReais: R.totalDolarReais,
         rv: I.rv.map((a, i) => ({ codigo: a.codigo, nome: a.nome, tipo: a.tipo, moeda: a.moeda, quantidade: a.quantidade, total: R.rv[i].total, investido: R.rv[i].investido, resultado: R.rv[i].resultado, pct: R.rv[i].pct })),
         rvQuer: I.rvQuer.map((d, i) => ({ codigo: d.codigo, nome: d.nome, moeda: d.moeda, quantidade: d.quantidade, precoAlvo: d.precoAlvo, noPreco: R.rvQuer[i].noPreco, ate: d.ate })),
-        rf: I.rf.map((a, i) => ({ nome: a.nome, tipo: a.tipo, moeda: a.moeda, instituicao: a.instituicao, rende: a.rende, valor: R.rf[i].total, resultado: R.rf[i].resultado, pct: R.rf[i].pct, vence: a.vence, liquidez: a.liquidez })),
+        rf: I.rf.map((a, i) => ({ nome: a.nome, tipo: a.tipo, moeda: a.moeda, instituicao: a.instituicao, rende: textoRentabilidade(a), rentabilidade: a.rentabilidade, valor: R.rf[i].total, resultado: R.rf[i].resultado, pct: R.rf[i].pct, vence: a.vence, vencimento: a.vencimento, liquidez: a.liquidez, noVencimento: R.rfEstimativas[i].liquido ?? R.rfEstimativas[i].bruto, noVencimentoLiquido: R.rfEstimativas[i].liquido != null })),
         rfQuer: I.rfQuer.map(p => ({ nome: p.nome, moeda: p.moeda, valor: p.valor, frequencia: p.frequencia, inicio: p.inicio, para: p.para }))
     };
 }

@@ -24,16 +24,28 @@ export interface DesejoRV {
     id: string; codigo: string; nome: string; tipo: typeof TIPOS_RV[number]; moeda: Moeda;
     quantidade: number | null; precoAlvo: number | null; precoAtual: number | null; ate: string | null;   // YYYY-MM
 }
+export const RENTABILIDADES = ['pre', 'pos', 'hibrido'] as const;
+export type Rentabilidade = typeof RENTABILIDADES[number];
 export interface AplicacaoRF {
-    id: string; nome: string; tipo: typeof TIPOS_RF[number]; moeda: Moeda; instituicao: string; rende: string;
-    aplicado: number | null; valorHoje: number | null; vence: string | null; liquidez: string;              // vence YYYY-MM
+    id: string; nome: string; tipo: typeof TIPOS_RF[number]; moeda: Moeda; instituicao: string;
+    rende: string;                                      // texto livre (aplicações antigas, sem tipo de rentabilidade)
+    rentabilidade: Rentabilidade | null;                // pré-fixado / pós-fixado / híbrido
+    taxa: number | null;                                // pré: % ao ano · híbrido: + % ao ano acima do índice
+    indexador: 'CDI' | 'SELIC' | 'IPCA' | null;         // pós: CDI/Selic · híbrido: IPCA
+    percentual: number | null;                          // pós: % do indexador (ex.: 110)
+    aplicadoEm: string | null;                          // YYYY-MM-DD
+    vencimento: string | null;                          // YYYY-MM-DD ("pode retirar em")
+    vence: string | null;                               // YYYY-MM (derivado do vencimento; aplicações antigas)
+    aplicado: number | null; valorHoje: number | null; liquidez: string;
 }
+export interface Premissas { cdi: number | null; ipca: number | null; em: string | null }   // % ao ano, digitadas
 export interface PlanoRF {
     id: string; nome: string; moeda: Moeda; valor: number | null; frequencia: 'mensal' | 'unica'; inicio: string | null; para: string;
 }
 export interface Investimentos {
     cotacaoDolar: number | null; cotacaoEm: string | null; atualizadoEm: string | null;
     rv: AtivoRV[]; rvQuer: DesejoRV[]; rf: AplicacaoRF[]; rfQuer: PlanoRF[];
+    premissas: Premissas;
 }
 
 export const arred = (n: number) => Math.round((n + Math.sign(n) * Number.EPSILON) * 100) / 100;
@@ -52,7 +64,22 @@ const mesOk = (x: any) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(x || '')) ? Stri
 const idOk = (x: any, pref: string, i: number) => texto(x, 40).replace(/[^\w-]/g, '') || `${pref}-${Date.now().toString(36)}${i}`;
 
 export function investimentosVazio(): Investimentos {
-    return { cotacaoDolar: null, cotacaoEm: null, atualizadoEm: null, rv: [], rvQuer: [], rf: [], rfQuer: [] };
+    return { cotacaoDolar: null, cotacaoEm: null, atualizadoEm: null, rv: [], rvQuer: [], rf: [], rfQuer: [], premissas: { cdi: null, ipca: null, em: null } };
+}
+
+/** Campos de rentabilidade de uma aplicação de renda fixa (validados conforme o tipo). */
+function rentabilidadeDe(a: any) {
+    const r: Rentabilidade | null = (RENTABILIDADES as readonly string[]).includes(a?.rentabilidade) ? a.rentabilidade : null;
+    const vencimento = dataOk(a?.vencimento) || (mesOk(a?.vence) ? `${a.vence}-01` : null);
+    return {
+        rentabilidade: r,
+        taxa: r === 'pre' || r === 'hibrido' ? numero(a?.taxa, 4) : null,
+        indexador: (r === 'pos' ? (a?.indexador === 'SELIC' ? 'SELIC' : 'CDI') : r === 'hibrido' ? 'IPCA' : null) as AplicacaoRF['indexador'],
+        percentual: r === 'pos' ? numero(a?.percentual, 2) : null,
+        aplicadoEm: dataOk(a?.aplicadoEm),
+        vencimento,
+        vence: vencimento ? vencimento.slice(0, 7) : null
+    };
 }
 
 /** Valida o que veio da tela. Item sem nome/código é descartado; campo inválido vira vazio. */
@@ -77,7 +104,7 @@ export function normalizarInvestimentos(v: any): Investimentos {
         if (!nome) return [];
         return [{ id: idOk(a?.id, 'rf', i), nome, tipo: umDe(TIPOS_RF, a?.tipo, 'outro'), moeda: umDe(MOEDAS, a?.moeda, 'BRL'),
             instituicao: texto(a?.instituicao, 60), rende: texto(a?.rende, 60), aplicado: numero(a?.aplicado), valorHoje: numero(a?.valorHoje),
-            vence: mesOk(a?.vence), liquidez: texto(a?.liquidez, 60) }];
+            liquidez: texto(a?.liquidez, 60), ...rentabilidadeDe(a) }];
     }).slice(0, 200);
     const rfQuer: PlanoRF[] = lista(v.rfQuer).flatMap((a: any, i: number) => {
         const nome = texto(a?.nome, 80);
@@ -86,12 +113,58 @@ export function normalizarInvestimentos(v: any): Investimentos {
             frequencia: (a?.frequencia === 'mensal' ? 'mensal' : 'unica') as PlanoRF['frequencia'], inicio: mesOk(a?.inicio), para: texto(a?.para, 120) }];
     }).slice(0, 100);
     const cot = numero(v.cotacaoDolar, 4);
-    return { cotacaoDolar: cot && cot > 0 ? cot : null, cotacaoEm: dataOk(v.cotacaoEm), atualizadoEm: dataOk(v.atualizadoEm), rv, rvQuer, rf, rfQuer };
+    const pr = v.premissas || {};
+    const premissas: Premissas = { cdi: numero(pr.cdi, 4), ipca: numero(pr.ipca, 4), em: dataOk(pr.em) };
+    return { cotacaoDolar: cot && cot > 0 ? cot : null, cotacaoEm: dataOk(v.cotacaoEm), atualizadoEm: dataOk(v.atualizadoEm), rv, rvQuer, rf, rfQuer, premissas };
+}
+
+// ─── Renda fixa: rentabilidade, prazo e quanto vale no vencimento ─────────
+const ISENTOS_IR = ['lci_lca', 'cri_cra', 'poupanca'];
+const SEM_IR_TABELA = ['previdencia', 'fundo', 'conta_dolar'];   // IR próprio (come-cotas, tabela da previdência…): mostra só o bruto
+/** Alíquota de IR pela tabela regressiva, pelo prazo total da aplicação. */
+export function aliquotaIR(dias: number): number { return dias <= 180 ? 22.5 : dias <= 360 ? 20 : dias <= 720 ? 17.5 : 15; }
+const diasEntre = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+/** Rentabilidade efetiva ao ano (%), sem arredondar, com as premissas digitadas. Pós usa dias úteis (252). */
+export function taxaAnual(a: AplicacaoRF, p: Premissas): number | null {
+    if (a.rentabilidade === 'pre') return a.taxa;
+    if (a.rentabilidade === 'pos') {
+        if (p.cdi == null || a.percentual == null) return null;
+        const d = Math.pow(1 + p.cdi / 100, 1 / 252) - 1;
+        return (Math.pow(1 + d * a.percentual / 100, 252) - 1) * 100;
+    }
+    if (a.rentabilidade === 'hibrido') {
+        if (p.ipca == null || a.taxa == null) return null;
+        return ((1 + p.ipca / 100) * (1 + a.taxa / 100) - 1) * 100;
+    }
+    return null;
+}
+export interface EstimativaRF { taxaAnual: number | null; prazoDias: number | null; bruto: number | null; ir: number | null; liquido: number | null; isento: boolean; soBruto: boolean }
+/** Quanto vale no vencimento se ficar até o fim: aplicado × (1 + taxa)^(dias/365), menos IR sobre o ganho. */
+export function estimarVencimento(a: AplicacaoRF, p: Premissas): EstimativaRF {
+    const tx = taxaAnual(a, p), t = tx, isento = ISENTOS_IR.includes(a.tipo), soBruto = SEM_IR_TABELA.includes(a.tipo);
+    const prazoDias = a.aplicadoEm && a.vencimento ? diasEntre(a.aplicadoEm, a.vencimento) : null;
+    const taxaMostrar = tx == null ? null : Math.round(tx * 100 + 1e-7) / 100;
+    if (t == null || a.aplicado == null || prazoDias == null || prazoDias <= 0) return { taxaAnual: taxaMostrar, prazoDias, bruto: null, ir: null, liquido: null, isento, soBruto };
+    const bruto = arred(a.aplicado * Math.pow(1 + t / 100, prazoDias / 365));
+    const ir = isento || soBruto ? null : aliquotaIR(prazoDias);
+    const liquido = soBruto ? null : arred(bruto - (ir ? (bruto - a.aplicado) * ir / 100 : 0));
+    return { taxaAnual: taxaMostrar, prazoDias, bruto, ir, liquido, isento, soBruto };
+}
+/** Texto da rentabilidade: "13,20% ao ano", "110% do CDI", "IPCA + 7%". */
+export function textoRentabilidade(a: AplicacaoRF): string {
+    const f = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    if (a.rentabilidade === 'pre' && a.taxa != null) return `${f(a.taxa)}% ao ano`;
+    if (a.rentabilidade === 'pos' && a.percentual != null) return `${a.percentual.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% do ${a.indexador === 'SELIC' ? 'Selic' : 'CDI'}`;
+    if (a.rentabilidade === 'hibrido' && a.taxa != null) return `IPCA + ${f(a.taxa)}%`;
+    return a.rende || '';
 }
 
 export interface LinhaCalc { id: string; moeda: Moeda; total: number | null; investido: number | null; resultado: number | null; pct: number | null; emReais: number | null }
 export interface ResumoInvestimentos {
     rv: LinhaCalc[]; rf: LinhaCalc[];
+    rfEstimativas: EstimativaRF[];
+    rfPorTipo: { tipo: Rentabilidade | 'sem'; total: number; pct: number | null; n: number }[];   // em reais
+    rfNoVencimento: number | null;                             // soma das estimativas líquidas (em reais), se houver
     rvQuer: { id: string; custo: number | null; custoReais: number | null; noPreco: boolean | null; faltaCairPct: number | null }[];
     totalRV: number; totalRF: number; total: number;          // em reais (itens em dólar sem cotação ficam de fora: ver semCotacao)
     totalDolar: number; totalDolarReais: number;               // tudo que está em dólar
@@ -134,8 +207,17 @@ export function resumirInvestimentos(inv: Investimentos | null | undefined): Res
     const dol = [...rv, ...rf].filter(l => l.moeda === 'USD');
     const totalDolar = soma(dol.map(l => l.total)), totalDolarReais = soma(dol.map(l => l.emReais));
     const resRV = rv.filter(l => l.resultado != null && (l.moeda === 'BRL' || cot));
+    const premissas = I.premissas || { cdi: null, ipca: null, em: null };
+    const rfEstimativas = I.rf.map(a => estimarVencimento(a, premissas));
+    const rfPorTipo = (['pre', 'pos', 'hibrido', 'sem'] as const).map(tp => {
+        const idx = I.rf.map((a, i) => i).filter(i => (I.rf[i].rentabilidade || 'sem') === tp);
+        const total = soma(idx.map(i => rf[i].emReais));
+        return { tipo: tp, total, pct: pctDe(total, totalRF), n: idx.length };
+    }).filter(x => x.n > 0);
+    const venc = I.rf.map((a, i) => ({ a, e: rfEstimativas[i] })).filter(x => (x.e.liquido ?? x.e.bruto) != null);
+    const rfNoVencimento = venc.length ? soma(venc.map(x => emReais((x.e.liquido ?? x.e.bruto)!, x.a.moeda))) : null;
     return {
-        rv, rf, rvQuer, totalRV, totalRF, total, totalDolar, totalDolarReais,
+        rv, rf, rvQuer, rfEstimativas, rfPorTipo, rfNoVencimento, totalRV, totalRF, total, totalDolar, totalDolarReais,
         resultadoRV: resRV.length ? soma(resRV.map(l => emReais(l.resultado, l.moeda))) : null,
         semCotacao, pesoRV: pctDe(totalRV, total), pesoRF: pctDe(totalRF, total), pesoDolar: pctDe(totalDolarReais, total),
         vazio: !I.rv.length && !I.rf.length && !I.rvQuer.length && !I.rfQuer.length

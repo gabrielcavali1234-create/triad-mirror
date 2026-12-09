@@ -58,7 +58,7 @@ app.get('/api/mirror/health', (_req, res) => {
         ok: true,
         servico: 'TRIAD Mirror',
         versao: '0.2.0',
-        atualizacao: '09/12/2026 · Renda em moeda estrangeira (dólar, euro…) com cotação manual',
+        atualizacao: '09/12/2026 · Renda fixa: pré, pós e híbrido, com prazo e valor no vencimento',
         anthropicConfigurado: !!process.env.ANTHROPIC_API_KEY,
         supabaseConfigurado: !!supabaseAdmin,
         acessoProtegido: !!process.env.MIRROR_ACCESS_KEY,
