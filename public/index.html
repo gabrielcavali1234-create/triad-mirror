@@ -1386,7 +1386,7 @@ function desenharCliente() {
   const concluida = analise.status === 'concluida';
   const fi = cliente.ficha || {}, idade = idadeDe(fi.nascimento);
   const objs = (fi.objetivos || []).map(o => o.descricao).filter(Boolean);
-  const info = [cliente.cpf ? 'CPF ' + esc(cliente.cpf) : '', idade != null ? idade + ' anos' : '', fi.profissao ? esc(fi.profissao) : '', cliente.telefone ? esc(cliente.telefone) : '', cliente.renda_declarada ? 'Renda declarada ' + brl(cliente.renda_declarada) : '',
+  const info = [cliente.cpf ? 'CPF ' + esc(cliente.cpf) : '', idade != null ? idade + ' anos' : '', fi.profissao ? esc(fi.profissao) : '', cliente.telefone ? esc(cliente.telefone) : '', cliente.renda_declarada ? 'Renda declarada ' + brl(cliente.renda_declarada) + (textoRendaFora(fi, true) ? ' (' + esc(textoRendaFora(fi, true).split(' · ')[0]) + ')' : '') : '',
     objs.length ? (objs.length > 1 ? 'Objetivos: ' : 'Objetivo: ') + esc(objs.join(', ')) : cliente.objetivo ? 'Objetivo: ' + esc(cliente.objetivo) : ''].filter(Boolean).join(' · ');
 
   const chipsDocs = documentos.map(d => {
@@ -1510,7 +1510,7 @@ function pfSobre() {
   const L = [
     ['Profissão', fi.profissao ? esc(fi.profissao) : ''],
     ['Nascimento', fi.nascimento ? dataCompleta(fi.nascimento) : ''],
-    ['Renda', R.renda ? brl0(R.renda) + (FORMA_RENDA_TXT[fi.formaRenda] ? ' · ' + FORMA_RENDA_TXT[fi.formaRenda] : '') + (R.rendaFonte === 'extrato' ? ' <span class="fraco">(extrato)</span>' : '') : ''],
+    ['Renda', R.renda ? (rendaFora(fi) && fi.rendaOriginal && R.rendaFonte !== 'extrato' ? `${simboloMoeda(fi.rendaMoeda)} ${Number(fi.rendaOriginal).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} = ` : '') + brl0(R.renda) + (FORMA_RENDA_TXT[fi.formaRenda] ? ' · ' + FORMA_RENDA_TXT[fi.formaRenda] : '') + (R.rendaFonte === 'extrato' ? ' <span class="fraco">(extrato)</span>' : '') + (rendaFora(fi) && fi.rendaCotacao && R.rendaFonte !== 'extrato' ? `<small class="fc-conv">cotação R$ ${Number(fi.rendaCotacao).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}${fi.rendaCotacaoEm ? ' em ' + fi.rendaCotacaoEm.split('-').reverse().join('/') : ''}</small>` : '') : ''],
     ['Outras rendas', fi.outrasRendas ? brl0(fi.outrasRendas) : ''],
     ['Dependentes', fi.dependentes != null ? String(fi.dependentes) : ''],
     ['Reserva hoje', fi.reservaAtual != null ? brl0(fi.reservaAtual) : ''],
