@@ -17,6 +17,19 @@ function valorMoeda(v: any, casas: number): number | null {
     if (!Number.isFinite(n) || n <= 0) return null;
     const f = 10 ** casas; return Math.round(Math.min(n, 1e12) * f) / f;
 }
+export const MOEDAS_FORA = ['USD', 'AUD', 'EUR', 'GBP', 'CAD'] as const;
+export type MoedaFora = typeof MOEDAS_FORA[number];
+/** Cotações do cliente (R$ por 1 unidade), digitadas pela consultora. Um lugar só para o sistema todo. */
+export type Cotacoes = Partial<Record<MoedaFora, { valor: number; em: string | null }>>;
+const arredF = (n: number) => Math.round((n + Math.sign(n) * Number.EPSILON) * 100) / 100;
+/** Valor em reais de um valor em outra moeda (null = sem cotação). */
+export function emReaisDe(moeda: string | null | undefined, original: number | null, cot: Cotacoes): number | null {
+    if (original == null) return null;
+    if (!moeda || moeda === 'BRL') return original;
+    const c = cot[moeda as MoedaFora]?.valor;
+    return c ? arredF(original * c) : null;
+}
+
 /** Renda em reais a partir da moeda estrangeira (null = renda em reais, não mexe). */
 export function rendaEmReais(f: { rendaMoeda?: string; rendaOriginal?: number | null; rendaCotacao?: number | null } | null | undefined): number | null {
     if (!f || !f.rendaMoeda || f.rendaMoeda === 'BRL' || !f.rendaOriginal || !f.rendaCotacao) return null;
@@ -44,8 +57,10 @@ export interface AporteDivida { data: string; valor: number; obs: string }
 export interface Objetivo {
     tipo: typeof TIPOS_OBJETIVO[number];
     descricao: string;
-    valor: number | null;
+    valor: number | null;              // em reais (convertido pela cotação, se a moeda não for real)
     prazo: string | null;              // YYYY-MM
+    moeda?: MoedaRenda;                // moeda em que a meta foi informada
+    original?: number | null;          // valor na moeda informada
 }
 
 export interface Ficha {
@@ -53,8 +68,11 @@ export interface Ficha {
     profissao: string;
     formaRenda: typeof FORMAS_RENDA[number] | null;
     dependentes: number | null;        // pessoas que dependem da renda, além do cliente
-    outrasRendas: number | null;
-    reservaAtual: number | null;
+    outrasRendas: number | null;       // em reais
+    reservaAtual: number | null;       // em reais
+    outrasRendasMoeda: MoedaRenda; outrasRendasOriginal: number | null;   // valor na moeda informada
+    reservaAtualMoeda: MoedaRenda; reservaAtualOriginal: number | null;
+    cotacoes: Cotacoes;
     semDividas: boolean;               // marcou "nenhuma" (diferente de não ter respondido)
     dividas: Divida[];
     objetivos: Objetivo[];
@@ -118,6 +136,20 @@ const umDe = <T extends readonly string[]>(lista: T, v: any): T[number] | null =
 export function normalizarFicha(v: any, agora = new Date()): Ficha {
     const nasc = /^\d{4}-\d{2}-\d{2}$/.test(String(v?.nascimento || '')) ? String(v.nascimento) : null;
     const nascOk = nasc && nasc >= '1900-01-01' && nasc <= agora.toISOString().slice(0, 10) ? nasc : null;
+    // ── cotações: um lugar só. Migra as antigas (cotação da renda e do dólar dos investimentos). ──
+    const moedaOk = (m: any): MoedaRenda => (MOEDAS_RENDA as readonly string[]).includes(m) ? m : 'BRL';
+    const dataCot = (x: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : null;
+    const cotacoes: Cotacoes = {};
+    for (const m of MOEDAS_FORA) { const c = v?.cotacoes?.[m]; const val = valorMoeda(c?.valor ?? c, 4); if (val) cotacoes[m] = { valor: val, em: dataCot(c?.em) }; }
+    if (moedaOk(v?.rendaMoeda) !== 'BRL' && !cotacoes[v.rendaMoeda as MoedaFora]) { const val = valorMoeda(v?.rendaCotacao, 4); if (val) cotacoes[v.rendaMoeda as MoedaFora] = { valor: val, em: dataCot(v?.rendaCotacaoEm) }; }
+    if (!cotacoes.USD) { const val = valorMoeda(v?.investimentos?.cotacaoDolar, 4); if (val) cotacoes.USD = { valor: val, em: dataCot(v?.investimentos?.cotacaoEm) }; }
+    const outrasRendasMoeda = moedaOk(v?.outrasRendasMoeda), reservaAtualMoeda = moedaOk(v?.reservaAtualMoeda);
+    const outrasRendasOriginal = outrasRendasMoeda === 'BRL' ? null : valorMoeda(v?.outrasRendasOriginal, 2);
+    const reservaAtualOriginal = reservaAtualMoeda === 'BRL' ? null : valorMoeda(v?.reservaAtualOriginal, 2);
+    const rendaMoeda = moedaOk(v?.rendaMoeda), cotRenda = rendaMoeda !== 'BRL' ? cotacoes[rendaMoeda as MoedaFora] : undefined;
+    const invBruto = normalizarInvestimentos(v?.investimentos);
+    const investimentos = { ...invBruto, cotacaoDolar: cotacoes.USD?.valor ?? null, cotacaoEm: cotacoes.USD?.em ?? null,
+        cotacoes: Object.fromEntries(MOEDAS_FORA.filter(m => cotacoes[m]).map(m => [m, cotacoes[m]!.valor])) };
     const dividas: Divida[] = (Array.isArray(v?.dividas) ? v.dividas : []).flatMap((d: any) => {
         const tipo = umDe(TIPOS_DIVIDA, d?.tipo);
         if (!tipo) return [];
@@ -135,7 +167,8 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
         const tipo = umDe(TIPOS_OBJETIVO, o?.tipo);
         if (!tipo) return [];
         const prazo = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(o?.prazo || '')) ? String(o.prazo) : null;
-        return [{ tipo, descricao: texto(o?.descricao, 120), valor: dinheiro(o?.valor), prazo }];
+        const moeda = moedaOk(o?.moeda), original = moeda === 'BRL' ? null : valorMoeda(o?.original, 2);
+        return [{ tipo, descricao: texto(o?.descricao, 120), valor: moeda === 'BRL' ? dinheiro(o?.valor) : emReaisDe(moeda, original, cotacoes), prazo, moeda, original }];
     }).slice(0, 3);
     const lgpd = !!v?.lgpd;
     const notas: Nota[] = (Array.isArray(v?.notas) ? v.notas : []).flatMap((n: any) => {
@@ -175,8 +208,10 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
         profissao: texto(v?.profissao, 120),
         formaRenda: umDe(FORMAS_RENDA, v?.formaRenda),
         dependentes: inteiro(v?.dependentes, 20),
-        outrasRendas: dinheiro(v?.outrasRendas),
-        reservaAtual: dinheiro(v?.reservaAtual),
+        outrasRendas: outrasRendasMoeda === 'BRL' ? dinheiro(v?.outrasRendas) : emReaisDe(outrasRendasMoeda, outrasRendasOriginal, cotacoes),
+        reservaAtual: reservaAtualMoeda === 'BRL' ? dinheiro(v?.reservaAtual) : emReaisDe(reservaAtualMoeda, reservaAtualOriginal, cotacoes),
+        outrasRendasMoeda, outrasRendasOriginal, reservaAtualMoeda, reservaAtualOriginal,
+        cotacoes,
         semDividas: !!v?.semDividas && !dividas.length,
         dividas,
         objetivos,
@@ -194,11 +229,11 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
         },
         atas,
         calendario: normalizarConfig(v?.calendario),
-        investimentos: normalizarInvestimentos(v?.investimentos),
-        rendaMoeda: (MOEDAS_RENDA as readonly string[]).includes(v?.rendaMoeda) ? v.rendaMoeda : 'BRL',
-        rendaOriginal: v?.rendaMoeda && v.rendaMoeda !== 'BRL' ? valorMoeda(v?.rendaOriginal, 2) : null,
-        rendaCotacao: v?.rendaMoeda && v.rendaMoeda !== 'BRL' ? valorMoeda(v?.rendaCotacao, 4) : null,
-        rendaCotacaoEm: v?.rendaMoeda && v.rendaMoeda !== 'BRL' && /^\d{4}-\d{2}-\d{2}$/.test(v?.rendaCotacaoEm || '') ? v.rendaCotacaoEm : null,
+        investimentos,
+        rendaMoeda,
+        rendaOriginal: rendaMoeda !== 'BRL' ? valorMoeda(v?.rendaOriginal, 2) : null,
+        rendaCotacao: rendaMoeda !== 'BRL' ? (cotRenda?.valor ?? null) : null,          // vem das cotações do cliente
+        rendaCotacaoEm: rendaMoeda !== 'BRL' ? (cotRenda?.em ?? null) : null,
         jornada: normalizarJornada(v?.jornada),
         senhasPdf: Array.isArray(v?.senhasPdf) ? v.senhasPdf.filter((x: any) => typeof x === 'string' && /^v1:[A-Za-z0-9+/=]{20,400}$/.test(x)).slice(-10) : []
     };

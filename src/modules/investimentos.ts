@@ -13,7 +13,7 @@
 
 export const TIPOS_RV = ['acao', 'fii', 'etf', 'bdr', 'acao_exterior', 'etf_exterior', 'reit', 'cripto', 'outro'] as const;
 export const TIPOS_RF = ['cdb', 'tesouro', 'lci_lca', 'cri_cra', 'debenture', 'poupanca', 'previdencia', 'fundo', 'conta_dolar', 'outro'] as const;
-export const MOEDAS = ['BRL', 'USD'] as const;
+export const MOEDAS = ['BRL', 'USD', 'AUD', 'EUR', 'GBP', 'CAD'] as const;
 export type Moeda = typeof MOEDAS[number];
 
 export interface AtivoRV {
@@ -46,6 +46,7 @@ export interface Investimentos {
     cotacaoDolar: number | null; cotacaoEm: string | null; atualizadoEm: string | null;
     rv: AtivoRV[]; rvQuer: DesejoRV[]; rf: AplicacaoRF[]; rfQuer: PlanoRF[];
     premissas: Premissas;
+    cotacoes?: Partial<Record<Moeda, number>>;   // R$ por unidade, vindas das cotações do cliente (ficha.cotacoes)
 }
 
 export const arred = (n: number) => Math.round((n + Math.sign(n) * Number.EPSILON) * 100) / 100;
@@ -115,7 +116,10 @@ export function normalizarInvestimentos(v: any): Investimentos {
     const cot = numero(v.cotacaoDolar, 4);
     const pr = v.premissas || {};
     const premissas: Premissas = { cdi: numero(pr.cdi, 4), ipca: numero(pr.ipca, 4), em: dataOk(pr.em) };
-    return { cotacaoDolar: cot && cot > 0 ? cot : null, cotacaoEm: dataOk(v.cotacaoEm), atualizadoEm: dataOk(v.atualizadoEm), rv, rvQuer, rf, rfQuer, premissas };
+    const cotacoes: Partial<Record<Moeda, number>> = {};
+    for (const m of MOEDAS) if (m !== 'BRL') { const c = numero(v.cotacoes?.[m], 4); if (c && c > 0) cotacoes[m] = c; }
+    if (!cotacoes.USD && cot && cot > 0) cotacoes.USD = cot;
+    return { cotacaoDolar: cot && cot > 0 ? cot : null, cotacaoEm: dataOk(v.cotacaoEm), atualizadoEm: dataOk(v.atualizadoEm), rv, rvQuer, rf, rfQuer, premissas, cotacoes };
 }
 
 // ─── Renda fixa: rentabilidade, prazo e quanto vale no vencimento ─────────
@@ -167,9 +171,11 @@ export interface ResumoInvestimentos {
     rfNoVencimento: number | null;                             // soma das estimativas líquidas (em reais), se houver
     rvQuer: { id: string; custo: number | null; custoReais: number | null; noPreco: boolean | null; faltaCairPct: number | null }[];
     totalRV: number; totalRF: number; total: number;          // em reais (itens em dólar sem cotação ficam de fora: ver semCotacao)
-    totalDolar: number; totalDolarReais: number;               // tudo que está em dólar
+    totalDolar: number; totalDolarReais: number;               // tudo que está em dólar americano
+    porMoeda: { moeda: Moeda; total: number; emReais: number; cotacao: number | null; semCotacao: boolean }[];   // cada moeda estrangeira
+    totalForaReais: number; pesoFora: number | null;           // tudo que não está em reais
     resultadoRV: number | null;                                // em reais
-    semCotacao: boolean;                                       // há item em dólar e não há cotação
+    semCotacao: boolean;                                       // há item em moeda estrangeira sem cotação
     pesoRV: number | null; pesoRF: number | null; pesoDolar: number | null;   // % do total
     vazio: boolean;
 }
@@ -179,20 +185,20 @@ const pctDe = (a: number, b: number) => b > 0 ? Math.round((a / b) * 1000) / 10 
 /** Totais da carteira. Valores em centavos; o que é em dólar vira reais pela cotação digitada. */
 export function resumirInvestimentos(inv: Investimentos | null | undefined): ResumoInvestimentos {
     const I = inv || investimentosVazio();
-    const cot = I.cotacaoDolar;
-    const emReais = (v: number | null, m: Moeda) => v == null ? null : m === 'BRL' ? v : cot ? arred(v * cot) : null;
+    const taxa = (m: Moeda): number | null => m === 'BRL' ? 1 : (I.cotacoes?.[m] ?? (m === 'USD' ? I.cotacaoDolar : null)) || null;
+    const emReais = (v: number | null, m: Moeda) => { if (v == null) return null; if (m === 'BRL') return v; const t = taxa(m); return t ? arred(v * t) : null; };
     let semCotacao = false;
     const rv: LinhaCalc[] = I.rv.map(a => {
         const total = a.quantidade != null && a.precoAtual != null ? arred(a.quantidade * a.precoAtual) : null;
         const investido = a.quantidade != null && a.precoMedio != null ? arred(a.quantidade * a.precoMedio) : null;
         const resultado = total != null && investido != null ? arred(total - investido) : null;
-        if (a.moeda === 'USD' && !cot && total != null) semCotacao = true;
+        if (a.moeda !== 'BRL' && !taxa(a.moeda) && total != null) semCotacao = true;
         return { id: a.id, moeda: a.moeda, total, investido, resultado, pct: resultado != null && investido ? Math.round((resultado / investido) * 1000) / 10 : null, emReais: emReais(total, a.moeda) };
     });
     const rf: LinhaCalc[] = I.rf.map(a => {
         const total = a.valorHoje ?? a.aplicado ?? null;
         const resultado = a.valorHoje != null && a.aplicado != null ? arred(a.valorHoje - a.aplicado) : null;
-        if (a.moeda === 'USD' && !cot && total != null) semCotacao = true;
+        if (a.moeda !== 'BRL' && !taxa(a.moeda) && total != null) semCotacao = true;
         return { id: a.id, moeda: a.moeda, total, investido: a.aplicado, resultado, pct: resultado != null && a.aplicado ? Math.round((resultado / a.aplicado) * 1000) / 10 : null, emReais: emReais(total, a.moeda) };
     });
     const rvQuer = I.rvQuer.map(d => {
@@ -205,8 +211,14 @@ export function resumirInvestimentos(inv: Investimentos | null | undefined): Res
     const soma = (xs: (number | null)[]) => arred(xs.reduce<number>((s, x) => s + (x || 0), 0));
     const totalRV = soma(rv.map(l => l.emReais)), totalRF = soma(rf.map(l => l.emReais)), total = arred(totalRV + totalRF);
     const dol = [...rv, ...rf].filter(l => l.moeda === 'USD');
+    const fora = [...rv, ...rf].filter(l => l.moeda !== 'BRL');
+    const porMoeda = MOEDAS.filter(m => m !== 'BRL' && fora.some(l => l.moeda === m)).map(m => {
+        const ls = fora.filter(l => l.moeda === m);
+        return { moeda: m, total: soma(ls.map(l => l.total)), emReais: soma(ls.map(l => l.emReais)), cotacao: taxa(m), semCotacao: !taxa(m) };
+    });
+    const totalForaReais = soma(porMoeda.map(x => x.emReais));
     const totalDolar = soma(dol.map(l => l.total)), totalDolarReais = soma(dol.map(l => l.emReais));
-    const resRV = rv.filter(l => l.resultado != null && (l.moeda === 'BRL' || cot));
+    const resRV = rv.filter(l => l.resultado != null && !!taxa(l.moeda));
     const premissas = I.premissas || { cdi: null, ipca: null, em: null };
     const rfEstimativas = I.rf.map(a => estimarVencimento(a, premissas));
     const rfPorTipo = (['pre', 'pos', 'hibrido', 'sem'] as const).map(tp => {
@@ -217,7 +229,7 @@ export function resumirInvestimentos(inv: Investimentos | null | undefined): Res
     const venc = I.rf.map((a, i) => ({ a, e: rfEstimativas[i] })).filter(x => (x.e.liquido ?? x.e.bruto) != null);
     const rfNoVencimento = venc.length ? soma(venc.map(x => emReais((x.e.liquido ?? x.e.bruto)!, x.a.moeda))) : null;
     return {
-        rv, rf, rvQuer, rfEstimativas, rfPorTipo, rfNoVencimento, totalRV, totalRF, total, totalDolar, totalDolarReais,
+        rv, rf, rvQuer, rfEstimativas, rfPorTipo, rfNoVencimento, totalRV, totalRF, total, totalDolar, totalDolarReais, porMoeda, totalForaReais, pesoFora: pctDe(totalForaReais, total),
         resultadoRV: resRV.length ? soma(resRV.map(l => emReais(l.resultado, l.moeda))) : null,
         semCotacao, pesoRV: pctDe(totalRV, total), pesoRF: pctDe(totalRF, total), pesoDolar: pctDe(totalDolarReais, total),
         vazio: !I.rv.length && !I.rf.length && !I.rvQuer.length && !I.rfQuer.length

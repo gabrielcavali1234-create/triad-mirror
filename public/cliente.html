@@ -321,7 +321,7 @@ function blocoEventos(lista) {
 }
 function blocoMetas() {
   const pct = m => Math.max(0, Math.min(100, m.valor ? m.atual / m.valor * 100 : 0));
-  return F.futuro.metas.map(m => `<div class="meta"><div class="h"><b>${esc(m.titulo)}</b><span class="num">${m.atual >= m.valor ? '✓ concluído' : brl0(m.valor)}</span></div>
+  return F.futuro.metas.map(m => `<div class="meta"><div class="h"><b>${esc(m.titulo)}</b><span class="num">${m.atual >= m.valor ? '✓ concluído' : m.moeda ? `${valC(m.original, m.moeda)}<small style="display:block;font-weight:400;font-size:11.5px;color:var(--f)">= ${brl0(m.valor)}</small>` : brl0(m.valor)}</span></div>
     <div class="tr"><i style="width:${pct(m)}%"></i></div><em>${m.atual >= m.valor ? 'Objetivo alcançado.' : `${brl0(m.atual)} de ${brl0(m.valor)}${m.prazo ? ' · prazo ' + mc(m.prazo) : ''} · ${Math.round(pct(m))}%`}</em></div>`).join('');
 }
 function heroSobra(at, pa) {
@@ -467,7 +467,7 @@ function telaJornada() {
   const par = (rot, a, b, menorMelhor) => a == null && b == null ? '' : `<div class="jr-av"><div><small>${rot} em ${mesAC(R.inicio).replace(/\/(\d\d)(\d\d)$/, '/$2')}</small><b class="${a < 0 ? 'neg' : ''}">${brlS(a)}</b></div><span>→</span><div class="h"><small>${rot} hoje</small><b class="${b < 0 ? 'neg' : (menorMelhor ? b < a : b > a) ? 'pos' : ''}">${brlS(b)}</b></div></div>`;
   return `<h1>Sua jornada</h1><p class="at">${R.inicio ? 'Desde ' + mLongo(R.inicio) + ' com a consultoria' : 'O que mudou com a consultoria'}</p>
     ${ms.length ? `<div class="jr-big"><small>Você já ${R.mudancas.some(m => m.tipo === 'renda') && !R.mudancas.some(m => m.tipo === 'reducao' || m.tipo === 'juros') ? 'ganhou a mais' : 'economizou'}</small><b class="num">${brl(R.jaEconomizou)}</b><div>${brl(R.economiaMes)} por mês · ${brl(R.economiaAno)} por ano</div></div>
-    <h2>O que mudou</h2><div class="card">${mostrar.map(m => `<div class="item"><span><b>${esc(m.titulo)}</b><em>${m.tipo === 'unico' ? (esc(m.explicacao) || 'valor único') : `${brl(m.antes || 0)} → ${brl(m.agora || 0)}`}${m.explicacao && m.tipo !== 'unico' ? ' · ' + esc(m.explicacao) : ''}</em></span><span class="jr-e"><b>${m.tipo === 'unico' ? '+' + brl(m.valor || 0) : (m.tipo === 'renda' ? '+' : '−') + brl(Math.abs(m.economiaMes))}</b><small>${m.tipo === 'unico' ? 'uma vez' : m.tipo === 'renda' ? 'a mais por mês' : 'por mês'}</small></span></div>`).join('')}
+    <h2>O que mudou</h2><div class="card">${mostrar.map(m => `<div class="item"><span><b>${esc(m.titulo)}</b><em>${m.tipo === 'unico' ? (esc(m.explicacao) || 'valor único') : m.tipo === 'compra' ? `ia pagar ${brl(m.antes || 0)}, pagou ${brl(m.agora || 0)}` : `${brl(m.antes || 0)} → ${brl(m.agora || 0)}`}${m.explicacao && m.tipo !== 'unico' ? ' · ' + esc(m.explicacao) : ''}</em></span><span class="jr-e"><b>${m.tipo === 'unico' ? '+' + brl(m.valor || 0) : m.tipo === 'compra' ? '−' + brl(Math.abs(m.economiaUnica || 0)) : (m.tipo === 'renda' ? '+' : '−') + brl(Math.abs(m.economiaMes))}</b><small>${m.tipo === 'unico' || m.tipo === 'compra' ? 'uma vez' : m.tipo === 'renda' ? 'a mais por mês' : 'por mês'}</small></span></div>`).join('')}
       ${ms.length > 3 ? `<button class="jr-mais" data-jrtodas="1">${jrTodas ? 'Mostrar menos' : `Ver todas (${ms.length})`}</button>` : ''}</div>` : ''}
     ${C ? `<h2>Os dois caminhos</h2><div class="card">${grafJornada(R)}
       <div class="jr-leg"><span class="c">— Com a consultoria</span><span class="s">- - Se continuasse como estava</span></div></div>
@@ -478,16 +478,18 @@ function telaJornada() {
 }
 let invAba = 'rv';   // aba da tela Investimentos (renda variável / renda fixa)
 const usdC = n => 'US$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const valC = (n, m) => n == null ? '—' : m === 'USD' ? usdC(n) : brl(n);
+const SIMB_C = { BRL: 'R$', USD: 'US$', AUD: 'A$', EUR: '€', GBP: '£', CAD: 'C$' };
+const NOME_C = { USD: 'Em dólar americano', AUD: 'Em dólar australiano', EUR: 'Em euro', GBP: 'Em libra', CAD: 'Em dólar canadense' };
+const valC = (n, m) => n == null ? '—' : !m || m === 'BRL' ? brl(n) : (SIMB_C[m] || m) + ' ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pctC = p => p == null ? '' : `<small class="iv-p ${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '+' : '−'}${String(Math.abs(p)).replace('.', ',')}%</small>`;
 const dataC = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
 const qtdC = n => n == null ? '' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 8 }) + (n === 1 ? ' cota' : ' cotas');
 function telaInvestimentos() {
   const I = F.investimentos;
   if (!I) return '<h1>Seus investimentos</h1><div class="vazio"><p>A sua consultora ainda vai registrar os seus investimentos.</p></div>';
-  const tagUS = m => m === 'USD' ? ' <span class="iv-us">US$</span>' : '';
+  const tagUS = m => m && m !== 'BRL' ? ` <span class="iv-us">${SIMB_C[m] || m}</span>` : '';
   const rv = I.rv.map(a => `<div class="item"><span><b>${esc(a.codigo || a.nome)}</b>${tagUS(a.moeda)}<em>${[qtdC(a.quantidade), a.codigo ? esc(a.nome) : ''].filter(Boolean).join(' · ')}</em></span><span class="iv-n"><b>${valC(a.total, a.moeda)}</b>${pctC(a.pct)}</span></div>`).join('');
-  const rvq = I.rvQuer.map(d => `<div class="item"><span><b>${esc(d.codigo || d.nome)}</b>${tagUS(d.moeda)}<em>${[qtdC(d.quantidade), d.precoAlvo != null ? 'até ' + (d.moeda === 'USD' ? usdC(d.precoAlvo) : brl(d.precoAlvo)) : ''].filter(Boolean).join(' ')}</em></span>${d.noPreco === true ? '<span class="iv-st ok">No preço</span>' : '<span class="iv-st">Aguardando</span>'}</div>`).join('');
+  const rvq = I.rvQuer.map(d => `<div class="item"><span><b>${esc(d.codigo || d.nome)}</b>${tagUS(d.moeda)}<em>${[qtdC(d.quantidade), d.precoAlvo != null ? 'até ' + valC(d.precoAlvo, d.moeda) : ''].filter(Boolean).join(' ')}</em></span>${d.noPreco === true ? '<span class="iv-st ok">No preço</span>' : '<span class="iv-st">Aguardando</span>'}</div>`).join('');
   const rf = I.rf.map(a => `<div class="item"><span><b>${esc(a.nome)}</b>${tagUS(a.moeda)}<em>${[esc(a.rende || ''), a.vencimento ? 'pode retirar em ' + dataC(a.vencimento) : a.vence ? 'vence ' + mc(a.vence) : '', esc(a.liquidez || '')].filter(Boolean).join(' · ')}${a.noVencimento != null ? `<br>no vencimento ≈ ${valC(a.noVencimento, a.moeda)}${a.noVencimentoLiquido ? ' líquido' : ''}` : ''}</em></span><span class="iv-n"><b>${valC(a.valor, a.moeda)}</b>${pctC(a.pct)}</span></div>`).join('');
   const rfq = I.rfQuer.map(p => `<div class="item"><span><b>${esc(p.nome)}</b>${tagUS(p.moeda)}<em>${[p.frequencia === 'mensal' ? 'todo mês' : 'uma vez', p.inicio ? 'a partir de ' + mc(p.inicio) : '', esc(p.para || '')].filter(Boolean).join(' · ')}</em></span><b>${valC(p.valor, p.moeda)}</b></div>`).join('');
   const vazio = t => `<p class="at" style="margin:8px 0">${t}</p>`;
@@ -495,8 +497,8 @@ function telaInvestimentos() {
     <div class="iv-big"><small>Você tem investido</small><b class="num">${brl(I.total)}</b>
       <div class="iv-l"><span>Renda variável</span><span class="num">${brl(I.totalRV)}</span></div>
       <div class="iv-l"><span>Renda fixa</span><span class="num">${brl(I.totalRF)}</span></div>
-      ${I.totalDolar > 0 ? `<div class="iv-l"><span>Em dólar</span><span class="num">${usdC(I.totalDolar)}</span></div>` : ''}
-      ${I.semCotacao ? '<div class="iv-obs">O que está em dólar ainda não entrou no total em reais.</div>' : I.totalDolar > 0 && I.cotacaoDolar ? `<div class="iv-obs">Dólar a ${brl(I.cotacaoDolar)}${I.cotacaoEm ? ' em ' + dataC(I.cotacaoEm) : ''}</div>` : ''}</div>
+      ${(I.porMoeda || (I.totalDolar > 0 ? [{ moeda: 'USD', total: I.totalDolar }] : [])).map(x => `<div class="iv-l"><span>${NOME_C[x.moeda] || x.moeda}</span><span class="num">${valC(x.total, x.moeda)}</span></div>`).join('')}
+      ${I.semCotacao ? '<div class="iv-obs">Parte do que está em outra moeda ainda não entrou no total em reais.</div>' : (I.porMoeda || []).filter(x => x.cotacao).length ? `<div class="iv-obs">Cotações: ${(I.porMoeda || []).filter(x => x.cotacao).map(x => `${SIMB_C[x.moeda]} ${brl(x.cotacao)}`).join(' · ')}</div>` : ''}</div>
     <div class="seg" role="tablist"><button class="${invAba === 'rv' ? 'on' : ''}" data-inv="rv">Renda variável</button><button class="${invAba === 'rf' ? 'on' : ''}" data-inv="rf">Renda fixa</button></div>
     ${invAba === 'rv' ? `<div class="card">${rv || vazio('Nenhum ativo registrado.')}</div>${rvq ? `<h2>Você quer comprar</h2><div class="card">${rvq}</div>` : ''}`
       : `<div class="card">${rf || vazio('Nenhuma aplicação registrada.')}</div>${rfq ? `<h2>Você quer aplicar</h2><div class="card">${rfq}</div>` : ''}`}

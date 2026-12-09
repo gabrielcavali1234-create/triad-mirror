@@ -15,12 +15,12 @@
 import { situacaoDivida } from './dividas';
 import { resumirInvestimentos, normalizarInvestimentos } from './investimentos';
 
-export const TIPOS_MUDANCA = ['reducao', 'juros', 'renda', 'unico'] as const;
+export const TIPOS_MUDANCA = ['reducao', 'juros', 'renda', 'compra', 'unico'] as const;   // compra = gasto único mais barato (ex.: celular de 5.000 por 3.000)
 export type TipoMudanca = typeof TIPOS_MUDANCA[number];
 
 export interface Mudanca {
     id: string; titulo: string; explicacao: string; tipo: TipoMudanca;
-    antes: number | null; agora: number | null;   // por mês (reducao/juros: pagava → paga; renda: recebia → recebe)
+    antes: number | null; agora: number | null;   // por mês (reducao/juros: pagava → paga; renda: recebia → recebe) · compra: uma vez (ia pagar → pagou)
     valor: number | null;                          // só no tipo "unico"
     desde: string | null;                          // YYYY-MM
 }
@@ -72,9 +72,15 @@ export function mesesEntre(desde: string | null, ate: string): number {
     if (!desde) return 0;
     return Math.max(0, idxMes(ate) - idxMes(desde) + 1);
 }
+/** Economia de uma vez só (compra mais barata ou venda/valor único). */
+export function economiaUnica(m: Mudanca): number {
+    if (m.tipo === 'unico') return m.valor || 0;
+    if (m.tipo === 'compra' && m.antes != null && m.agora != null) return arred(m.antes - m.agora);
+    return 0;
+}
 /** Economia por mês de uma mudança (renda a mais conta como ganho). */
 export function economiaMes(m: Mudanca): number {
-    if (m.tipo === 'unico' || m.antes == null || m.agora == null) return 0;
+    if (m.tipo === 'unico' || m.tipo === 'compra' || m.antes == null || m.agora == null) return 0;
     return arred(m.tipo === 'renda' ? m.agora - m.antes : m.antes - m.agora);
 }
 
@@ -82,7 +88,7 @@ export interface Retrato { sobra: number | null; dividas: number | null; reserva
 export interface ResumoJornada {
     configurada: boolean;
     inicio: string | null; ateMes: string; mesesDesdeInicio: number;
-    mudancas: (Mudanca & { economiaMes: number; economiaAno: number; meses: number; jaEconomizou: number })[];
+    mudancas: (Mudanca & { economiaMes: number; economiaAno: number; economiaUnica: number; meses: number; jaEconomizou: number })[];
     economiaMes: number; economiaAno: number; jaEconomizou: number; valoresUnicos: number;
     totalAntes: number; totalAgora: number;
     partida: Retrato; hoje: Retrato & { origem: { dividas: string; reserva: string; investido: string } };
@@ -104,8 +110,8 @@ export function resumirJornada(bruta: any, sistema: SistemaJornada, taxaAno = 10
     const ateMes = mesDeIdx(idxMes(atual) - 1);
     const mudancas = J.mudancas.map(m => {
         const eco = economiaMes(m), meses = mesesEntre(m.desde, ateMes);
-        const ja = m.tipo === 'unico' ? (meses > 0 && m.valor ? m.valor : 0) : arred(eco * meses);
-        return { ...m, economiaMes: eco, economiaAno: arred(eco * 12), meses, jaEconomizou: ja };
+        const ja = m.tipo === 'unico' || m.tipo === 'compra' ? (meses > 0 ? economiaUnica(m) : 0) : arred(eco * meses);
+        return { ...m, economiaMes: eco, economiaAno: arred(eco * 12), economiaUnica: economiaUnica(m), meses, jaEconomizou: ja };
     });
     const soma = (xs: number[]) => arred(xs.reduce((s, x) => s + x, 0));
     const ecoMes = soma(mudancas.map(m => m.economiaMes));
@@ -127,9 +133,9 @@ export function resumirJornada(bruta: any, sistema: SistemaJornada, taxaAno = 10
     if (J.inicio && sobraAntes != null && partida.patrimonio != null) {
         const r = Math.pow(1 + taxaAno / 100, 1 / 12) - 1;
         const unicos = new Map<number, number>();
-        for (const m of mudancas) if (m.tipo === 'unico' && m.valor && m.desde) {
+        for (const m of mudancas) if ((m.tipo === 'unico' || m.tipo === 'compra') && economiaUnica(m) && m.desde) {
             const k = Math.max(0, idxMes(m.desde) - idxMes(J.inicio));
-            unicos.set(k, (unicos.get(k) || 0) + m.valor);
+            unicos.set(k, (unicos.get(k) || 0) + economiaUnica(m));
         }
         const sobraCom = arred(sobraAntes + ecoMes);
         const proj = (ap: number, comUnicos: boolean) => {
@@ -161,7 +167,7 @@ export function resumirJornada(bruta: any, sistema: SistemaJornada, taxaAno = 10
         configurada: !!J.inicio || J.mudancas.length > 0,
         inicio: J.inicio, ateMes, mesesDesdeInicio: J.inicio ? Math.max(0, idxMes(atual) - idxMes(J.inicio)) : 0,
         mudancas, economiaMes: ecoMes, economiaAno: arred(ecoMes * 12),
-        jaEconomizou: soma(mudancas.map(m => m.jaEconomizou)), valoresUnicos: soma(mudancas.filter(m => m.tipo === 'unico').map(m => m.valor || 0)),
+        jaEconomizou: soma(mudancas.map(m => m.jaEconomizou)), valoresUnicos: soma(mudancas.filter(m => m.tipo === 'unico' || m.tipo === 'compra').map(m => economiaUnica(m))),
         totalAntes: soma(comValores.map(m => m.antes || 0)), totalAgora: soma(comValores.map(m => m.agora || 0)),
         partida, hoje: hojeR, caminhos, diferenca, marcos
     };

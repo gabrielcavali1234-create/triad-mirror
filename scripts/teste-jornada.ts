@@ -34,6 +34,12 @@ ok(R.marcos[0]?.mes === '2027-08' && R.marcos[0].texto === 'patrimônio fica pos
 // valor único (venda) entra no caminho com a consultoria
 const R2 = resumirJornada({ ...J, mudancas: [...J.mudancas, { titulo: 'Venda do 2º carro', tipo: 'unico', valor: 80000, desde: '2026-06' }] }, { dividas: null, reserva: null, investido: null }, 10, hoje);
 ok(R2.jaEconomizou === 123940 && R2.economiaMes === 5840 && R2.caminhos!.comConsultoria[3] - R.caminhos!.comConsultoria[3] === 80000, 'venda de R$ 80 mil: soma no "já economizou" e entra no patrimônio no mês da venda');
+// economia numa compra (uma vez): celular de 5.000 por 3.000
+const R4 = resumirJornada({ ...J, mudancas: [...J.mudancas, { titulo: 'Celular', tipo: 'compra', antes: 5000, agora: 3000, desde: '2026-10' }, { titulo: 'Notebook', tipo: 'compra', antes: 9000, agora: 7000, desde: '2027-02' }] }, { dividas: null, reserva: null, investido: null }, 10, hoje);
+const cel = R4.mudancas.find(m => m.titulo === 'Celular')!;
+ok(cel.economiaMes === 0 && cel.economiaUnica === 2000 && cel.jaEconomizou === 2000 && R4.economiaMes === 5840, 'celular de 5.000 por 3.000: R$ 2.000 uma vez (não entra na economia por mês)');
+ok(R4.jaEconomizou === 45940 && R4.mudancas.find(m => m.titulo === 'Notebook')!.jaEconomizou === 0, 'já economizado soma os R$ 2.000 do celular; compra futura ainda não conta');
+ok(R4.caminhos!.comConsultoria[7] - R.caminhos!.comConsultoria[7] === 2000 && R4.totalAntes === R.totalAntes, 'entra no patrimônio no mês da compra; "antes × agora" mensal não muda');
 // renda a mais
 const R3 = resumirJornada({ inicio: '2026-03', partida: { renda: 10000, gastos: 9000 }, mudancas: [{ titulo: 'Aluguel do apto', tipo: 'renda', antes: 0, agora: 2500, desde: '2026-06' }] }, { dividas: null, reserva: null, investido: null }, 10, hoje);
 ok(R3.economiaMes === 2500 && R3.hoje.sobra === 3500 && R3.totalAntes === 0, 'renda a mais: +R$ 2.500/mês na sobra (não entra no "antes × agora" de gastos)');

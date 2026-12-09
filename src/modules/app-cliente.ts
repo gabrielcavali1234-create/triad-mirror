@@ -122,7 +122,7 @@ export interface FotoCliente {
     futuro: {
         taxaAno: number;
         horizontes: { rotulo: string; mes: string; comPlano: number; continuando: number }[];
-        metas: { titulo: string; valor: number; atual: number; prazo: string | null; previsao: string | null }[];
+        metas: { titulo: string; valor: number; atual: number; prazo: string | null; previsao: string | null; moeda?: string; original?: number | null }[];
         /** Dívidas da ficha: quanto já foi pago com aportes e quando termina. */
         dividas?: { nome: string; original: number; pago: number; saldo: number; pct: number; termina: string | null; nunca: boolean; parcela: number; aporteMensal: number }[];
     };
@@ -135,6 +135,7 @@ export interface FotoCliente {
 export interface InvestimentosApp {
     atualizadoEm: string | null; cotacaoDolar: number | null; cotacaoEm: string | null; semCotacao: boolean;
     total: number; totalRV: number; totalRF: number; totalDolar: number; totalDolarReais: number;
+    porMoeda: { moeda: string; total: number; emReais: number; cotacao: number | null }[];
     rv: { codigo: string; nome: string; tipo: string; moeda: Moeda; quantidade: number | null; total: number | null; investido: number | null; resultado: number | null; pct: number | null }[];
     rvQuer: { codigo: string; nome: string; moeda: Moeda; quantidade: number | null; precoAlvo: number | null; noPreco: boolean | null; ate: string | null }[];
     rf: { nome: string; tipo: string; moeda: Moeda; instituicao: string; rende: string; rentabilidade: string | null; valor: number | null; resultado: number | null; pct: number | null; vence: string | null; vencimento: string | null; liquidez: string; noVencimento: number | null; noVencimentoLiquido: boolean }[];
@@ -147,7 +148,7 @@ export function investimentosDoApp(bruto: any): InvestimentosApp | null {
     if (R.vazio) return null;
     return {
         atualizadoEm: I.atualizadoEm, cotacaoDolar: I.cotacaoDolar, cotacaoEm: I.cotacaoEm, semCotacao: R.semCotacao,
-        total: R.total, totalRV: R.totalRV, totalRF: R.totalRF, totalDolar: R.totalDolar, totalDolarReais: R.totalDolarReais,
+        total: R.total, totalRV: R.totalRV, totalRF: R.totalRF, totalDolar: R.totalDolar, totalDolarReais: R.totalDolarReais, porMoeda: R.porMoeda.map(x => ({ moeda: x.moeda, total: x.total, emReais: x.emReais, cotacao: x.cotacao })),
         rv: I.rv.map((a, i) => ({ codigo: a.codigo, nome: a.nome, tipo: a.tipo, moeda: a.moeda, quantidade: a.quantidade, total: R.rv[i].total, investido: R.rv[i].investido, resultado: R.rv[i].resultado, pct: R.rv[i].pct })),
         rvQuer: I.rvQuer.map((d, i) => ({ codigo: d.codigo, nome: d.nome, moeda: d.moeda, quantidade: d.quantidade, precoAlvo: d.precoAlvo, noPreco: R.rvQuer[i].noPreco, ate: d.ate })),
         rf: I.rf.map((a, i) => ({ nome: a.nome, tipo: a.tipo, moeda: a.moeda, instituicao: a.instituicao, rende: textoRentabilidade(a), rentabilidade: a.rentabilidade, valor: R.rf[i].total, resultado: R.rf[i].resultado, pct: R.rf[i].pct, vence: a.vence, vencimento: a.vencimento, liquidez: a.liquidez, noVencimento: R.rfEstimativas[i].liquido ?? R.rfEstimativas[i].bruto, noVencimentoLiquido: R.rfEstimativas[i].liquido != null })),
@@ -268,7 +269,7 @@ export function montarFoto(entrada: {
             if (base.emRotativo) metas.push({ titulo, valor: arred(base.saldoRotativo), atual: 0, prazo: o.prazo,
                 previsao: plano.sairRotativo && sim.mesQuitaRotativo ? mesDoPlano(agora, sim.mesQuitaRotativo) : null });
         } else if (o.valor) {
-            metas.push({ titulo, valor: arred(o.valor), atual: 0, prazo: o.prazo, previsao: primeiroMes(o.valor) });
+            metas.push({ titulo, valor: arred(o.valor), atual: 0, prazo: o.prazo, previsao: primeiroMes(o.valor), ...((o as any).moeda && (o as any).moeda !== 'BRL' ? { moeda: (o as any).moeda, original: (o as any).original } : {}) });
         }
     }
     // Sem reserva na ficha: mostra a reserva de emergência do plano mesmo assim
