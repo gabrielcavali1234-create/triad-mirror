@@ -2231,7 +2231,7 @@ function trilho() {
     <a class="tr-logo" href="#/clientes" aria-label="Dees — início"><img src="/img/logo-dees-claro.png" alt="Dees" class="tr-logo-inteiro"><img src="/img/icone-dees-192.png" alt="Dees" class="tr-logo-selo"></a>
     <button type="button" class="tr-busca" data-acao="busca-cliente" title="Buscar cliente (Ctrl K)" aria-label="Buscar cliente"><i class="ti ti-search"></i><span>Buscar cliente</span><kbd>Ctrl K</kbd></button>
     <a class="tr-novo ${ativo === 'novo' ? 'on' : ''}" href="#/cliente/novo" title="Novo cliente" aria-label="Novo cliente"><i class="ti ti-plus"></i><span>Novo cliente</span></a>
-    ${item('carteira', '#/clientes', 'ti-layout-dashboard', 'Carteira', nCli ? `<b class="tr-n cinza">${nCli}</b>` : '')}
+    ${item('carteira', '#/clientes', 'ti-users-group', 'Carteira', nCli ? `<b class="tr-n cinza">${nCli}</b>` : '')}
     ${item('agenda', '#/agenda', 'ti-calendar-event', 'Agenda', n ? `<b class="tr-n">${n > 99 ? '99+' : n}${rec ? '' : ' hoje'}</b>` : '')}
     ${item('reunioes', '#/reunioes', 'ti-messages', 'Reuniões')}
     ${recentes.length ? `<div class="tr-sec">Abertos por último</div>${recentes.map(r => `<a class="tr-cli ${cliAtual === r.id ? 'on' : ''}" href="#/cliente/${encodeURIComponent(r.id)}/perfil" title="${esc(r.nome)}"><span class="tr-ini">${esc(iniciais(r.nome))}</span><span class="tr-cli-n">${esc(nomeCurto(r.nome))}</span><i class="tr-dot ${r.st}" title="${r.st === 'concluida' ? 'Análise concluída' : r.st === 'revisao' ? 'Em revisão' : 'Sem documentos'}"></i></a>`).join('')}` : ''}
