@@ -86,6 +86,13 @@ h2{font-size:13px;font-weight:700;color:var(--s);margin:22px 0 10px;text-transfo
 .nota{font-size:12px;color:var(--f);margin-top:14px;line-height:1.45}
 .seg-mes button{display:flex;flex-direction:column;align-items:center;gap:1px;text-transform:capitalize}.seg-mes button small{font-size:10.5px;font-weight:600;color:var(--f);text-transform:none}
 .hj-parcial{background:var(--am-fundo);border-color:transparent;font-size:13.5px;line-height:1.45}
+.jr-big{background:#141414;color:#fff;border-radius:16px;padding:16px;margin:8px 0 4px}.jr-big small{color:#BFC5C1;font-size:12px}.jr-big b{display:block;font-size:30px;margin:2px 0;color:#8FE0B5}.jr-big div{font-size:12.5px;color:#DDE1DE}
+.jr-big.claro{background:var(--p-fundo);color:var(--t);margin-top:10px}.jr-big.claro small{color:var(--s)}.jr-big.claro b{color:var(--p)}.jr-big.claro div{color:var(--s)}
+.jr-e{text-align:right}.jr-e b{display:block;color:var(--p)}.jr-e small{color:var(--f);font-size:12px}
+.jr-mais{border:0;background:none;color:var(--s);font:inherit;font-size:13px;font-weight:600;padding:10px 0 2px;cursor:pointer}
+.jr-leg{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:6px}.jr-leg .c{color:var(--p)}.jr-leg .s{color:var(--v)}
+.jr-av{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;text-align:center;margin:8px 0}.jr-av div{background:var(--b2);border-radius:12px;padding:10px}.jr-av div.h{background:var(--p-fundo)}.jr-av small{display:block;font-size:11px;color:var(--f)}.jr-av b{font-size:16px}.jr-av b.neg{color:var(--v)}.jr-av b.pos{color:var(--p)}.jr-av span{color:var(--f)}
+.jr-marco{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px}.jr-marco i{width:9px;height:9px;border-radius:50%;background:var(--p);flex:none}
 .iv-big{background:#141414;color:#fff;border-radius:16px;padding:16px;margin:6px 0 4px}.iv-big small{color:#BFC5C1;font-size:12px}.iv-big>b{display:block;font-size:28px;margin:2px 0 8px}
 .iv-l{display:flex;justify-content:space-between;font-size:13px;color:#DDE1DE;margin-top:4px}.iv-obs{font-size:11.5px;color:#9FA8A2;margin-top:8px}
 .iv-n{text-align:right}.iv-p{display:block;font-size:12px;font-weight:700;margin-top:2px}.iv-p.up{color:var(--p)}.iv-p.dn{color:var(--v)}
@@ -433,6 +440,42 @@ function blocoDividas() {
       </div>
       ${!d.termina ? `<small class="dv-obs">${d.nunca ? 'O pagamento de hoje não cobre os juros: fale com a sua consultora.' : 'A previsão aparece quando a sua consultora informar a parcela.'}</small>` : ''}</div>`).join('')}</div>`;
 }
+const milC = v => { const a = Math.abs(v); const t = a >= 1e6 ? (Math.round(a / 1e5) / 10).toLocaleString('pt-BR') + ' mi' : Math.round(a / 1000).toLocaleString('pt-BR') + ' mil'; return (v < 0 ? '−' : '') + 'R$ ' + t; };
+const brlS = v => v == null ? '—' : (v < 0 ? '−' : '') + brl(Math.abs(v));
+const mesAC = m => m ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m.slice(5, 7) - 1] + '/' + m.slice(0, 4) : '';
+let jrTodas = false;
+function grafJornada(R) {
+  const C = R.caminhos, sem = C.semConsultoria, com = C.comConsultoria, n = com.length - 1, W = 340, H = 190;
+  const lo = Math.min(0, ...sem, ...com), hi = Math.max(0, ...sem, ...com);
+  const X = i => 8 + (W - 16) * i / n, Y = v => 10 + (H - 30) * (hi - v) / (hi - lo || 1);
+  const pts = a => a.map((v, i) => i % 3 === 0 || i === n ? `${X(i).toFixed(1)},${Y(v).toFixed(1)}` : '').filter(Boolean).join(' ');
+  const area = pts(com) + ' ' + sem.map((v, i) => [i, v]).reverse().filter(([i]) => i % 3 === 0 || i === n).map(([i, v]) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const h = Math.min(R.mesesDesdeInicio, n);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Seu patrimônio com a consultoria e se continuasse como estava">
+    <line x1="8" x2="${W - 8}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--f)" stroke-dasharray="3 3"/>
+    <polygon points="${area}" fill="var(--p)" opacity=".08"/>
+    <polyline points="${pts(sem)}" fill="none" stroke="var(--v)" stroke-width="2.2" stroke-dasharray="6 4"/>
+    <polyline points="${pts(com)}" fill="none" stroke="var(--p)" stroke-width="2.8"/>
+    ${h > 0 ? `<line x1="${X(h).toFixed(1)}" x2="${X(h).toFixed(1)}" y1="10" y2="${H - 20}" stroke="var(--t)" stroke-dasharray="2 3"/><circle cx="${X(h).toFixed(1)}" cy="${Y(com[h]).toFixed(1)}" r="5" fill="var(--p)" stroke="var(--bg,#fff)" stroke-width="2"/><text x="${(X(h) + 7).toFixed(1)}" y="20" font-size="11" font-weight="700" fill="var(--t)">Hoje</text>` : ''}
+    <text x="8" y="${H - 4}" font-size="11" fill="var(--f)">Entrada</text><text x="${X(60).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--f)">5 anos</text><text x="${W - 8}" y="${H - 4}" text-anchor="end" font-size="11" fill="var(--f)">10 anos</text></svg>`;
+}
+function telaJornada() {
+  const R = F.jornada;
+  if (!R) return '<h1>Sua jornada</h1><div class="vazio"><p>A sua consultora ainda vai registrar a sua jornada.</p></div>';
+  const ms = R.mudancas, mostrar = jrTodas ? ms : ms.slice(0, 3);
+  const P = R.partida, H = R.hoje, C = R.caminhos, d10 = R.diferenca.find(d => d.anos === 10);
+  const par = (rot, a, b, menorMelhor) => a == null && b == null ? '' : `<div class="jr-av"><div><small>${rot} em ${mesAC(R.inicio).replace(/\/(\d\d)(\d\d)$/, '/$2')}</small><b class="${a < 0 ? 'neg' : ''}">${brlS(a)}</b></div><span>→</span><div class="h"><small>${rot} hoje</small><b class="${b < 0 ? 'neg' : (menorMelhor ? b < a : b > a) ? 'pos' : ''}">${brlS(b)}</b></div></div>`;
+  return `<h1>Sua jornada</h1><p class="at">${R.inicio ? 'Desde ' + mLongo(R.inicio) + ' com a consultoria' : 'O que mudou com a consultoria'}</p>
+    ${ms.length ? `<div class="jr-big"><small>Você já ${R.mudancas.some(m => m.tipo === 'renda') && !R.mudancas.some(m => m.tipo === 'reducao' || m.tipo === 'juros') ? 'ganhou a mais' : 'economizou'}</small><b class="num">${brl(R.jaEconomizou)}</b><div>${brl(R.economiaMes)} por mês · ${brl(R.economiaAno)} por ano</div></div>
+    <h2>O que mudou</h2><div class="card">${mostrar.map(m => `<div class="item"><span><b>${esc(m.titulo)}</b><em>${m.tipo === 'unico' ? (esc(m.explicacao) || 'valor único') : `${brl(m.antes || 0)} → ${brl(m.agora || 0)}`}${m.explicacao && m.tipo !== 'unico' ? ' · ' + esc(m.explicacao) : ''}</em></span><span class="jr-e"><b>${m.tipo === 'unico' ? '+' + brl(m.valor || 0) : (m.tipo === 'renda' ? '+' : '−') + brl(Math.abs(m.economiaMes))}</b><small>${m.tipo === 'unico' ? 'uma vez' : m.tipo === 'renda' ? 'a mais por mês' : 'por mês'}</small></span></div>`).join('')}
+      ${ms.length > 3 ? `<button class="jr-mais" data-jrtodas="1">${jrTodas ? 'Mostrar menos' : `Ver todas (${ms.length})`}</button>` : ''}</div>` : ''}
+    ${C ? `<h2>Os dois caminhos</h2><div class="card">${grafJornada(R)}
+      <div class="jr-leg"><span class="c">— Com a consultoria</span><span class="s">- - Se continuasse como estava</span></div></div>
+      ${d10 && d10.valor > 0 ? `<div class="jr-big claro"><small>Em 10 anos, a diferença é de</small><b class="num">${milC(d10.valor)}</b><div>${R.diferenca.filter(d => d.anos < 10 && d.valor > 0).map(d => `${d.anos} ${d.anos === 1 ? 'ano' : 'anos'}: ${milC(d.valor)}`).join(' · ')}</div></div>` : ''}` : ''}
+    ${P.sobra != null || P.dividas != null ? `<h2>Antes × hoje</h2>${par('Sobra/mês', P.sobra, H.sobra, false)}${par('Dívidas', P.dividas, H.dividas, true)}${par('Patrimônio', P.patrimonio, H.patrimonio, false)}` : ''}
+    ${R.marcos.length ? `<h2>Próximos marcos</h2><div class="card">${R.marcos.map(m => `<div class="jr-marco"><i></i><span><b>${mesAC(m.mes)}</b> · ${esc(m.texto)}</span></div>`).join('')}</div>` : ''}
+    ${C ? `<p class="at">Projeção: o que sobra rende ${String(C.taxaAno).replace('.', ',')}% ao ano; dívidas sem juros. Patrimônio = o que você tem − o que deve.</p>` : ''}`;
+}
 let invAba = 'rv';   // aba da tela Investimentos (renda variável / renda fixa)
 const usdC = n => 'US$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const valC = (n, m) => n == null ? '—' : m === 'USD' ? usdC(n) : brl(n);
@@ -472,6 +515,7 @@ const ICONES = {
   hoje: '<path d="M3 12l9-8 9 8M5 10v10h14V10"/>', parcelas: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17.5h2"/>',
   plano: '<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', futuro: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  jornada: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h5a4 4 0 0 0 0-8H11a4 4 0 0 1 0-8h5"/>',
   investimentos: '<path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M21 4l-5 4-5-3-5 4"/>',
   objetivos: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 13.5v5M9.5 16h5"/>',
@@ -485,7 +529,7 @@ function gaveta() {
   const dia = pr ? new Date(pr.data + 'T12:00:00') : null;
   return `<div class="gv-cab"><span class="marca">De<span>es</span></span><button class="gv-x" data-acao="fechar-menu" aria-label="Fechar menu">✕</button></div>
     <div class="gv-id"><span class="gv-foto">${esc((F.nome || '?')[0])}</span><span><b>${esc(F.nome)}</b><small>${F.nota ? 'Nota ' + F.nota.valor + ' · ' + esc(F.nota.rotulo) : 'Seu resumo financeiro'}</small></span></div>
-    ${it('hoje', 'Hoje')}${it('calendario', 'Calendário')}${it('parcelas', 'Parcelas', prox ? brl0(prox.valor) : '')}${it('plano', 'Plano')}${it('futuro', 'Futuro')}${it('objetivos', 'Objetivos', metas.length || '')}${F.investimentos ? it('investimentos', 'Investimentos') : ''}
+    ${it('hoje', 'Hoje')}${it('calendario', 'Calendário')}${it('parcelas', 'Parcelas', prox ? brl0(prox.valor) : '')}${it('plano', 'Plano')}${it('futuro', 'Futuro')}${it('objetivos', 'Objetivos', metas.length || '')}${F.jornada ? it('jornada', 'Sua jornada') : ''}${F.investimentos ? it('investimentos', 'Investimentos') : ''}
     ${blocoReuniao(true)}
     ${F.consultora || w ? `<div class="gv-t">Sua consultora</div>${F.consultora ? `<div style="padding:2px 10px 6px;font-weight:600">${esc(F.consultora)}</div>` : ''}
       ${w ? `<a class="gv-it gv-zap" href="https://wa.me/${esc(w)}?text=${encodeURIComponent('Olá' + (F.consultora ? ', ' + F.consultora.split(' ')[0] : '') + '! Aqui é ' + F.nome + '.')}" target="_blank" rel="noopener">${svg('zap')}Falar no WhatsApp</a>` : ''}` : ''}
@@ -656,12 +700,12 @@ function barraInstalar() {
 }
 
 function desenhar() {
-  const telas = { hoje: telaHoje, calendario: telaCalendario, parcelas: telaParcelas, plano: telaPlano, futuro: telaFuturo, objetivos: telaObjetivos, investimentos: telaInvestimentos };
+  const telas = { hoje: telaHoje, calendario: telaCalendario, parcelas: telaParcelas, plano: telaPlano, futuro: telaFuturo, objetivos: telaObjetivos, investimentos: telaInvestimentos, jornada: telaJornada };
   $('#app').innerHTML = `<div class="top"><span class="esq"><button class="bt-menu" data-acao="abrir-menu" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="marca">De<span>es</span></span></span><small>${F.consultora ? 'Sua consultora: ' + esc(F.consultora) : ''}</small></div>${barraInstalar()}${telas[aba]()}`;
   const g = $('#gaveta'); g.hidden = false; g.innerHTML = gaveta();
   if (animarProx) { const a = $('#app'); a.classList.remove('anima'); void a.offsetWidth; a.classList.add('anima'); animarProx = false; clearTimeout(window._tA); window._tA = setTimeout(() => a.classList.remove('anima'), 1500); }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
-  document.title = { hoje: 'Hoje', calendario: 'Calendário', parcelas: 'Parcelas', plano: 'Plano', futuro: 'Futuro', objetivos: 'Objetivos', investimentos: 'Investimentos' }[aba] + ' — Dees';
+  document.title = { hoje: 'Hoje', calendario: 'Calendário', parcelas: 'Parcelas', plano: 'Plano', futuro: 'Futuro', objetivos: 'Objetivos', investimentos: 'Investimentos', jornada: 'Sua jornada' }[aba] + ' — Dees';
 }
 
 document.addEventListener('click', ev => {
@@ -679,6 +723,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.aba) { abrirMenu(false); animarProx = true; aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); desenhar(); window.scrollTo({ top: 0 }); }
   else if (b.dataset.h) { horizonte = +b.dataset.h; desenhar(); }
   else if (b.dataset.inv) { invAba = b.dataset.inv; desenhar(); }
+  else if (b.dataset.jrtodas) { jrTodas = !jrTodas; desenhar(); }
   else if (b.dataset.mesh) { mesHoje = b.dataset.mesh; desenhar(); }
   else if (b.dataset.g) { modoGrafico = b.dataset.g; desenhar(); }
   else if (b.dataset.acao === 'fechar-instalar') { guardar('dees.instalar.fechado', '1'); desenhar(); }
@@ -688,7 +733,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuAberto
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; if (F) desenhar(); });
 
 (async function iniciar() {
-  const h = location.hash.slice(1); if (['hoje', 'calendario', 'parcelas', 'plano', 'futuro', 'objetivos', 'investimentos'].includes(h)) aba = h;
+  const h = location.hash.slice(1); if (['hoje', 'calendario', 'parcelas', 'plano', 'futuro', 'objetivos', 'investimentos', 'jornada'].includes(h)) aba = h;
   try {
     const r = await fetch('/api/publico/app/' + encodeURIComponent(token), { cache: 'no-store' });
     const j = await r.json().catch(() => ({}));

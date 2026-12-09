@@ -8,6 +8,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 import { situacaoDivida } from './dividas';
 import { resumirInvestimentos, normalizarInvestimentos, Moeda } from './investimentos';
+import { resumirJornada, sistemaDaFicha, ResumoJornada } from './jornada';
 import { Lancamento, somarMeses } from './consolidacao';
 import { BasePlano, PlanoConfig, simular } from './plano';
 import { Ficha } from './ficha';
@@ -126,6 +127,8 @@ export interface FotoCliente {
     };
     /** Investimentos digitados pela consultora (só aparece se houver algum). */
     investimentos?: InvestimentosApp;
+    /** Jornada: ponto de partida, mudanças da consultoria e os dois caminhos (só se a consultora preencheu). */
+    jornada?: ResumoJornada;
 }
 
 export interface InvestimentosApp {
@@ -276,6 +279,8 @@ export function montarFoto(entrada: {
     // ── Dívidas da ficha (aportes e previsão)
     const NOME_DIV: Record<string, string> = { emprestimo: 'Empréstimo pessoal', veiculo: 'Financiamento de veículo', imobiliario: 'Financiamento imobiliário', consignado: 'Consignado', cheque_especial: 'Cheque especial', outro: 'Dívida' };
     const invApp = investimentosDoApp((entrada.cliente.ficha as any)?.investimentos);
+    const fichaJ: any = entrada.cliente.ficha || {};
+    const jorn = resumirJornada(fichaJ.jornada, sistemaDaFicha(fichaJ, entrada.agora || new Date()), plano.taxaAno, entrada.agora || new Date());
     const dividasApp = (entrada.cliente.ficha?.dividas || []).filter(d => (d.saldo || 0) > 0).map(d => {
         const s = situacaoDivida(d, entrada.agora || new Date());
         return { nome: (d.nome || '').trim() || NOME_DIV[d.tipo] || 'Dívida', original: s.original, pago: s.pago, saldo: s.saldo, pct: s.pct, termina: s.previsao?.termina || null, nunca: !!s.previsao?.nunca, parcela: s.parcela, aporteMensal: s.aporteMensal };
@@ -374,7 +379,8 @@ export function montarFoto(entrada: {
         },
         plano: { economiaMensal: arred(sim.economiaMensal), atitudes, datas },
         futuro: { taxaAno: plano.taxaAno, horizontes, metas, ...(dividasApp.length ? { dividas: dividasApp } : {}) },
-        ...(invApp ? { investimentos: invApp } : {})
+        ...(invApp ? { investimentos: invApp } : {}),
+        ...(jorn.configurada ? { jornada: jorn } : {})
     };
 }
 

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '08/12/2026 · PDF com senha: abre sozinho com CPF/nascimento e lembra a senha';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '09/12/2026 · Jornada do cliente: mudanças da consultoria e os dois caminhos';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -684,6 +684,27 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .progresso-cls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--branco);border:1px solid var(--borda);border-radius:var(--r-painel);padding:12px 16px;margin-bottom:14px;font-size:13px}
 .progresso-cls .trilho{flex:1 1 160px;height:6px;background:var(--borda2);border-radius:0;overflow:hidden;min-width:120px}
 .progresso-cls .trilho span{display:block;height:100%;background:var(--primaria);transition:width .4s}
+.jr-card{padding:14px 16px;margin-bottom:14px}.jr-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}.jr-ch h3,.jr-vazio h3{margin:0;font-size:19px}.jr-ch small{display:block;font-size:12px}
+.jr-vazio{padding:20px}.jr-vazio p{max-width:620px}
+.jr-pp{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.jr-pp small{display:block;color:var(--fraco);font-size:11.5px}.jr-pp b{font-size:15px;font-variant-numeric:tabular-nums}
+.jr-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.jr-k{padding:12px 14px}.jr-k small{display:block;color:var(--fraco);font-size:11.5px;font-weight:600}.jr-k b{display:block;font-size:24px;margin:2px 0;font-variant-numeric:tabular-nums}.jr-k span{font-size:12px;color:var(--suave)}
+.jr-up{color:var(--verde);font-weight:700}.jr-dn{color:var(--vermelho);font-weight:700}
+.jr-rolar{overflow-x:auto}.jr-t td{padding:9px 8px;vertical-align:middle}.jr-lin{cursor:pointer}.jr-lin:hover td{background:var(--linha-hover)}.jr-sub{display:block;color:var(--fraco);font-size:11.5px;font-weight:400}
+.jr-tot td{font-weight:700;border-bottom:0}
+.jr-nota{font-size:12px;color:var(--suave);background:var(--linha-hover);border-radius:6px;padding:8px 10px;margin:10px 0 0}
+.jr-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--suave);margin:0 0 4px}.jr-leg i{display:inline-block;width:18px;height:0;vertical-align:3px;margin-right:6px}.jr-leg i.c{border-top:2.6px solid var(--jr-com)}.jr-leg i.s{border-top:2.2px dashed var(--vermelho)}
+:root{--jr-com:#0F5A3F}:root[data-tema="escuro"]{--jr-com:#7FC4A0}
+.jr-graf{display:block;margin-top:4px}.jr-grade{stroke:var(--borda2)}.jr-zero{stroke:var(--fraco);stroke-dasharray:3 3}.jr-eixo{font-size:11px;fill:var(--fraco)}.jr-forte{fill:var(--texto);font-weight:700}
+.jr-area{fill:var(--jr-com);opacity:.07}.jr-sem{fill:none;stroke:var(--vermelho);stroke-width:2.2;stroke-dasharray:6 4}.jr-com{fill:none;stroke:var(--jr-com);stroke-width:2.6}
+.jr-hoje{stroke:var(--texto);stroke-dasharray:2 3}.jr-pto{fill:var(--jr-com);stroke:var(--branco);stroke-width:2}.jr-rot{font-size:12px;font-weight:700}.jr-rot-com{fill:var(--jr-com)}.jr-rot-sem{fill:var(--vermelho)}
+.jr-dif{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.jr-dif div{background:var(--linha-hover);border-radius:6px;padding:8px 10px}.jr-dif small{display:block;color:var(--fraco);font-size:11.5px}.jr-dif b{font-size:16px}
+.jr-fotos{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.jr-foto{padding:14px 16px;border-right:1px solid var(--borda)}.jr-foto:last-child{border-right:0}.jr-vai{background:var(--verde-fundo)}.jr-foto h4{margin:0;font-size:18px;font-family:var(--serif,inherit);font-weight:500}.jr-foto .q{color:var(--fraco);font-size:12px;margin-bottom:10px}
+.jr-fl{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--borda2);font-size:13px}.jr-fl:last-child{border:0}.jr-fl b{font-variant-numeric:tabular-nums;text-align:right}.jr-fl em{font-style:normal;font-size:11.5px;font-weight:700;margin-left:6px}
+.jr-ori{display:block;font-size:10.5px;color:var(--fraco)}
+.jr-marco{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:13px}.jr-marco i{width:9px;height:9px;border-radius:50%;background:var(--verde);flex:none}
+@media (max-width:1100px){.jr-pp{grid-template-columns:repeat(3,1fr)}.jr-fotos{grid-template-columns:1fr}.jr-foto{border-right:0;border-bottom:1px solid var(--borda)}}
+@media (max-width:700px){.jr-k3,.jr-dif{grid-template-columns:1fr 1fr}}
 .inv-res{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px;margin:16px 0}
 .inv-k{padding:12px 14px}.inv-k>small{display:block;color:var(--fraco);font-size:11.5px;font-weight:600;margin-bottom:4px}.inv-k>b{font-size:20px}
 .inv-d{font-size:12px;color:var(--suave);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 12px}.inv-d i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
@@ -1168,7 +1189,7 @@ async function rotear() {
   if (h === '#/cliente/novo') { E.ap = null; return telaFicha(null); }
   if (h === '#/agenda') { E.ap = null; return telaAgenda(); }
   if (h === '#/reunioes') { E.ap = null; return telaReunioesGeral(); }
-  const m = h.match(/^#\/cliente\/([0-9a-f-]{36})(?:\/(perfil|cadastro|docs|reunioes|simuladores|calendario|investimentos|conta|cartao|tudo|plano|apresentacao|ficha))?$/i);
+  const m = h.match(/^#\/cliente\/([0-9a-f-]{36})(?:\/(perfil|cadastro|docs|reunioes|simuladores|calendario|investimentos|jornada|conta|cartao|tudo|plano|apresentacao|ficha))?$/i);
   if (m) {
     if (!E.cli || E.cli.cliente.id !== m[1]) { E.mesSel = null; E.pfMesSel = null; E.bancoSel = null; E.cartaoSel = null; E.filtroCat = {}; E.busca = {}; E.sel = new Set(); E.planoEdit = null; }
     if (m[2] === 'apresentacao') return telaApresentacao(m[1]);
@@ -1375,7 +1396,7 @@ function desenharCliente() {
 
   E.chipsDocs = chipsDocs;
   if (LANC_ABAS.includes(E.aba)) E.ultLanc = E.aba;
-  const precisaDoc = !documentos.length && !['perfil', 'cadastro', 'docs', 'reunioes', 'simuladores', 'calendario', 'investimentos'].includes(E.aba);
+  const precisaDoc = !documentos.length && !['perfil', 'cadastro', 'docs', 'reunioes', 'simuladores', 'calendario', 'investimentos', 'jornada'].includes(E.aba);
   $('#app').innerHTML = topo(salvoTxt()) + `<div class="cli-wrap">${colunaCliente()}<main>
     ${cabecalhoPerfil()}
     ${LANC_ABAS.includes(E.aba) && documentos.length ? `
@@ -2250,6 +2271,7 @@ function colunaCliente() {
       ${aba('lanc', LANC_ABAS.includes(E.ultLanc) ? E.ultLanc : 'tudo', 'ti-list-details', 'Lançamentos', documentos.length ? nLanc : '')}
       ${aba('docs', 'docs', 'ti-file-text', 'Documentos', (documentos.length + (E.cli.arquivos || []).length) || '')}
       ${aba('plano', 'plano', 'ti-target-arrow', 'Plano', '')}
+      ${aba('jornada', 'jornada', 'ti-route', 'Jornada', (fi.jornada?.mudancas || []).length || '')}
       ${aba('investimentos', 'investimentos', 'ti-chart-line', 'Investimentos', ((fi.investimentos?.rv || []).length + (fi.investimentos?.rf || []).length) || '')}
       ${aba('calendario', 'calendario', 'ti-calendar-dollar', 'Calendário', '')}
       ${aba('simuladores', 'simuladores', 'ti-calculator', 'Simuladores', '')}
@@ -3166,6 +3188,173 @@ async function acaoInvestimento(a, el) {
   return false;
 }
 
+// ════════════════════════════════════════════════════════════════════════
+// Jornada do cliente (manual): ponto de partida, mudanças da consultoria e os
+// dois caminhos. A conta é do servidor (modules/jornada.ts → /jornada).
+// ════════════════════════════════════════════════════════════════════════
+const TIPOS_MUDANCA = { reducao: 'Redução de gasto', juros: 'Juros eliminados', renda: 'Renda a mais', unico: 'Venda / valor único' };
+const mesAnoJ = m => m ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m.slice(5, 7) - 1] + '/' + m.slice(2, 4) : '—';
+const mesLongoJ = m => m ? ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4) : '';
+const sinalBrl = (v, pos = 'jr-up', neg = 'jr-dn') => v == null ? '<span class="fraco">—</span>' : `<span class="${v < 0 ? neg : v > 0 ? pos : ''}">${v < 0 ? '−' : ''}${brl0(Math.abs(v))}</span>`;
+const milJ = v => { const a = Math.abs(v); const t = a >= 1e6 ? (Math.round(a / 1e5) / 10).toLocaleString('pt-BR') + ' mi' : Math.round(a / 1000).toLocaleString('pt-BR') + ' mil'; return (v < 0 ? '−' : '') + 'R$ ' + t; };
+const jornadaDe = () => { const j = E.cli.cliente.ficha?.jornada || {}; return { inicio: j.inicio || null, partida: { ...(j.partida || {}) }, hoje: { ...(j.hoje || {}) }, mudancas: [...(j.mudancas || [])] }; };
+async function carregarJornada() {
+  const id = E.cli.cliente.id, r = await api('GET', `/api/app/clientes/${id}/jornada`);
+  E.jor = r; E.jorCli = id; E.jorVer = JSON.stringify(E.cli.cliente.ficha?.jornada || null) + JSON.stringify([E.cli.cliente.ficha?.dividas, E.cli.cliente.ficha?.reservaAtual, E.cli.cliente.ficha?.investimentos]);
+}
+function graficoCaminhos(R, W = 860, H = 300) {
+  const C = R.caminhos, sem = C.semConsultoria, com = C.comConsultoria, n = com.length - 1;
+  const todos = [...sem, ...com]; let lo = Math.min(0, ...todos), hi = Math.max(0, ...todos);
+  const passo = (() => { const bruto = (hi - lo) / 3 || 1, p = 10 ** Math.floor(Math.log10(bruto)); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= bruto); })();
+  lo = Math.floor(lo / passo) * passo; hi = Math.ceil(hi / passo) * passo;
+  const L = 74, B = 22, X = i => L + (W - L - 16) * i / n, Y = v => 14 + (H - 14 - B) * (hi - v) / (hi - lo || 1);
+  const pts = arr => arr.map((v, i) => i % 2 === 0 || i === n ? `${X(i).toFixed(1)},${Y(v).toFixed(1)}` : '').filter(Boolean).join(' ');
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="jr-graf" role="img" aria-label="Patrimônio com a consultoria e se continuasse como estava, em 10 anos">`;
+  for (let v = lo; v <= hi + 1; v += passo) s += `<line x1="${L}" x2="${W - 16}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="${Math.abs(v) < 1 ? 'jr-zero' : 'jr-grade'}"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="jr-eixo">${Math.abs(v) < 1 ? 'R$ 0' : milJ(v)}</text>`;
+  for (const a of [0, 1, 2, 3, 5, 10]) s += `<text x="${X(a * 12).toFixed(1)}" y="${H - 4}" text-anchor="${a === 0 ? 'start' : a === 10 ? 'end' : 'middle'}" class="jr-eixo">${a === 0 ? 'Entrada' : a + (a === 1 ? ' ano' : ' anos')}</text>`;
+  const area = pts(com) + ' ' + sem.map((v, i) => [i, v]).reverse().filter(([i]) => i % 2 === 0 || i === n).map(([i, v]) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  s += `<polygon points="${area}" class="jr-area"/><polyline points="${pts(sem)}" class="jr-sem"/><polyline points="${pts(com)}" class="jr-com"/>`;
+  const h = Math.min(R.mesesDesdeInicio, n);
+  if (h > 0) s += `<line x1="${X(h).toFixed(1)}" x2="${X(h).toFixed(1)}" y1="14" y2="${H - B}" class="jr-hoje"/><circle cx="${X(h).toFixed(1)}" cy="${Y(com[h]).toFixed(1)}" r="5" class="jr-pto"/><text x="${(X(h) + 7).toFixed(1)}" y="24" class="jr-eixo jr-forte">Hoje</text>`;
+  s += `<text x="${(X(n) - 4).toFixed(1)}" y="${(Y(com[n]) - 10).toFixed(1)}" text-anchor="end" class="jr-rot jr-rot-com">Com a consultoria: ${milJ(com[n])}</text>`;
+  s += `<text x="${(X(n) - 4).toFixed(1)}" y="${(Y(sem[n]) + (sem[n] < com[n] ? 18 : -10)).toFixed(1)}" text-anchor="end" class="jr-rot jr-rot-sem">Se continuasse: ${milJ(sem[n])}</text>`;
+  return s + '</svg>';
+}
+function abaJornada() {
+  const ver = JSON.stringify(E.cli.cliente.ficha?.jornada || null) + JSON.stringify([E.cli.cliente.ficha?.dividas, E.cli.cliente.ficha?.reservaAtual, E.cli.cliente.ficha?.investimentos]);
+  if (!E.jor || E.jorCli !== E.cli.cliente.id || E.jorVer !== ver) {
+    carregarJornada().then(desenharConteudo).catch(e => { const el = $('#conteudo'); if (el) el.innerHTML = `<div class="card vazio"><p>${esc(e.message)}</p></div>`; });
+    return '<div class="carregando">Montando a jornada…</div>';
+  }
+  const R = E.jor.resumo, J = jornadaDe(), P = R.partida, H = R.hoje;
+  const cab = `<div class="cab-pagina"><div><h1>Jornada do cliente</h1><p class="suave" style="margin:4px 0 0">Onde estava quando entrou, o que a consultoria mudou e para onde isso leva. Tudo digitado pela consultora.</p></div></div>`;
+  if (!R.inicio) return cab + `<div class="card jr-vazio"><h3>Comece pelo ponto de partida</h3><p class="suave">Informe o mês em que o cliente entrou na consultoria e como ele estava: renda, gastos, dívidas, reserva e investido. Depois registre cada mudança feita (ex.: convênio de R$ 6.000 para R$ 3.000).</p>
+    <button class="btn primario" data-acao="jr-partida"><i class="ti ti-flag"></i> Definir ponto de partida</button>${J.mudancas.length ? ` <button class="btn" data-acao="jr-nova"><i class="ti ti-plus"></i> Registrar mudança</button>` : ''}</div>`;
+  const v = x => x == null ? '<span class="fraco">—</span>' : brl0(x);
+  const partida = `<div class="card jr-card"><div class="jr-ch"><div><h3>Ponto de partida · entrou em ${mesLongoJ(R.inicio)}</h3><small class="suave">Como o cliente estava quando começou a consultoria</small></div><button class="btn" data-acao="jr-partida"><i class="ti ti-pencil"></i> Editar</button></div>
+    <div class="jr-pp"><div><small>Renda por mês</small><b>${v(J.partida.renda)}</b></div><div><small>Gastos por mês</small><b>${v(J.partida.gastos)}</b></div><div><small>Sobra por mês</small><b>${sinalBrl(P.sobra)}</b></div>
+    <div><small>Dívidas</small><b>${v(P.dividas)}</b></div><div><small>Reserva</small><b>${v(P.reserva)}</b></div><div><small>Investido</small><b>${v(P.investido)}</b></div></div></div>`;
+  const nM = R.mudancas.length;
+  const kpis = `<div class="jr-k3">
+    <div class="card jr-k"><small>Economia por mês</small><b class="jr-up">${brl0(R.economiaMes)}</b><span>${nM ? `com ${nM} ${nM === 1 ? 'mudança feita' : 'mudanças feitas'}` : 'nenhuma mudança registrada'}</span></div>
+    <div class="card jr-k"><small>Economia por ano</small><b class="jr-up">${brl0(R.economiaAno)}</b><span>${brl0(R.economiaMes)} × 12</span></div>
+    <div class="card jr-k"><small>Já economizado até ${mesAnoJ(R.ateMes)}</small><b class="jr-up">${brl0(R.jaEconomizou)}</b><span>${R.valoresUnicos ? `inclui ${brl0(R.valoresUnicos)} de valores únicos` : 'soma desde cada mudança'}</span></div></div>`;
+  const linhaM = m => `<tr class="jr-lin" data-acao="jr-editar" data-id="${esc(m.id)}" tabindex="0" title="Editar"><td><b>${esc(m.titulo)}</b><small class="jr-sub">${esc(m.explicacao || TIPOS_MUDANCA[m.tipo])}</small></td>
+    ${m.tipo === 'unico' ? `<td class="num" colspan="2"><span class="fraco">valor único</span></td><td class="num jr-up">${brl0(m.valor || 0)}</td>`
+      : `<td class="num">${v(m.antes)}</td><td class="num">${v(m.agora)}</td><td class="num">${m.tipo === 'renda' ? '+' : ''}${sinalBrl(m.economiaMes)}${m.tipo === 'renda' ? '<small class="jr-sub">a mais</small>' : ''}</td>`}
+    <td>${m.desde ? mesAnoJ(m.desde) : '—'}</td><td class="num">${m.meses > 0 ? brl0(m.jaEconomizou) : '<span class="fraco">ainda não começou</span>'}</td></tr>`;
+  const mud = `<div class="card jr-card"><div class="jr-ch"><div><h3>O que a consultoria mudou</h3><small class="suave">Cada mudança com o valor de antes, o de agora e desde quando</small></div><button class="btn primario" data-acao="jr-nova"><i class="ti ti-plus"></i> Registrar mudança</button></div>
+    ${nM ? `<div class="jr-rolar"><table class="dm-t jr-t"><thead><tr><th>Mudança</th><th class="num">Antes</th><th class="num">Agora</th><th class="num">Economia/mês</th><th>Desde</th><th class="num">Já economizou</th></tr></thead><tbody>
+      ${R.mudancas.map(linhaM).join('')}
+      <tr class="jr-tot"><td>Total</td><td class="num">${brl0(R.totalAntes)}</td><td class="num">${brl0(R.totalAgora)}</td><td class="num jr-up">${brl0(R.economiaMes)}</td><td></td><td class="num">${brl0(R.jaEconomizou)}</td></tr></tbody></table></div>
+      <p class="jr-nota">"Já economizou" conta os meses completos desde a mudança até ${mesLongoJ(R.ateMes)}. "Antes" e "Agora" do total somam só gastos e juros. Clique em uma linha para editar ou excluir.</p>`
+      : `<p class="suave" style="margin:4px 0 0">Nenhuma mudança registrada ainda.</p>`}</div>`;
+  const C = R.caminhos;
+  const caminhos = C ? `<div class="card jr-card"><div class="jr-ch"><div><h3>Os dois caminhos</h3><small class="suave">Patrimônio (o que tem − o que deve) saindo do mesmo ponto: ${mesLongoJ(R.inicio)}</small></div></div>
+    <div class="jr-leg"><span><i class="c"></i>Com a consultoria: ${C.sobraCom < 0 ? 'falta' : 'sobra'} de ${brl0(Math.abs(C.sobraCom))}/mês</span><span><i class="s"></i>Se continuasse como estava: ${C.sobraAntes < 0 ? 'falta' : 'sobra'} de ${brl0(Math.abs(C.sobraAntes))}/mês</span></div>
+    ${graficoCaminhos(R)}
+    <div class="jr-dif">${R.diferenca.map(d => `<div><small>Em ${d.anos} ${d.anos === 1 ? 'ano' : 'anos'}</small><b class="${d.valor < 0 ? 'jr-dn' : 'jr-up'}">${d.valor >= 0 ? '+' : ''}${milJ(d.valor)}</b></div>`).join('')}</div>
+    <p class="jr-nota">Diferença entre os dois caminhos. O que sobra rende ${String(C.taxaAno).replace('.', ',')}% ao ano (a taxa dos simuladores); a dívida está sem juros para simplificar.</p></div>`
+    : `<div class="card jr-card"><h3 style="margin:0 0 4px">Os dois caminhos</h3><p class="suave" style="margin:0">Para desenhar, preencha no ponto de partida a renda e os gastos por mês e pelo menos um entre dívidas, reserva e investido.</p></div>`;
+  const ori = { sistema: 'do sistema', digitado: 'digitado', partida: 'igual à partida', vazio: '' };
+  const lf = (rot, a, b, origem, menorMelhor) => { const d = a != null && b != null ? b - a : null; return `<div class="jr-fl"><span>${rot}${origem ? `<small class="jr-ori">${ori[origem]}</small>` : ''}</span><b>${b == null ? '—' : sinalBrl(b, '', 'jr-dn')}${d ? `<em class="${(menorMelhor ? d < 0 : d > 0) ? 'jr-up' : 'jr-dn'}">${d > 0 ? '+' : '−'}${brl0(Math.abs(d))}</em>` : ''}</b></div>`; };
+  const fotos = `<div class="card jr-card"><div class="jr-ch"><div><h3>Onde estava · onde está · para onde vai</h3></div><button class="btn" data-acao="jr-hoje"><i class="ti ti-pencil"></i> Ajustar "hoje"</button></div>
+    <div class="jr-fotos">
+      <div class="jr-foto"><h4>Quando entrou</h4><div class="q">${mesLongoJ(R.inicio)}</div>
+        <div class="jr-fl"><span>Sobra por mês</span><b>${sinalBrl(P.sobra, '', 'jr-dn')}</b></div><div class="jr-fl"><span>Dívidas</span><b>${v(P.dividas)}</b></div><div class="jr-fl"><span>Reserva</span><b>${v(P.reserva)}</b></div><div class="jr-fl"><span>Investido</span><b>${v(P.investido)}</b></div><div class="jr-fl"><span>Patrimônio</span><b>${sinalBrl(P.patrimonio, '', 'jr-dn')}</b></div></div>
+      <div class="jr-foto"><h4>Hoje</h4><div class="q">${R.mesesDesdeInicio ? `${R.mesesDesdeInicio} ${R.mesesDesdeInicio === 1 ? 'mês' : 'meses'} depois` : 'mês de entrada'}</div>
+        ${lf('Sobra por mês', P.sobra, H.sobra, '', false)}${lf('Dívidas', P.dividas, H.dividas, H.origem.dividas, true)}${lf('Reserva', P.reserva, H.reserva, H.origem.reserva, false)}${lf('Investido', P.investido, H.investido, H.origem.investido, false)}${lf('Patrimônio', P.patrimonio, H.patrimonio, '', false)}</div>
+      <div class="jr-foto jr-vai"><h4>Para onde vai</h4><div class="q">se mantiver o que está fazendo</div>
+        ${R.marcos.length ? R.marcos.map(m => `<div class="jr-marco"><i></i><span><b>${mesAnoJ(m.mes)}</b> · ${esc(m.texto)}</span></div>`).join('') : '<p class="suave" style="font-size:13px">Os marcos aparecem quando os dois caminhos estiverem desenhados.</p>'}</div>
+    </div><p class="jr-nota">"Hoje" usa as dívidas, a reserva e os investimentos cadastrados no sistema. O que não estiver cadastrado repete o ponto de partida, ou você digita em "Ajustar hoje".</p></div>`;
+  return cab + partida + kpis + mud + caminhos + fotos + `<p class="fraco" style="font-size:12px;margin:4px 0 0">Aparece para o cliente no app, em Sua jornada, depois de publicar o app de novo.</p>`;
+}
+const campoJ = (id, rot, val, ex = '') => `<div><label class="rot" for="${id}">${rot}${ex ? ` <span class="fraco" style="font-weight:400">${ex}</span>` : ''}</label><input id="${id}" type="text" inputmode="decimal" value="${val == null ? '' : Number(val).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}"></div>`;
+const numJ = id => { const x = $('#' + id)?.value.trim(); return x ? paraNumero(x) : null; };
+function modalPartida() {
+  const J = jornadaDe(), p = J.partida;
+  abrirModal(`<h2>Ponto de partida</h2><p class="suave" style="margin:0 0 14px">Como o cliente estava quando entrou na consultoria. Valores por mês na renda e nos gastos; dívidas, reserva e investido são o total naquele momento.</p>
+    <div class="inv-fg">
+      <div style="grid-column:1/-1"><label class="rot" for="jrIni">Entrou na consultoria em</label><input id="jrIni" type="month" value="${J.inicio || ''}"></div>
+      ${campoJ('jrRenda', 'Renda por mês', p.renda)}${campoJ('jrGastos', 'Gastos por mês', p.gastos)}
+      ${campoJ('jrDiv', 'Dívidas (total)', p.dividas)}${campoJ('jrRes', 'Reserva', p.reserva)}${campoJ('jrInv', 'Investido', p.investido)}
+    </div><div class="inv-prev" id="jrPrev"></div>
+    <div class="acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn primario" data-acao="jr-salvar-partida">Salvar</button></div>`);
+  const prev = () => { const r = numJ('jrRenda'), g = numJ('jrGastos'); $('#jrPrev').innerHTML = r != null && g != null ? `Sobra por mês quando entrou: <b>${sinalBrl(r - g)}</b>` : ''; $('#jrPrev').hidden = !(r != null && g != null); };
+  $('#fundoModal .modal').addEventListener('input', prev); prev();
+}
+function modalMudanca(id) {
+  const J = jornadaDe(), m = id ? J.mudancas.find(x => x.id === id) : { tipo: 'reducao' };
+  if (!m) return;
+  abrirModal(`<h2>${id ? 'Editar' : 'Registrar'} mudança</h2>
+    <div class="inv-fg jr-m" data-id="${esc(id || '')}">
+      <div style="grid-column:1/-1"><label class="rot" for="jrTit">O que mudou</label><input id="jrTit" type="text" maxlength="80" placeholder="Ex.: Convênio médico" value="${esc(m.titulo || '')}"></div>
+      <div style="grid-column:1/-1"><label class="rot" for="jrExp">Explicação para o cliente <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="jrExp" type="text" maxlength="200" placeholder="Ex.: Troca de plano, mesma rede para a família" value="${esc(m.explicacao || '')}"></div>
+      <div><label class="rot" for="jrTipo">Tipo</label><select id="jrTipo">${Object.entries(TIPOS_MUDANCA).map(([k, t]) => `<option value="${k}" ${m.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label class="rot" for="jrDesde">Desde</label><input id="jrDesde" type="month" value="${m.desde || ''}"></div>
+      <div class="jr-mensal">${campoJ('jrAntes', '', m.antes)}</div><div class="jr-mensal">${campoJ('jrAgora', '', m.agora)}</div>
+      <div class="jr-unico" style="grid-column:1/-1">${campoJ('jrValor', 'Valor', m.valor, '(ex.: quanto entrou com a venda)')}</div>
+    </div><div class="inv-prev" id="jrPrev"></div>
+    <div class="acoes" style="justify-content:space-between"><span>${id ? '<button class="btn" data-acao="jr-excluir" style="color:var(--vermelho)"><i class="ti ti-trash"></i> Excluir</button>' : ''}</span>
+    <span style="display:flex;gap:8px"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn primario" data-acao="jr-salvar">Salvar</button></span></div>`);
+  const md = $('#fundoModal .modal'); md.classList.add('modal-larga');
+  const atualizar = () => {
+    const t = $('#jrTipo').value, un = t === 'unico';
+    md.querySelectorAll('.jr-mensal').forEach(e => e.hidden = un); md.querySelector('.jr-unico').hidden = !un;
+    md.querySelector('label[for=jrAntes]').textContent = t === 'renda' ? 'Recebia antes (por mês)' : 'Pagava antes (por mês)';
+    md.querySelector('label[for=jrAgora]').textContent = t === 'renda' ? 'Recebe agora (por mês)' : 'Paga agora (por mês)';
+    const a = numJ('jrAntes'), g = numJ('jrAgora'), d = $('#jrDesde').value;
+    let h = '';
+    if (un) { const v = numJ('jrValor'); if (v != null) h = `Entra no patrimônio: <b class="jr-up">${brl0(v)}</b>${d ? ` em ${mesAnoJ(d)}` : ''}`; }
+    else if (a != null && g != null) {
+      const e = t === 'renda' ? g - a : a - g;
+      const agora = new Date(), ate = agora.getFullYear() * 12 + agora.getMonth() - 1;
+      const meses = d ? Math.max(0, ate - (Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1) + 1) : 0;
+      h = `${t === 'renda' ? 'A mais' : 'Economia'}: <b class="${e < 0 ? 'jr-dn' : 'jr-up'}">${sinalBrl(e)}/mês · ${sinalBrl(e * 12)}/ano</b>${meses ? ` · já ${t === 'renda' ? 'rendeu' : 'economizou'} ${brl0(e * meses)} (${meses} ${meses === 1 ? 'mês' : 'meses'})` : ''}`;
+    }
+    $('#jrPrev').innerHTML = h; $('#jrPrev').hidden = !h;
+  };
+  md.addEventListener('input', atualizar); md.addEventListener('change', atualizar); atualizar(); $('#jrTit').focus();
+}
+function modalHojeJ() {
+  const J = jornadaDe(), S = E.jor?.sistema || {};
+  const dica = x => x != null ? `(no sistema: ${brl0(x)})` : '(nada cadastrado)';
+  abrirModal(`<h2>Ajustar "hoje"</h2><p class="suave" style="margin:0 0 14px">Deixe em branco para usar o que está cadastrado no sistema (dívidas da ficha, reserva e investimentos). Preencha só o que quiser digitar.</p>
+    <div class="inv-fg">${campoJ('jrHDiv', 'Dívidas hoje', J.hoje.dividas, dica(S.dividas))}${campoJ('jrHRes', 'Reserva hoje', J.hoje.reserva, dica(S.reserva))}${campoJ('jrHInv', 'Investido hoje', J.hoje.investido, dica(S.investido))}</div>
+    <div class="acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn primario" data-acao="jr-salvar-hoje">Salvar</button></div>`);
+}
+async function salvarJornada(J, msg) {
+  try {
+    const r = await api('PATCH', '/api/app/clientes/' + E.cli.cliente.id, { ficha: { jornada: J } });
+    E.cli.cliente = r.cliente; fecharModal(); desenharCliente(); if (msg) toast(msg);
+  } catch (e) { toast(e.message, true); }
+}
+async function acaoJornada(a, el) {
+  if (a === 'jr-partida') { modalPartida(); return true; }
+  if (a === 'jr-nova') { modalMudanca(); return true; }
+  if (a === 'jr-editar') { modalMudanca(el.dataset.id); return true; }
+  if (a === 'jr-hoje') { modalHojeJ(); return true; }
+  if (a === 'jr-salvar-partida') {
+    const ini = $('#jrIni').value;
+    if (!/^\d{4}-\d{2}$/.test(ini)) { toast('Informe o mês em que o cliente entrou.', true); return true; }
+    const J = jornadaDe(); J.inicio = ini; J.partida = { renda: numJ('jrRenda'), gastos: numJ('jrGastos'), dividas: numJ('jrDiv'), reserva: numJ('jrRes'), investido: numJ('jrInv') };
+    await salvarJornada(J, 'Ponto de partida salvo.'); return true;
+  }
+  if (a === 'jr-salvar-hoje') { const J = jornadaDe(); J.hoje = { dividas: numJ('jrHDiv'), reserva: numJ('jrHRes'), investido: numJ('jrHInv') }; await salvarJornada(J, 'Salvo.'); return true; }
+  if (a === 'jr-salvar') {
+    const id = $('#fundoModal .jr-m').dataset.id, titulo = $('#jrTit').value.trim(), tipo = $('#jrTipo').value;
+    if (!titulo) { toast('Informe o que mudou.', true); return true; }
+    if (!/^\d{4}-\d{2}$/.test($('#jrDesde').value)) { toast('Informe desde quando.', true); return true; }
+    const o = { titulo, explicacao: $('#jrExp').value.trim(), tipo, desde: $('#jrDesde').value, antes: tipo === 'unico' ? null : numJ('jrAntes'), agora: tipo === 'unico' ? null : numJ('jrAgora'), valor: tipo === 'unico' ? numJ('jrValor') : null };
+    if (tipo === 'unico' ? o.valor == null : (o.antes == null || o.agora == null)) { toast(tipo === 'unico' ? 'Informe o valor.' : 'Informe o valor de antes e o de agora.', true); return true; }
+    const J = jornadaDe(), i = id ? J.mudancas.findIndex(x => x.id === id) : -1;
+    if (i >= 0) J.mudancas[i] = { ...J.mudancas[i], ...o }; else J.mudancas.push({ ...o, id: 'md-' + Date.now().toString(36) });
+    await salvarJornada(J, i >= 0 ? 'Mudança alterada.' : 'Mudança registrada.'); return true;
+  }
+  if (a === 'jr-excluir') { const id = $('#fundoModal .jr-m').dataset.id, J = jornadaDe(); J.mudancas = J.mudancas.filter(x => x.id !== id); await salvarJornada(J, 'Mudança excluída.'); return true; }
+  return false;
+}
+
 function desenharConteudo() {
   const el = $('#conteudo'); if (!el) return;
   if (E.aba === 'perfil') el.innerHTML = abaPerfil();
@@ -3175,6 +3364,7 @@ function desenharConteudo() {
   else if (E.aba === 'cadastro') el.innerHTML = abaCadastro();
   else if (E.aba === 'calendario') el.innerHTML = abaCalendario();
   else if (E.aba === 'investimentos') el.innerHTML = abaInvestimentos();
+  else if (E.aba === 'jornada') el.innerHTML = abaJornada();
   else if (E.aba === 'conta') el.innerHTML = abaConta();
   else if (E.aba === 'cartao') el.innerHTML = abaCartao();
   else if (E.aba === 'plano') { el.innerHTML = abaPlano(); ligarPlano(); }
@@ -4585,6 +4775,7 @@ document.addEventListener('click', async ev => {
   const a = el.dataset.acao, id = el.dataset.id;
   if (!['menu-sit', 'menu-usuario', 'menu-cls', 'menu-cls-lote'].includes(a) && !el.closest('.menu-sit,.menu-usuario')) fecharMenus();
   if (a.startsWith('inv-') && await acaoInvestimento(a, el)) return;
+  if (a.startsWith('jr-') && await acaoJornada(a, el)) return;
   switch (a) {
     case 'ir-clientes': location.hash = '#/clientes'; break;
     case 'cat-cartao': E.catCartao = el.dataset.cat || null; desenharConteudo(); if (E.catCartao) document.querySelector('.fatura-cab')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;

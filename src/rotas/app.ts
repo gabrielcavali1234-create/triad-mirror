@@ -2,6 +2,7 @@
 // Rotas da APLICAÇÃO (analistas logados): /api/auth/*, /api/app/*, /api/admin/*
 // As rotas antigas /api/mirror/* (página /teste) continuam funcionando.
 // ══════════════════════════════════════════════════════════════════════════
+import { resumirJornada, sistemaDaFicha } from '../modules/jornada';
 import { desprotegerPdf, pareceCriptografado, senhasDoCliente, cifrarSenha, decifrarSenha } from '../core/pdf-senha';
 import { conferirFatura } from '../modules/fatura';
 import { montarCalendario } from '../modules/calendario';
@@ -336,6 +337,17 @@ router.get('/api/app/clientes/:id', rota(async (req, res) => {
 }));
 
 // ─── Calendário financeiro (dia a dia, só dias úteis) ────────────────────
+// Jornada do cliente: resumo calculado no servidor (mesma conta do app)
+router.get('/api/app/clientes/:id/jornada', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const c = UUID.test(pid(req)) ? await repo.obterCliente(pid(req)) : null;
+    if (!c) return res.status(404).json({ error: 'Cliente não encontrado.' });
+    const analise = await repo.analiseAtual(c.id, req.usuario!);
+    const taxa = analise.plano ? normalizarPlano(analise.plano).taxaAno : 10;
+    const ficha: any = c.ficha || {};
+    res.json({ resumo: resumirJornada(ficha.jornada, sistemaDaFicha(ficha), taxa), sistema: sistemaDaFicha(ficha) });
+}));
+
 router.get('/api/app/clientes/:id/calendario', rota(async (req, res) => {
     if (!repo) return semRepo(res);
     const c = UUID.test(pid(req)) ? await repo.obterCliente(pid(req)) : null;
