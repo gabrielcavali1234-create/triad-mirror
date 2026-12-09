@@ -10,6 +10,19 @@ import { ConfigCalendario, normalizarConfig } from './calendario';
 import { Investimentos, normalizarInvestimentos } from './investimentos';
 import { Jornada, normalizarJornada } from './jornada';
 
+export const MOEDAS_RENDA = ['BRL', 'USD', 'AUD', 'EUR', 'GBP', 'CAD'] as const;
+export type MoedaRenda = typeof MOEDAS_RENDA[number];
+function valorMoeda(v: any, casas: number): number | null {
+    const n = typeof v === 'number' ? v : v == null || v === '' ? NaN : Number(String(v).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+    if (!Number.isFinite(n) || n <= 0) return null;
+    const f = 10 ** casas; return Math.round(Math.min(n, 1e12) * f) / f;
+}
+/** Renda em reais a partir da moeda estrangeira (null = renda em reais, não mexe). */
+export function rendaEmReais(f: { rendaMoeda?: string; rendaOriginal?: number | null; rendaCotacao?: number | null } | null | undefined): number | null {
+    if (!f || !f.rendaMoeda || f.rendaMoeda === 'BRL' || !f.rendaOriginal || !f.rendaCotacao) return null;
+    return Math.round((f.rendaOriginal * f.rendaCotacao + Number.EPSILON) * 100) / 100;
+}
+
 export const FORMAS_RENDA = ['clt', 'autonomo', 'empresario', 'aposentado', 'outro'] as const;
 export const TIPOS_DIVIDA = ['emprestimo', 'veiculo', 'imobiliario', 'consignado', 'cheque_especial', 'outro'] as const;
 export const TIPOS_OBJETIVO = ['reserva', 'dividas', 'viagem', 'carro', 'casa', 'aposentadoria', 'outro'] as const;
@@ -56,6 +69,11 @@ export interface Ficha {
     atas: Ata[];                       // atas de reunião com o cliente
     calendario: ConfigCalendario;      // ajustes do calendário financeiro (saldo, contas incluídas, dias)
     investimentos: Investimentos;      // carteira do cliente, digitada pela consultora (modules/investimentos.ts)
+    /** Renda em moeda estrangeira: o valor na moeda e a cotação digitada. renda_declarada (em reais) = original × cotação. */
+    rendaMoeda: MoedaRenda;
+    rendaOriginal: number | null;
+    rendaCotacao: number | null;
+    rendaCotacaoEm: string | null;
     jornada: Jornada;                  // ponto de partida e mudanças feitas pela consultoria (modules/jornada.ts)
     senhasPdf: string[];               // senhas de PDF que já abriram documentos deste cliente, CIFRADAS (core/pdf-senha.ts)
 }
@@ -177,6 +195,10 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
         atas,
         calendario: normalizarConfig(v?.calendario),
         investimentos: normalizarInvestimentos(v?.investimentos),
+        rendaMoeda: (MOEDAS_RENDA as readonly string[]).includes(v?.rendaMoeda) ? v.rendaMoeda : 'BRL',
+        rendaOriginal: v?.rendaMoeda && v.rendaMoeda !== 'BRL' ? valorMoeda(v?.rendaOriginal, 2) : null,
+        rendaCotacao: v?.rendaMoeda && v.rendaMoeda !== 'BRL' ? valorMoeda(v?.rendaCotacao, 4) : null,
+        rendaCotacaoEm: v?.rendaMoeda && v.rendaMoeda !== 'BRL' && /^\d{4}-\d{2}-\d{2}$/.test(v?.rendaCotacaoEm || '') ? v.rendaCotacaoEm : null,
         jornada: normalizarJornada(v?.jornada),
         senhasPdf: Array.isArray(v?.senhasPdf) ? v.senhasPdf.filter((x: any) => typeof x === 'string' && /^v1:[A-Za-z0-9+/=]{20,400}$/.test(x)).slice(-10) : []
     };

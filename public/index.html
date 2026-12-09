@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '09/12/2026 · Jornada do cliente: mudanças da consultoria e os dois caminhos';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '09/12/2026 · Renda em moeda estrangeira (dólar, euro…) com cotação manual';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -684,6 +684,10 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .progresso-cls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--branco);border:1px solid var(--borda);border-radius:var(--r-painel);padding:12px 16px;margin-bottom:14px;font-size:13px}
 .progresso-cls .trilho{flex:1 1 160px;height:6px;background:var(--borda2);border-radius:0;overflow:hidden;min-width:120px}
 .progresso-cls .trilho span{display:block;height:100%;background:var(--primaria);transition:width .4s}
+.fc-cot{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end;margin-top:16px;background:var(--linha-hover);border-radius:8px;padding:14px 16px}
+.fc-cot-in{display:flex;align-items:center;gap:8px}.fc-cot-de{font-weight:700;white-space:nowrap}.fc-cot .fc-pre{width:150px}.fc-cot-ig{color:var(--fraco);padding-bottom:12px}.fc-cot-res small{display:block;font-size:13px;color:var(--suave)}.fc-cot-res b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pf-stat-sub{display:block;font-size:12px;color:var(--fraco);margin-top:2px;font-weight:400}
+.fc-conv{display:block;font-weight:400;color:var(--fraco);font-size:12px;text-align:right}
 .jr-card{padding:14px 16px;margin-bottom:14px}.jr-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}.jr-ch h3,.jr-vazio h3{margin:0;font-size:19px}.jr-ch small{display:block;font-size:12px}
 .jr-vazio{padding:20px}.jr-vazio p{max-width:620px}
 .jr-pp{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.jr-pp small{display:block;color:var(--fraco);font-size:11.5px}.jr-pp b{font-size:15px;font-variant-numeric:tabular-nums}
@@ -998,7 +1002,7 @@ main > div > .card[style*="padding:16px"]{border:0;border-top:2px solid var(--te
 .fc-grande .fc-pre span{font-size:24px;left:0}
 .fc-grande input{font-size:28px!important;font-family:var(--serif);padding:10px 0 10px 44px!important;border:0!important;border-bottom:2px solid var(--texto)!important;border-radius:0!important;background:none!important}
 .fc-grande input:focus{box-shadow:none!important;border-bottom-color:var(--primaria)!important}
-.fc-pre{position:relative}.fc-pre > span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--fraco);pointer-events:none}.fc-pre > input{padding-left:34px}
+.fc-pre{position:relative}.fc-pre > span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--fraco);pointer-events:none}.fc-pre > input{padding-left:34px}#fcRendaOrig{padding-left:46px}
 .fc-rot{display:block;font-weight:600;font-size:14px;margin:30px 0 10px}
 .fc-chips{display:flex;gap:10px;flex-wrap:wrap}
 .fc-chip{border:1px solid var(--borda-forte);border-radius:99px;padding:10px 18px;background:var(--branco);font-weight:600;color:var(--texto)}
@@ -1472,7 +1476,7 @@ function cabecalhoPerfil() {
       </div>
     </div>
     ${frase ? `<p class="pf-frase">“${esc(frase)}”</p>` : ''}
-    <div class="pf-stats num">${stats.map(([v, l]) => `<div><b>${v}</b> <span>${esc(l)}</span></div>`).join('')}</div>
+    <div class="pf-stats num">${stats.map(([v, l]) => `<div><b>${v}</b> <span>${esc(l)}</span>${l === 'renda' && textoRendaFora(c.ficha, true) ? `<small class="pf-stat-sub">${esc(textoRendaFora(c.ficha, true))}</small>` : ''}</div>`).join('')}</div>
   </div>`;
 }
 
@@ -1563,7 +1567,7 @@ function pfKpis() {
     ${(at.foraEntrou || at.foraSaiu) ? `<p class="pfm-obs">Fora da conta ("Não vai para a planilha"): ${brl(at.foraEntrou || 0)} que entrou e ${brl(at.foraSaiu || 0)} que saiu.</p>` : ''}
     ${at.semClasse ? `<p class="pfm-obs pfm-aviso"><i class="ti ti-alert-triangle"></i> ${at.semClasse} lançamento(s) da conta sem classificação não entraram. <a href="#/cliente/${E.cli.cliente.id}/conta">Classificar</a></p>` : ''}
     <div class="pfm-mini">
-      <div><small>Renda declarada</small><b class="num">${rendaDecl ? brl0(rendaDecl) : '—'}</b><span class="fraco">${fi.outrasRendas ? 'salário ' + brl0(Number(E.cli.cliente.renda_declarada) || 0) + ' + ' + brl0(fi.outrasRendas) + ' extra' : rendaDecl ? 'da ficha' : 'não informada'}</span></div>
+      <div><small>Renda declarada</small><b class="num">${rendaDecl ? brl0(rendaDecl) : '—'}</b><span class="fraco">${fi.outrasRendas ? 'salário ' + brl0(Number(E.cli.cliente.renda_declarada) || 0) + ' + ' + brl0(fi.outrasRendas) + ' extra' : rendaDecl ? (textoRendaFora(fi, true) ? esc(textoRendaFora(fi, true)) : 'da ficha') : 'não informada'}</span></div>
       <div><small>Parcelas ${prox ? 'na fatura de ' + MESES_C[Number(prox.mes.slice(5, 7)) - 1] : ''}</small><b class="num">${prox ? brl0(prox.valor) : 'Nenhuma'}</b><span class="fraco">${prox && ent > 0 ? Math.round(prox.valor / ent * 100) + '% das entradas do mês' : prox ? 'cartão parcelado' : 'cartão livre'}</span></div>
     </div>
   </div>`;
@@ -2734,7 +2738,7 @@ function abaCadastro() {
       <button class="btn primario" data-acao="cad-editar" data-p="0"><i class="ti ti-edit"></i> Alterar ficha completa</button></div>
     <div class="cad-grade">
       ${card(0, 'Quem é', lin('Nome', v(c.nome)) + lin('Nascimento', f.nascimento ? f.nascimento.split('-').reverse().join('/') + (idade != null ? ` (${idade} anos)` : '') : vazio) + lin('WhatsApp', v(c.telefone)) + lin('CPF', v(c.cpf)) + lin('E-mail', v(c.email)) + lin('Profissão', v(f.profissao)) + lin('Cidade', v(f.cidade)) + obs(c.observacao))}
-      ${card(1, 'Renda e família', lin('Renda líquida por mês', din(c.renda_declarada)) + lin('Outras rendas por mês', din(f.outrasRendas)) + lin('Recebe como', v(FC_RENDA.find(t => t[0] === f.formaRenda)?.[1])) + lin('Dependentes', f.dependentes == null ? vazio : esc(FC_DEPEND.find(t => t[0] === f.dependentes)?.[1] || String(f.dependentes))) + obs(f.obsRenda))}
+      ${card(1, 'Renda e família', lin('Renda líquida por mês', rendaFora(f) && f.rendaOriginal ? `<b>${simboloMoeda(f.rendaMoeda)} ${Number(f.rendaOriginal).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b><small class="fc-conv">= ${c.renda_declarada != null ? brl(c.renda_declarada) : '—'}${f.rendaCotacao ? ` · cotação R$ ${Number(f.rendaCotacao).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}${f.rendaCotacaoEm ? ' em ' + f.rendaCotacaoEm.split('-').reverse().join('/') : ''}` : ' · sem cotação'}</small>` : din(c.renda_declarada)) + lin('Outras rendas por mês', din(f.outrasRendas)) + lin('Recebe como', v(FC_RENDA.find(t => t[0] === f.formaRenda)?.[1])) + lin('Dependentes', f.dependentes == null ? vazio : esc(FC_DEPEND.find(t => t[0] === f.dependentes)?.[1] || String(f.dependentes))) + obs(f.obsRenda))}
       ${card(2, 'Dinheiro hoje', lin('Guardado (reserva)', din(f.reservaAtual)) + '<div class="cad-sub">Dívidas fora do cartão</div>' + dividas + obs(f.obsDinheiro))}
       ${card(3, 'Objetivos', objetivos + '<div style="margin-top:10px">' + lin('LGPD', f.lgpd ? `<span class="pf-bom">Autorizado${f.lgpdEm ? ' em ' + f.lgpdEm.slice(0, 10).split('-').reverse().join('/') : ''}</span>` : '<span class="pf-ruim">Não autorizado</span>') + '</div>')}
     </div>`;
@@ -4362,6 +4366,11 @@ const FC_DEPEND = [[0, 'Nenhuma'], [1, '1'], [2, '2'], [3, '3 ou mais']];
 const FC_DIVIDAS = [['emprestimo', 'Empréstimo pessoal'], ['veiculo', 'Financiamento de veículo'], ['imobiliario', 'Financiamento imobiliário'], ['consignado', 'Consignado'], ['cheque_especial', 'Cheque especial']];
 const FC_OBJ = [['reserva', 'Reserva de emergência', 'Para imprevistos'], ['dividas', 'Sair das dívidas', 'Rotativo, empréstimos'], ['viagem', 'Viagem', 'Férias, intercâmbio'],
   ['carro', 'Carro', 'Troca ou primeiro carro'], ['casa', 'Casa própria', 'Entrada ou quitação'], ['aposentadoria', 'Aposentadoria', 'Viver de renda'], ['outro', 'Outro', 'Você escreve qual é']];
+const MOEDAS_RENDA = [['BRL', 'R$', 'Real'], ['USD', 'US$', 'Dólar americano'], ['AUD', 'A$', 'Dólar australiano'], ['EUR', '€', 'Euro'], ['GBP', '£', 'Libra'], ['CAD', 'C$', 'Dólar canadense']];
+const simboloMoeda = m => (MOEDAS_RENDA.find(x => x[0] === m) || MOEDAS_RENDA[0])[1];
+const rendaFora = f => !!(f && f.rendaMoeda && f.rendaMoeda !== 'BRL');
+/** "A$ 9.000 · cotação R$ 3,66 em 09/12/2026" (null se a renda é em reais) */
+const textoRendaFora = (f, curto) => rendaFora(f) && f.rendaOriginal ? `${simboloMoeda(f.rendaMoeda)} ${Number(f.rendaOriginal).toLocaleString('pt-BR', { minimumFractionDigits: curto ? 0 : 2, maximumFractionDigits: 2 })}${f.rendaCotacao ? ` · cotação R$ ${Number(f.rendaCotacao).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}${f.rendaCotacaoEm ? ' em ' + f.rendaCotacaoEm.split('-').reverse().join('/') : ''}` : ' · sem cotação'}` : null;
 const fichaVazia = () => ({ nascimento: null, profissao: '', formaRenda: null, dependentes: null, outrasRendas: null, reservaAtual: null, semDividas: false, dividas: [], objetivos: [], lgpd: false, lgpdEm: null, cidade: '', obsRenda: '', obsDinheiro: '' });
 const paraNumero = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; };
 const fmtValor = n => n == null ? '' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -4416,7 +4425,7 @@ function textoGuardar(o) {
 function desenharFicha() {
   const F = E.ficha, d = F.dados, f = F.f, p = F.passo;
   const chip = (campo, valor, rotulo, on) => `<button type="button" class="fc-chip" data-acao="fc-chip" data-campo="${campo}" data-valor="${esc(String(valor))}" aria-pressed="${on}">${esc(rotulo)}</button>`;
-  const dinheiroIn = (id, campo, valor, grande, rotulo) => `<div class="${grande ? 'fc-grande' : ''}"><div class="fc-pre"><span>R$</span><input id="${id}" type="text" inputmode="decimal" data-fc="${campo}" data-tipo="dinheiro" value="${esc(fmtValor(valor))}" ${rotulo ? `aria-label="${esc(rotulo)}"` : ''} placeholder="0"></div></div>`;
+  const dinheiroIn = (id, campo, valor, grande, rotulo, pre = 'R$') => `<div class="${grande ? 'fc-grande' : ''}"><div class="fc-pre"><span>${pre}</span><input id="${id}" type="text" inputmode="decimal" data-fc="${campo}" data-tipo="dinheiro" value="${esc(fmtValor(valor))}" ${rotulo ? `aria-label="${esc(rotulo)}"` : ''} placeholder="0"></div></div>`;
   const idade = idadeDe(f.nascimento);
   const passos = [
     `<h1 class="fc-pergunta">${F.id ? 'Vamos revisar: quem é você?' : 'Vamos começar: quem é você?'}</h1>
@@ -4439,7 +4448,13 @@ function desenharFicha() {
 
     `<h1 class="fc-pergunta">Quanto entra na sua conta por mês?</h1>
      <p class="fc-apoio">O valor líquido, que cai na conta. Se varia, uma média dos últimos meses.</p>
-     ${dinheiroIn('fcRenda', 'renda_declarada', d.renda_declarada, true, 'Renda líquida por mês')}
+     <span class="fc-rot" id="rMoeda" style="margin-top:0">Em qual moeda você recebe?</span>
+     <div class="fc-chips" role="group" aria-labelledby="rMoeda">${MOEDAS_RENDA.map(([m, sb, nm]) => chip('rendaMoeda', m, sb + ' ' + nm, (f.rendaMoeda || 'BRL') === m)).join('')}</div>
+     ${!rendaFora(f) ? dinheiroIn('fcRenda', 'renda_declarada', d.renda_declarada, true, 'Renda líquida por mês')
+       : `<label class="rot" for="fcRendaOrig" style="margin-top:18px">Renda líquida por mês</label>${dinheiroIn('fcRendaOrig', 'f.rendaOriginal', f.rendaOriginal, true, 'Renda líquida por mês em ' + simboloMoeda(f.rendaMoeda), simboloMoeda(f.rendaMoeda))}
+       <div class="fc-cot"><div><label class="rot" for="fcCot">Cotação <span class="fraco" style="font-weight:400">(você digita)</span></label><div class="fc-cot-in"><span class="fc-cot-de">1 ${simboloMoeda(f.rendaMoeda)} =</span><div class="fc-pre"><span>R$</span><input id="fcCot" type="text" inputmode="decimal" data-fc="f.rendaCotacao" data-tipo="dinheiro" data-casas="4" value="${esc(f.rendaCotacao == null ? '' : Number(f.rendaCotacao).toLocaleString('pt-BR', { maximumFractionDigits: 4 }))}" placeholder="0,00" aria-label="Cotação em reais"></div></div></div>
+         <span class="fc-cot-ig">=</span><div class="fc-cot-res"><small>Em reais, por mês</small><b id="fcRendaBrl">${f.rendaOriginal && f.rendaCotacao ? brl(Math.round(f.rendaOriginal * f.rendaCotacao * 100) / 100) : '—'}</b></div></div>
+       <div class="fc-dica">Todas as contas do sistema (nota, plano, parcelas, jornada) usam o valor em reais. Quando o câmbio mudar, é só atualizar a cotação.</div>`}
      <div style="max-width:340px;margin-top:18px"><label class="rot" for="fcOutras">Outras rendas por mês <span class="fraco" style="font-weight:400">(aluguel, pensão, bicos)</span></label>${dinheiroIn('fcOutras', 'f.outrasRendas', f.outrasRendas, false)}</div>
      <span class="fc-rot" id="rFr">Você recebe como</span>
      <div class="fc-chips" role="group" aria-labelledby="rFr">${FC_RENDA.map(([v, t]) => chip('formaRenda', v, t, f.formaRenda === v)).join('')}</div>
@@ -4502,7 +4517,7 @@ function atualizarCampoFicha(t, final) {
   if (t.dataset.mascara === 'cpf') t.value = mascaraCpf(t.value);
   if (t.dataset.mascara === 'fone') t.value = mascaraFone(t.value);
   let v = t.type === 'checkbox' ? t.checked : t.dataset.tipo === 'dinheiro' ? paraNumero(t.value) : t.type === 'number' ? (t.value === '' ? null : Math.max(0, Math.round(Number(t.value)))) : t.value;
-  if (t.dataset.tipo === 'dinheiro' && final && v != null) t.value = fmtValor(v);
+  if (t.dataset.tipo === 'dinheiro' && final && v != null) t.value = t.dataset.casas ? Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 4 }) : fmtValor(v);
   const partes = campo.split('.');
   if (partes[0] === 'f') { f[partes[1]] = partes[1] === 'nascimento' || partes[1] === 'prazo' ? (v || null) : v; if (partes[1] === 'lgpd') f.lgpdEm = v ? new Date().toISOString() : null; }
   else if (partes[0] === 'div') f.dividas[+partes[1]][partes[2]] = v;
@@ -4511,6 +4526,12 @@ function atualizarCampoFicha(t, final) {
   if (partes[0] === 'obj' && partes[2] === 'descricao' && F.erroObj === +partes[1] && String(v).trim()) { F.erroObj = null; t.removeAttribute('aria-invalid'); t.parentElement?.querySelector('.fc-erro')?.remove(); }
   if (partes[0] === 'div' && partes[2] === 'nome' && F.erroDiv === +partes[1] && String(v).trim()) { F.erroDiv = null; t.removeAttribute('aria-invalid'); t.closest('.fc-divida')?.querySelector('.fc-erro')?.remove(); }
   if (campo === 'nome' && F.erro && String(v).trim()) { F.erro = ''; t.removeAttribute('aria-invalid'); $('#fcErro')?.remove(); }
+  if (campo === 'f.rendaOriginal' || campo === 'f.rendaCotacao') {
+    if (campo === 'f.rendaCotacao') f.rendaCotacaoEm = v ? new Date().toLocaleDateString('sv-SE') : null;
+    const brlR = f.rendaOriginal && f.rendaCotacao ? Math.round(f.rendaOriginal * f.rendaCotacao * 100) / 100 : null;
+    F.dados.renda_declarada = brlR;
+    const el = $('#fcRendaBrl'); if (el) el.textContent = brlR != null ? brl(brlR) : '—';
+  }
   if (campo === 'f.nascimento') { const a = idadeDe(v); $('#fcIdade').textContent = a != null ? a + ' anos' : ''; }
   if (partes[0] === 'obj') { const r = $('#obR' + partes[1]); if (r) r.innerHTML = textoGuardar(f.objetivos[+partes[1]]); }
 }
@@ -4519,7 +4540,12 @@ function fichaClique(a, el) {
   const F = E.ficha, f = F.f;
   if (a === 'fc-chip') {
     const campo = el.dataset.campo, raw = el.dataset.valor;
-    if (campo === 'formaRenda') f.formaRenda = f.formaRenda === raw ? null : raw;
+    if (campo === 'rendaMoeda') {
+      const antes = f.rendaMoeda || 'BRL'; f.rendaMoeda = raw;
+      if (raw === 'BRL' && antes !== 'BRL') { f.rendaOriginal = null; f.rendaCotacao = null; f.rendaCotacaoEm = null; }
+      if (raw !== 'BRL' && antes !== raw) { f.rendaCotacao = null; f.rendaCotacaoEm = null; if (antes === 'BRL') f.rendaOriginal = null; E.ficha.dados.renda_declarada = null; }
+    }
+    else if (campo === 'formaRenda') f.formaRenda = f.formaRenda === raw ? null : raw;
     else if (campo === 'dependentes') f.dependentes = f.dependentes === Number(raw) ? null : Number(raw);
     else if (campo === 'semDividas') { f.semDividas = !f.semDividas; if (f.semDividas) f.dividas = []; }
     else if (campo === 'divida') {

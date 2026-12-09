@@ -2,6 +2,7 @@
 // Rotas da APLICAÇÃO (analistas logados): /api/auth/*, /api/app/*, /api/admin/*
 // As rotas antigas /api/mirror/* (página /teste) continuam funcionando.
 // ══════════════════════════════════════════════════════════════════════════
+import { rendaEmReais, normalizarFicha } from '../modules/ficha';
 import { resumirJornada, sistemaDaFicha } from '../modules/jornada';
 import { desprotegerPdf, pareceCriptografado, senhasDoCliente, cifrarSenha, decifrarSenha } from '../core/pdf-senha';
 import { conferirFatura } from '../modules/fatura';
@@ -234,7 +235,10 @@ router.post('/api/app/clientes', rota(async (req, res) => {
     if (!repo) return semRepo(res);
     const nome = String(req.body?.nome || '').trim();
     if (!nome) return res.status(400).json({ error: 'Informe o nome do cliente.' });
-    const cliente = await repo.criarCliente({ ...req.body, nome }, req.usuario!);
+    const corpo = { ...req.body, nome };
+    const emReais = corpo.ficha ? rendaEmReais(normalizarFicha(corpo.ficha)) : null;
+    if (emReais != null) corpo.renda_declarada = emReais;
+    const cliente = await repo.criarCliente(corpo, req.usuario!);
     res.status(201).json({ cliente });
 }));
 
@@ -248,6 +252,9 @@ router.patch('/api/app/clientes/:id', rota(async (req, res) => {
         const atual = await repo.obterCliente(pid(req));
         if (!atual) return res.status(404).json({ error: 'Cliente não encontrado.' });
         corpo.ficha = { ...(atual.ficha || {}), ...corpo.ficha };
+        // renda em moeda estrangeira: a renda em reais é sempre valor × cotação (todas as contas usam reais)
+        const emReais = rendaEmReais(normalizarFicha(corpo.ficha));
+        if (emReais != null) corpo.renda_declarada = emReais;
     }
     const cliente = await repo.atualizarCliente(pid(req), corpo);
     if (!cliente) return res.status(404).json({ error: 'Cliente não encontrado.' });
