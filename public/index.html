@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '09/12/2026 · Renda fixa: pré, pós e híbrido, com prazo e valor no vencimento';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '09/12/2026 · Parcelas: mesmo cartão com o banco escrito diferente não duplica';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -1387,7 +1387,7 @@ function salvoTxt() {
 function desenharCliente() {
   const { cliente, analise, documentos } = E.cli;
   const ext = docsDe('extrato'), fat = docsDe('fatura');
-  const bancosConta = [...new Set(ext.map(d => d.banco).filter(Boolean))];
+  const bancosConta = [...new Map(ext.filter(d => d.banco).map(d => [chaveBanco(d.banco), limparBanco(d.banco)])).values()];
   const cartoes = fat.map(d => d.produto || ('Cartão ' + (d.banco || ''))).filter((v, i, a) => a.indexOf(v) === i);
   if (!ext.length && fat.length && E.aba === 'conta') E.aba = 'cartao';
   const concluida = analise.status === 'concluida';
@@ -1513,7 +1513,7 @@ function pfNota() {
 
 function pfSobre() {
   const { cliente: c } = E.cli, fi = c.ficha || {}, R = E.cli.resumoPainel || {};
-  const bancos = [...new Set((E.cli.documentos || []).map(d => d.banco).filter(Boolean))];
+  const bancos = [...new Map((E.cli.documentos || []).filter(d => d.banco).map(d => [chaveBanco(d.banco), limparBanco(d.banco)])).values()];
   const L = [
     ['Profissão', fi.profissao ? esc(fi.profissao) : ''],
     ['Nascimento', fi.nascimento ? dataCompleta(fi.nascimento) : ''],
@@ -3590,8 +3590,16 @@ function progressoCls(feitos, total, pendentes, extra) {
     <span class="trilho"><span style="width:${total ? Math.round(feitos / total * 100) : 0}%"></span></span>
     ${pendentes ? `<button class="fc ${E.soPendentes ? 'on' : ''}" data-acao="so-pendentes">${E.soPendentes ? 'Mostrando só os' : 'Mostrar só os'} ${pendentes} a classificar</button>` : '<span class="pill verde"><i class="ti ti-check"></i> Tudo classificado</span>'}</div>`;
 }
-const nomeBanco = l => (l.banco || 'Conta').trim();
-const chaveBanco = b => String(b || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const nomeBanco = l => limparBanco(l.banco) || 'Conta';
+// Mesma regra de src/modules/bancos.ts: "Btg Pactual" e "Btg Pactual (eqi)" são o mesmo banco.
+const limparBanco = b => String(b || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+const APELIDOS_BANCO = { bb: 'do brasil', brasil: 'do brasil', nu: 'nubank', cef: 'caixa', 'itau unibanco': 'itau' };
+const chaveBanco = b => {
+  let s = limparBanco(b).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(s\.?\s?a\.?|s\/a|ltda|instituicao de pagamento|ip)\b/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(banco|bco)\s+/, '');
+  if (APELIDOS_BANCO[s]) return APELIDOS_BANCO[s];
+  const p = s.split(' '), k = /^(do|da|de)$/.test(p[0] || '') ? p.slice(0, 2).join(' ') : (p[0] || '');
+  return APELIDOS_BANCO[k] || k;
+};
 function abaConta() {
   const docsTodos = docsDe('extrato');
   const todosBancos = lancs().filter(l => l.origem === 'extrato');
@@ -3693,7 +3701,7 @@ function parcelamentosDe(p, docIds) {
   const ult = porMes[porMes.length - 1];
   return { ...p, itens, porMes, mesMaisApertado: pico?.mes || null, livreDeParcelasEm: ult ? (() => { const [a, b] = ult.mes.split('-').map(Number); const t = a * 12 + b; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; })() : null, totalRestante: itens.reduce((a, i) => a + i.valorRestante, 0) };
 }
-const nomeCartaoBanco = d => (d.banco || 'Cartão').trim();
+const nomeCartaoBanco = d => limparBanco(d.banco) || 'Cartão';
 function abaCartao() {
   const docsTodos = docsDe('fatura');
   if (!docsTodos.length) return `<div class="card vazio"><h2>Nenhuma fatura de cartão</h2><p class="suave">Envie a fatura para ver compras, parcelas, juros e o que já está comprometido.</p><button class="btn primario" data-acao="novo-doc" data-tipo="fatura"><i class="ti ti-upload"></i> Enviar fatura</button></div>`;

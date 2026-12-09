@@ -8,6 +8,7 @@
 //   Ele continua somado no resumo, mas ganha um aviso de possível duplicidade,
 //   e o ANALISTA decide excluir ou manter (lista "exclusoes" / "inclusoes").
 // ══════════════════════════════════════════════════════════════════════════
+import { chaveDoBanco, nomeDoBanco } from './bancos';
 import { ResultadoExtrato } from './extrato';
 import { ResultadoFatura, TIPOS_DEBITO_FATURA } from './fatura';
 
@@ -411,7 +412,7 @@ export function consolidar(entrada: EntradaConsolidacao) {
     const grupos: { banco: string; finais: Set<string>; di: number }[] = [];
     faturas.forEach((f, di) => {
         if (!f.vencimento) return;
-        const banco = (f.banco || '').trim().toLowerCase();
+        const banco = chaveDoBanco(f.banco);   // "Btg Pactual" e "Btg Pactual (eqi)" são o mesmo banco
         const finais = new Set((f.cartoes || []).map(c => String(c.final || '').trim()).filter(Boolean));
         const g = grupos.find(x => x.banco === banco && (!x.finais.size || !finais.size || [...finais].some(fi => x.finais.has(fi))));
         if (!g) { grupos.push({ banco, finais, di }); return; }
@@ -425,7 +426,7 @@ export function consolidar(entrada: EntradaConsolidacao) {
             const t = faturas[l.documentoIndice].transacoes[l.ref];
             const restantes = l.parcelasRestantes || 0;
             return {
-                id: l.id, descricao: t.estabelecimento, portador: t.portador, documento: l.documento, banco: (l.banco || '').trim() || undefined,
+                id: l.id, descricao: t.estabelecimento, portador: t.portador, documento: l.documento, banco: nomeDoBanco(l.banco) || undefined,
                 valorParcela: l.valor, parcelaAtual: t.parcelaAtual!, parcelaTotal: t.parcelaTotal!,
                 inicio: l.parcelaInicio!, fim: l.parcelaFim!, restantes, valorRestante: arred(l.valor * restantes),
                 categoria: l.categoria, financiamento: t.tipo === 'financiamento'

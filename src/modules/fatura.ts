@@ -36,6 +36,7 @@
 //  - Parcelas antigas com data do ano ANTERIOR (24/10 numa fatura de agosto).
 //  - Não há "data de fechamento" impressa — só Emissão e "Previsão próx. Fechamento".
 // ══════════════════════════════════════════════════════════════════════════
+import { nomeDoBanco } from './bancos';
 import Anthropic from '@anthropic-ai/sdk';
 import { ExtracaoConfig, normalizarNomeBanco } from '../core/ia';
 import { ModuloDocumento } from '../core/pipeline';
@@ -282,7 +283,9 @@ const configFatura: ExtracaoConfig<ResultadoFatura> = {
         : null,
     posProcessar: (r) => ({
         ...r,
-        banco: normalizarNomeBanco(r.banco),
+        // o que vem entre parênteses é o produto, não o banco ("Btg Pactual (eqi)" → banco "Btg Pactual", produto "EQI")
+        banco: normalizarNomeBanco(nomeDoBanco(r.banco)),
+        produto: r.produto || (/\(([^)]+)\)/.exec(r.banco || '')?.[1] || undefined),
         pagamentosEfetuados: r.pagamentosEfetuados != null ? Math.abs(r.pagamentosEfetuados) : undefined,
         transacoes: r.transacoes.map(t => ({ ...t, valor: Math.abs(Number(t.valor) || 0) }))
     })

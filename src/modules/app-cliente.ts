@@ -6,6 +6,7 @@
 // as 4 telas mostram (Hoje, Parcelas, Plano, Futuro) — nada de lançamentos,
 // CPF, e-mail ou documentos.
 // ══════════════════════════════════════════════════════════════════════════
+import { nomeDoBanco } from './bancos';
 import { situacaoDivida } from './dividas';
 import { resumirInvestimentos, normalizarInvestimentos, textoRentabilidade, Moeda } from './investimentos';
 import { resumirJornada, sistemaDaFicha, ResumoJornada } from './jornada';
@@ -209,9 +210,9 @@ function quadroDaFatura(f: any, itensDoApp: (l: any[]) => ParcelasCartao['itens'
     const itens = (f.transacoes || []).filter((t: any) => t && t.tipo !== 'estorno' && t.tipo !== 'pagamento' && Number(t.parcelaTotal) > 1 && Number(t.parcelaAtual) >= 1 && Number(t.valor) > 0)
         .map((t: any) => {
             const pa = Number(t.parcelaAtual), pt = Number(t.parcelaTotal), inicio = somarMesesApp(mesF, -(pa - 1));
-            return { descricao: String(t.estabelecimento || t.descricao || 'Compra parcelada'), banco: f.banco, valorParcela: Number(t.valor), parcelaAtual: pa, parcelaTotal: pt, inicio, fim: somarMesesApp(inicio, pt - 1), restantes: Math.max(0, pt - pa), valorRestante: arred(Number(t.valor) * Math.max(0, pt - pa)) };
+            return { descricao: String(t.estabelecimento || t.descricao || 'Compra parcelada'), banco: nomeDoBanco(f.banco), valorParcela: Number(t.valor), parcelaAtual: pa, parcelaTotal: pt, inicio, fim: somarMesesApp(inicio, pt - 1), restantes: Math.max(0, pt - pa), valorRestante: arred(Number(t.valor) * Math.max(0, pt - pa)) };
         });
-    return parcelasDoCartao(String(f.banco || 'Cartão'), itens, mesF, itensDoApp);
+    return parcelasDoCartao(nomeDoBanco(f.banco) || 'Cartão', itens, mesF, itensDoApp);
 }
 const somarMesesApp = (m: string, n: number) => { const [a, b] = m.split('-').map(Number); const t = a * 12 + (b - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
 
@@ -305,7 +306,7 @@ export function montarFoto(entrada: {
     const prox = pm[1] || null;
     const alivio = prox ? pm.slice(2).find(m => m.valor <= prox.valor / 2) || null : null;
     const pico = p?.mesMaisApertado ? pm.find(m => m.mes === p.mesMaisApertado) || null : null;
-    const nomeCartao = (i: any) => String(i.banco || '').trim() || 'Cartão';
+    const nomeCartao = (i: any) => nomeDoBanco(i.banco) || 'Cartão';
     const listaCartoes = Array.from(new Set((p?.itens || []).map(nomeCartao)));
     const variosCartoes = listaCartoes.length > 1;
     const itensDoApp = (lista: any[]) => lista.filter((i: any) => i.restantes > 0)
@@ -314,7 +315,7 @@ export function montarFoto(entrada: {
     const itens = itensDoApp(p?.itens || []);
     const faturasApp = (entrada.faturas || []).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f?.vencimento || ''))
         .map(f => ({
-            cartao: String(f.banco || '').trim() || 'Cartão', produto: String(f.produto || '').slice(0, 60), vencimento: f.vencimento,
+            cartao: nomeDoBanco(f.banco) || 'Cartão', produto: String(f.produto || '').slice(0, 60), vencimento: f.vencimento,
             total: arred(Number(f.valorTotal) || 0),
             final: String(((f.cartoes || []).find((c: any) => c?.final && !c.adicional) || (f.cartoes || []).find((c: any) => c?.final) || {}).final || ''),
             finais: (f.cartoes || []).filter((c: any) => c && (c.final || c.portador)).map((c: any) => ({ final: String(c.final || ''), portador: String(c.portador || '').slice(0, 40), subtotal: arred(Number(c.subtotal) || 0), adicional: !!c.adicional })),
