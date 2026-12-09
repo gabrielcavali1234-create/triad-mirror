@@ -722,6 +722,8 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .inv-rolar{overflow-x:auto}.inv-t td{vertical-align:middle;padding:9px 8px}.inv-lin{cursor:pointer}.inv-lin:hover td{background:var(--linha-hover)}
 .inv-tk{display:block}.inv-sub{display:block;color:var(--fraco);font-size:11.5px}.inv-lp{display:block;color:var(--fraco);font-size:11.5px}
 .inv-grp td{background:var(--linha-hover);font-size:11px;font-weight:700;color:var(--fraco);letter-spacing:.06em;text-transform:uppercase;padding:6px 8px}
+.inv-acoes{white-space:nowrap;text-align:right;width:1%}.inv-ac{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--borda);background:var(--branco);color:var(--suave);border-radius:6px;padding:4px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;margin-left:4px}
+.inv-ac:hover{color:var(--texto);border-color:var(--texto)}.inv-ac-x:hover{color:var(--vermelho);border-color:var(--vermelho)}
 .inv-tot td{font-weight:700;border-bottom:0}
 .inv-up{color:var(--verde);font-weight:700}.inv-dn{color:var(--vermelho);font-weight:700}
 .inv-moe{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:3px;background:var(--borda2);color:var(--suave)}.inv-moe.us{background:#E8F0F8;color:#2F5D8A}
@@ -3016,7 +3018,7 @@ const totalCel = (l, m) => l.total == null ? '<span class="fraco">—</span>' : 
 function abaInvestimentos() {
   const I = invDe(), R = resumoInv(I), aba = E.invAba || 'rv';
   const nItens = I.rv.length + I.rf.length;
-  const linha = (lista, id, tds) => `<tr class="inv-lin" data-acao="inv-editar" data-lista="${lista}" data-id="${esc(id)}" tabindex="0" title="Editar">${tds}</tr>`;
+  const linha = (lista, id, tds) => `<tr class="inv-lin" data-acao="inv-editar" data-lista="${lista}" data-id="${esc(id)}" tabindex="0" title="Editar">${tds}<td class="inv-acoes"><button class="inv-ac" data-acao="inv-editar" data-lista="${lista}" data-id="${esc(id)}" title="Editar" aria-label="Editar"><i class="ti ti-pencil"></i><span>Editar</span></button><button class="inv-ac inv-ac-x" data-acao="inv-pedir-excluir" data-lista="${lista}" data-id="${esc(id)}" title="Excluir" aria-label="Excluir"><i class="ti ti-trash"></i><span>Excluir</span></button></td></tr>`;
   const peso = l => R.totalRV > 0 && l.emReais != null ? (Math.round(l.emReais / R.totalRV * 1000) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1 }) + '%' : '—';
   const grupo = (moeda) => I.rv.map((a, i) => ({ a, l: R.rv[i] })).filter(x => x.a.moeda === moeda);
   const linhasRV = xs => xs.map(({ a, l }) => linha('rv', a.id, `<td><b class="inv-tk">${esc(a.codigo || a.nome)}</b><small class="inv-sub">${[a.codigo ? esc(a.nome) : '', INV_TIPOS_RV[a.tipo] || '', esc(a.corretora || '')].filter(Boolean).join(' · ')}</small></td>
@@ -3025,15 +3027,15 @@ function abaInvestimentos() {
   const br = grupo('BRL'), us = grupo('USD');
   const vazio = (txt, lista, botao) => `<div class="inv-vazio"><p class="suave">${txt}</p><button class="btn" data-acao="inv-novo" data-lista="${lista}"><i class="ti ti-plus"></i> ${botao}</button></div>`;
   const cardRV = `<div class="card inv-card"><div class="inv-ch"><div><h3>Carteira atual</h3><small class="suave">Ações, FIIs, ETFs e ativos no exterior que o cliente já tem</small></div>${I.rv.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rv"><i class="ti ti-plus"></i> Adicionar ativo</button>' : ''}</div>
-    ${I.rv.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Ativo</th><th>Moeda</th><th class="num">Qtd.</th><th class="num">Preço médio</th><th class="num">Preço atual</th><th class="num">Total hoje</th><th class="num">Resultado</th><th class="num">% carteira</th></tr></thead><tbody>
-      ${br.length && us.length ? '<tr class="inv-grp"><td colspan="8">Brasil</td></tr>' : ''}${linhasRV(br)}
-      ${us.length ? `<tr class="inv-grp"><td colspan="8">Exterior · em dólar</td></tr>${linhasRV(us)}` : ''}
-      <tr class="inv-tot"><td colspan="5">Total renda variável</td><td class="num">${brl(R.totalRV)}</td><td class="num">${(() => { const rs = I.rv.map((a, i) => ({ a, l: R.rv[i] })).filter(x => x.l.resultado != null && (x.a.moeda === 'BRL' || I.cotacaoDolar)); if (!rs.length) return ''; const v = arredInv(rs.reduce((s, x) => s + (x.a.moeda === 'USD' ? arredInv(x.l.resultado * I.cotacaoDolar) : x.l.resultado), 0)); return `<span class="${v >= 0 ? 'inv-up' : 'inv-dn'}">${v >= 0 ? '+' : '−'} ${brl(Math.abs(v))}</span>`; })()}</td><td class="num">${R.totalRV > 0 ? '100%' : ''}</td></tr>
+    ${I.rv.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Ativo</th><th>Moeda</th><th class="num">Qtd.</th><th class="num">Preço médio</th><th class="num">Preço atual</th><th class="num">Total hoje</th><th class="num">Resultado</th><th class="num">% carteira</th><th></th></tr></thead><tbody>
+      ${br.length && us.length ? '<tr class="inv-grp"><td colspan="9">Brasil</td></tr>' : ''}${linhasRV(br)}
+      ${us.length ? `<tr class="inv-grp"><td colspan="9">Exterior · em dólar</td></tr>${linhasRV(us)}` : ''}
+      <tr class="inv-tot"><td colspan="5">Total renda variável</td><td class="num">${brl(R.totalRV)}</td><td class="num">${(() => { const rs = I.rv.map((a, i) => ({ a, l: R.rv[i] })).filter(x => x.l.resultado != null && (x.a.moeda === 'BRL' || I.cotacaoDolar)); if (!rs.length) return ''; const v = arredInv(rs.reduce((s, x) => s + (x.a.moeda === 'USD' ? arredInv(x.l.resultado * I.cotacaoDolar) : x.l.resultado), 0)); return `<span class="${v >= 0 ? 'inv-up' : 'inv-dn'}">${v >= 0 ? '+' : '−'} ${brl(Math.abs(v))}</span>`; })()}</td><td class="num">${R.totalRV > 0 ? '100%' : ''}</td><td></td></tr>
     </tbody></table></div>
-    <p class="inv-nota">${us.length ? `Os ativos em dólar entram no total em reais pela cotação de ${I.cotacaoDolar ? precoFmt(I.cotacaoDolar, 'BRL') : '— (informe a cotação no topo)'}. ` : ''}Clique em uma linha para editar ou excluir.</p>`
+    <p class="inv-nota">${us.length ? `Os ativos em dólar entram no total em reais pela cotação de ${I.cotacaoDolar ? precoFmt(I.cotacaoDolar, 'BRL') : '— (informe a cotação no topo)'}. ` : ''}Use Editar ou Excluir no fim de cada linha.</p>`
       : vazio('Nenhum ativo cadastrado. Cadastre as ações, FIIs, ETFs ou ativos no exterior que o cliente já tem.', 'rv', 'Adicionar ativo')}</div>`;
   const cardRVQ = `<div class="card inv-card"><div class="inv-ch"><div><h3>Quer comprar</h3><small class="suave">Ativos que o cliente pretende comprar, com o preço que ele aceita pagar</small></div>${I.rvQuer.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rvQuer"><i class="ti ti-plus"></i> Adicionar ativo</button>' : ''}</div>
-    ${I.rvQuer.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Ativo</th><th>Moeda</th><th class="num">Qtd. pretendida</th><th class="num">Preço-alvo</th><th class="num">Preço atual</th><th class="num">Vai custar</th><th>Até quando</th><th>Situação</th></tr></thead><tbody>
+    ${I.rvQuer.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Ativo</th><th>Moeda</th><th class="num">Qtd. pretendida</th><th class="num">Preço-alvo</th><th class="num">Preço atual</th><th class="num">Vai custar</th><th>Até quando</th><th>Situação</th><th></th></tr></thead><tbody>
       ${I.rvQuer.map((d, i) => { const q = R.rvQuer[i]; return linha('rvQuer', d.id, `<td><b class="inv-tk">${esc(d.codigo || d.nome)}</b><small class="inv-sub">${[d.codigo ? esc(d.nome) : '', INV_TIPOS_RV[d.tipo] || ''].filter(Boolean).join(' · ')}</small></td>
         <td>${moedaTag(d.moeda)}</td><td class="num">${qtdFmt(d.quantidade)}</td><td class="num">${precoFmt(d.precoAlvo, d.moeda)}</td><td class="num">${precoFmt(d.precoAtual, d.moeda)}</td>
         <td class="num">${q.custo == null ? '—' : d.moeda === 'USD' ? `${usd(q.custo)}<small class="inv-lp">${q.custoReais != null ? brl(q.custoReais) : 'sem cotação'}</small>` : brl(q.custo)}</td><td>${mesAnoInv(d.ate)}</td>
@@ -3041,15 +3043,15 @@ function abaInvestimentos() {
     </tbody></table></div><p class="inv-nota">Abra a linha e use "Comprou" para levar o ativo para a Carteira atual, com a quantidade e o preço pago.</p>`
       : vazio('Nenhum ativo na lista de desejos do cliente.', 'rvQuer', 'Adicionar ativo')}</div>`;
   const cardRF = `<div class="card inv-card"><div class="inv-ch"><div><h3>Aplicações atuais</h3><small class="suave">CDB, Tesouro, LCI/LCA, previdência, conta em dólar…</small></div>${I.rf.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rf"><i class="ti ti-plus"></i> Adicionar aplicação</button>' : ''}</div>
-    ${I.rf.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Moeda</th><th>Rende</th><th class="num">Aplicado</th><th class="num">Valor hoje</th><th class="num">Rendeu</th><th>Vence</th><th>Liquidez</th></tr></thead><tbody>
+    ${I.rf.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Moeda</th><th>Rende</th><th class="num">Aplicado</th><th class="num">Valor hoje</th><th class="num">Rendeu</th><th>Vence</th><th>Liquidez</th><th></th></tr></thead><tbody>
       ${I.rf.map((a, i) => { const l = R.rf[i]; return linha('rf', a.id, `<td><b class="inv-tk">${esc(a.nome)}</b><small class="inv-sub">${[INV_TIPOS_RF[a.tipo] || '', esc(a.instituicao || '')].filter(Boolean).join(' · ')}</small></td>
         <td>${moedaTag(a.moeda)}</td><td>${esc(a.rende || '—')}</td><td class="num">${moedaFmt(a.aplicado, a.moeda)}</td><td class="num">${totalCel({ ...l, total: a.valorHoje ?? l.total }, a.moeda)}</td>
         <td class="num">${resultadoInv(l, a.moeda)}</td><td>${a.vence ? a.vence.slice(5, 7) + '/' + a.vence.slice(0, 4) : '—'}</td><td>${esc(a.liquidez || '—')}</td>`); }).join('')}
-      <tr class="inv-tot"><td colspan="4">Total renda fixa</td><td class="num">${brl(R.totalRF)}</td><td colspan="3"></td></tr>
-    </tbody></table></div><p class="inv-nota">Sem "valor hoje", conta o valor aplicado. Clique em uma linha para editar ou excluir.</p>`
+      <tr class="inv-tot"><td colspan="4">Total renda fixa</td><td class="num">${brl(R.totalRF)}</td><td colspan="4"></td></tr>
+    </tbody></table></div><p class="inv-nota">Sem "valor hoje", conta o valor aplicado. Use Editar ou Excluir no fim de cada linha.</p>`
       : vazio('Nenhuma aplicação cadastrada.', 'rf', 'Adicionar aplicação')}</div>`;
   const cardRFQ = `<div class="card inv-card"><div class="inv-ch"><div><h3>Quer aplicar</h3><small class="suave">Aplicações que o cliente pretende fazer</small></div>${I.rfQuer.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rfQuer"><i class="ti ti-plus"></i> Adicionar</button>' : ''}</div>
-    ${I.rfQuer.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Moeda</th><th class="num">Valor</th><th>Como</th><th>A partir de</th><th>Para quê</th></tr></thead><tbody>
+    ${I.rfQuer.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Moeda</th><th class="num">Valor</th><th>Como</th><th>A partir de</th><th>Para quê</th><th></th></tr></thead><tbody>
       ${I.rfQuer.map(p => linha('rfQuer', p.id, `<td><b class="inv-tk">${esc(p.nome)}</b></td><td>${moedaTag(p.moeda)}</td><td class="num">${moedaFmt(p.valor, p.moeda)}</td><td>${p.frequencia === 'mensal' ? 'Todo mês' : 'Uma vez'}</td><td>${mesAnoInv(p.inicio)}</td><td>${esc(p.para || '—')}</td>`)).join('')}
     </tbody></table></div>` : vazio('Nenhuma aplicação planejada.', 'rfQuer', 'Adicionar')}</div>`;
   const nQuer = I.rvQuer.length, noPreco = R.rvQuer.filter(q => q.noPreco).length;
@@ -3177,6 +3179,14 @@ async function acaoInvestimento(a, el) {
     if (de) I.rvQuer = I.rvQuer.filter(x => x.id !== de);
     await salvarInvestimentos(I, de ? 'Comprado: foi para a Carteira atual.' : i >= 0 ? 'Alterado.' : 'Adicionado.'); return true;
   }
+  if (a === 'inv-pedir-excluir') {
+    const lista = el.dataset.lista, item = (invDe()[lista] || []).find(x => x.id === el.dataset.id); if (!item) return true;
+    const nome = item.codigo || item.nome || 'este item';
+    abrirModal(`<div class="inv-m" data-lista="${lista}" data-id="${esc(item.id)}"><h2>Excluir ${esc(nome)}?</h2>
+      <p class="suave" style="margin:0 0 16px">${{ rv: 'O ativo sai da carteira atual', rvQuer: 'O ativo sai da lista "Quer comprar"', rf: 'A aplicação sai da renda fixa', rfQuer: 'A aplicação sai da lista "Quer aplicar"' }[lista]} e os totais são recalculados. Não dá para desfazer.</p>
+      <div class="acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn perigo" data-acao="inv-excluir"><i class="ti ti-trash"></i> Excluir</button></div></div>`);
+    return true;
+  }
   if (a === 'inv-excluir') {
     const f = lerFormInv(); if (!f) return true;
     const I = invDe(); I[f.lista] = I[f.lista].filter(x => x.id !== f.id);
@@ -3246,12 +3256,13 @@ function abaJornada() {
   const linhaM = m => `<tr class="jr-lin" data-acao="jr-editar" data-id="${esc(m.id)}" tabindex="0" title="Editar"><td><b>${esc(m.titulo)}</b><small class="jr-sub">${esc(m.explicacao || TIPOS_MUDANCA[m.tipo])}</small></td>
     ${m.tipo === 'unico' ? `<td class="num" colspan="2"><span class="fraco">valor único</span></td><td class="num jr-up">${brl0(m.valor || 0)}</td>`
       : `<td class="num">${v(m.antes)}</td><td class="num">${v(m.agora)}</td><td class="num">${m.tipo === 'renda' ? '+' : ''}${sinalBrl(m.economiaMes)}${m.tipo === 'renda' ? '<small class="jr-sub">a mais</small>' : ''}</td>`}
-    <td>${m.desde ? mesAnoJ(m.desde) : '—'}</td><td class="num">${m.meses > 0 ? brl0(m.jaEconomizou) : '<span class="fraco">ainda não começou</span>'}</td></tr>`;
+    <td>${m.desde ? mesAnoJ(m.desde) : '—'}</td><td class="num">${m.meses > 0 ? brl0(m.jaEconomizou) : '<span class="fraco">ainda não começou</span>'}</td>
+    <td class="inv-acoes"><button class="inv-ac" data-acao="jr-editar" data-id="${esc(m.id)}" aria-label="Editar"><i class="ti ti-pencil"></i><span>Editar</span></button><button class="inv-ac inv-ac-x" data-acao="jr-pedir-excluir" data-id="${esc(m.id)}" aria-label="Excluir"><i class="ti ti-trash"></i><span>Excluir</span></button></td></tr>`;
   const mud = `<div class="card jr-card"><div class="jr-ch"><div><h3>O que a consultoria mudou</h3><small class="suave">Cada mudança com o valor de antes, o de agora e desde quando</small></div><button class="btn primario" data-acao="jr-nova"><i class="ti ti-plus"></i> Registrar mudança</button></div>
-    ${nM ? `<div class="jr-rolar"><table class="dm-t jr-t"><thead><tr><th>Mudança</th><th class="num">Antes</th><th class="num">Agora</th><th class="num">Economia/mês</th><th>Desde</th><th class="num">Já economizou</th></tr></thead><tbody>
+    ${nM ? `<div class="jr-rolar"><table class="dm-t jr-t"><thead><tr><th>Mudança</th><th class="num">Antes</th><th class="num">Agora</th><th class="num">Economia/mês</th><th>Desde</th><th class="num">Já economizou</th><th></th></tr></thead><tbody>
       ${R.mudancas.map(linhaM).join('')}
-      <tr class="jr-tot"><td>Total</td><td class="num">${brl0(R.totalAntes)}</td><td class="num">${brl0(R.totalAgora)}</td><td class="num jr-up">${brl0(R.economiaMes)}</td><td></td><td class="num">${brl0(R.jaEconomizou)}</td></tr></tbody></table></div>
-      <p class="jr-nota">"Já economizou" conta os meses completos desde a mudança até ${mesLongoJ(R.ateMes)}. "Antes" e "Agora" do total somam só gastos e juros. Clique em uma linha para editar ou excluir.</p>`
+      <tr class="jr-tot"><td>Total</td><td class="num">${brl0(R.totalAntes)}</td><td class="num">${brl0(R.totalAgora)}</td><td class="num jr-up">${brl0(R.economiaMes)}</td><td></td><td class="num">${brl0(R.jaEconomizou)}</td><td></td></tr></tbody></table></div>
+      <p class="jr-nota">"Já economizou" conta os meses completos desde a mudança até ${mesLongoJ(R.ateMes)}. "Antes" e "Agora" do total somam só gastos e juros. Use Editar ou Excluir no fim de cada linha.</p>`
       : `<p class="suave" style="margin:4px 0 0">Nenhuma mudança registrada ainda.</p>`}</div>`;
   const C = R.caminhos;
   const caminhos = C ? `<div class="card jr-card"><div class="jr-ch"><div><h3>Os dois caminhos</h3><small class="suave">Patrimônio (o que tem − o que deve) saindo do mesmo ponto: ${mesLongoJ(R.inicio)}</small></div></div>
@@ -3354,6 +3365,12 @@ async function acaoJornada(a, el) {
     const J = jornadaDe(), i = id ? J.mudancas.findIndex(x => x.id === id) : -1;
     if (i >= 0) J.mudancas[i] = { ...J.mudancas[i], ...o }; else J.mudancas.push({ ...o, id: 'md-' + Date.now().toString(36) });
     await salvarJornada(J, i >= 0 ? 'Mudança alterada.' : 'Mudança registrada.'); return true;
+  }
+  if (a === 'jr-pedir-excluir') {
+    const m = jornadaDe().mudancas.find(x => x.id === el.dataset.id); if (!m) return true;
+    abrirModal(`<div class="jr-m" data-id="${esc(m.id)}"><h2>Excluir "${esc(m.titulo)}"?</h2><p class="suave" style="margin:0 0 16px">A mudança sai da jornada e a economia é recalculada. Não dá para desfazer.</p>
+      <div class="acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn perigo" data-acao="jr-excluir"><i class="ti ti-trash"></i> Excluir</button></div></div>`);
+    return true;
   }
   if (a === 'jr-excluir') { const id = $('#fundoModal .jr-m').dataset.id, J = jornadaDe(); J.mudancas = J.mudancas.filter(x => x.id !== id); await salvarJornada(J, 'Mudança excluída.'); return true; }
   return false;
