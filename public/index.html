@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '10/12/2026 · Moedas em dívidas, jornada e simuladores';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '10/12/2026 · WhatsApp de clientes no exterior';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -691,6 +691,7 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .fc-conv-aviso{color:#8A6100;font-weight:600}
 .cot-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.cot-it{border:1px solid var(--borda);border-radius:8px;padding:10px 12px}.cot-it.off{background:var(--linha-hover)}.cot-it small{display:block;font-size:11.5px;color:var(--fraco);margin-top:6px}
 .sm-cfg{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sm-cfg select{font:inherit;padding:4px 6px;border:1px solid var(--borda);border-radius:6px;background:var(--branco);color:var(--texto)}
+.fc-fone{display:flex;gap:6px}.fc-fone select{width:150px;flex:none;font:inherit}.fc-fone input{flex:1;min-width:0}
 .fc-cot{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end;margin-top:16px;background:var(--linha-hover);border-radius:8px;padding:14px 16px}
 .fc-cot-in{display:flex;align-items:center;gap:8px}.fc-cot-de{font-weight:700;white-space:nowrap}.fc-cot .fc-pre{width:150px}.fc-cot-ig{color:var(--fraco);padding-bottom:12px}.fc-cot-res small{display:block;font-size:13px;color:var(--suave)}.fc-cot-res b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pf-stat-sub{display:block;font-size:12px;color:var(--fraco);margin-top:2px;font-weight:400}
@@ -1462,7 +1463,7 @@ function cabecalhoPerfil() {
   const objs = (fi.objetivos || []).map(o => o.descricao).filter(Boolean);
   const frase = c.objetivo || (objs.length ? 'Objetivos: ' + objs.join(', ') : '');
   const { at } = pfUltimos();
-  const fone = String(c.telefone || '').replace(/\D/g, '');
+  const fone = foneWhats(c.telefone);
   const concluida = analise.status === 'concluida';
   const desde = (c.criado_em || '').slice(0, 7);
   const stats = [
@@ -1484,7 +1485,7 @@ function cabecalhoPerfil() {
       <span class="pf-foto">${esc(iniciais(c.nome))}</span>
       <div class="pf-nome"><h1>${esc(c.nome)}</h1><div class="suave">${info || 'Complete a ficha para ver profissão, idade e cidade aqui'}</div></div>
       <div class="pf-botoes">
-        ${fone ? `<a class="btn" href="https://wa.me/${fone.length <= 11 ? '55' + fone : fone}" target="_blank" rel="noopener" style="text-decoration:none"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>` : ''}
+        ${fone ? `<a class="btn" href="https://wa.me/${fone}" target="_blank" rel="noopener" style="text-decoration:none"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>` : ''}
         <a class="btn" href="#/cliente/${c.id}/cadastro" style="text-decoration:none"><i class="ti ti-id-badge-2"></i> Ficha</a>
         <button class="btn ${c.app_publicado_em ? '' : 'primario'}" data-acao="app-cliente"><i class="ti ti-device-mobile"></i> ${c.app_publicado_em ? 'App do cliente' : 'Gerar app do cliente'}</button>
       </div>
@@ -2174,8 +2175,8 @@ function textoAtaWhats(a) {
   return L.join('\n');
 }
 function abrirWhatsAta(a) {
-  const fone = String(E.cli.cliente.telefone || '').replace(/\D/g, ''); if (!fone) return toast('Cadastre o telefone do cliente na ficha.', true);
-  window.open(`https://wa.me/${fone.length <= 11 ? '55' + fone : fone}?text=${encodeURIComponent(textoAtaWhats(a))}`, '_blank', 'noopener');
+  const fone = foneWhats(E.cli.cliente.telefone); if (!fone) return toast('Cadastre o telefone do cliente na ficha.', true);
+  window.open(`https://wa.me/${fone}?text=${encodeURIComponent(textoAtaWhats(a))}`, '_blank', 'noopener');
 }
 function imprimirAta(a) {
   const w = window.open('', '_blank'); if (!w) return toast('O navegador bloqueou a janela. Permita pop-ups para gerar o PDF.', true);
@@ -4614,6 +4615,24 @@ const fichaVazia = () => ({ nascimento: null, profissao: '', formaRenda: null, d
 const paraNumero = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; };
 const fmtValor = n => n == null ? '' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const mascaraCpf = v => { const d = v.replace(/\D/g, '').slice(0, 11); return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); };
+// ── Telefone com código do país. Brasileiro fica como sempre "(11) 98453-4567"; estrangeiro fica "+61 412 345 678".
+const PAISES_FONE = [['55', 'Brasil'], ['1', 'EUA / Canadá'], ['61', 'Austrália'], ['351', 'Portugal'], ['44', 'Reino Unido'], ['353', 'Irlanda'], ['34', 'Espanha'], ['39', 'Itália'], ['49', 'Alemanha'], ['33', 'França'], ['41', 'Suíça'], ['31', 'Holanda'], ['64', 'Nova Zelândia'], ['54', 'Argentina'], ['56', 'Chile'], ['598', 'Uruguai'], ['595', 'Paraguai'], ['52', 'México'], ['81', 'Japão'], ['971', 'Emirados Árabes'], ['972', 'Israel']];
+/** Separa o telefone salvo em [código do país, número]. Sem "+" é brasileiro. */
+function partesFone(tel) {
+  const t = String(tel || '').trim();
+  if (!t.startsWith('+')) return ['55', t];
+  const d = t.replace(/\D/g, ''), cod = PAISES_FONE.map(p => p[0]).sort((a, b) => b.length - a.length).find(c => d.startsWith(c)) || d.slice(0, Math.min(3, d.length - 6 > 0 ? 2 : 1));
+  return [cod, t.replace(/^\+\s*/, '').replace(new RegExp('^' + cod + '\\s*'), '').trim()];
+}
+/** Número para o link do WhatsApp (wa.me): só dígitos, com o código do país. */
+function foneWhats(tel) {
+  const t = String(tel || '').trim(), d = t.replace(/\D/g, '');
+  if (!d) return '';
+  if (t.startsWith('+')) return d;                          // já tem o código do país
+  if (d.length <= 11) return '55' + d.replace(/^0+/, '');    // brasileiro sem o 55
+  return d;                                                 // já veio com o 55 (ou outro código) sem o "+"
+}
+const mascaraFoneFora = v => v.replace(/[^\d ]/g, '').replace(/\s{2,}/g, ' ').slice(0, 18);
 const mascaraFone = v => { const d = v.replace(/\D/g, '').slice(0, 11); return d.length <= 2 ? d.replace(/(\d+)/, '($1') : d.length <= 6 ? d.replace(/(\d{2})(\d+)/, '($1) $2') : d.length <= 10 ? d.replace(/(\d{2})(\d{4})(\d+)/, '($1) $2-$3') : d.replace(/(\d{2})(\d{5})(\d+)/, '($1) $2-$3'); };
 const idadeDe = iso => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return null; const h = new Date(), n = new Date(iso + 'T12:00:00'); let a = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a--; return a >= 0 && a < 130 ? a : null; };
 const mesesAte = prazo => { if (!/^\d{4}-\d{2}$/.test(prazo || '')) return null; const h = new Date(); return (Number(prazo.slice(0, 4)) * 12 + Number(prazo.slice(5, 7)) - 1) - (h.getFullYear() * 12 + h.getMonth()); };
@@ -4680,7 +4699,9 @@ function desenharFicha() {
      <div style="margin-bottom:16px"><label class="rot" for="fcNome">Nome completo *</label><input id="fcNome" type="text" data-fc="nome" value="${esc(d.nome)}" maxlength="200" autocomplete="off" ${F.erro ? 'aria-invalid="true" aria-describedby="fcErro"' : ''}>${F.erro ? `<div class="fc-erro" id="fcErro" role="alert">${esc(F.erro)}</div>` : ''}</div>
      <div class="fc-g3">
        <div><label class="rot" for="fcNasc">Data de nascimento</label><input id="fcNasc" type="date" data-fc="f.nascimento" value="${esc(f.nascimento || '')}" max="${new Date().toISOString().slice(0, 10)}"><div class="fc-dica" id="fcIdade">${idade != null ? idade + ' anos' : ''}</div></div>
-       <div><label class="rot" for="fcTel">WhatsApp</label><input id="fcTel" type="tel" data-fc="telefone" data-mascara="fone" value="${esc(d.telefone)}" placeholder="(11) 90000-0000" autocomplete="off"></div>
+       <div><label class="rot" for="fcTel">WhatsApp</label>${(() => { const [cod, num] = partesFone(d.telefone); const br = cod === '55';
+         return `<div class="fc-fone"><select id="fcPais" data-acao-change="fc-pais" aria-label="País do telefone">${PAISES_FONE.map(([c, n]) => `<option value="${c}" ${c === cod ? 'selected' : ''}>${n} +${c}</option>`).join('')}${PAISES_FONE.some(p => p[0] === cod) ? '' : `<option value="${cod}" selected>+${cod}</option>`}</select>
+           <input id="fcTel" type="tel" data-fc="telefone" data-mascara="${br ? 'fone' : 'fone-fora'}" data-pais="${cod}" value="${esc(num)}" placeholder="${br ? '(11) 90000-0000' : 'número com DDD/código de área'}" autocomplete="off"></div>`; })()}</div>
        <div><label class="rot" for="fcCpf">CPF</label><input id="fcCpf" type="text" inputmode="numeric" data-fc="cpf" data-mascara="cpf" value="${esc(d.cpf)}" placeholder="000.000.000-00" autocomplete="off"></div>
      </div>
      <div class="fc-g2" style="margin-top:16px">
@@ -4780,6 +4801,8 @@ function atualizarCampoFicha(t, final) {
   const F = E.ficha, f = F.f;
   if (t.dataset.mascara === 'cpf') t.value = mascaraCpf(t.value);
   if (t.dataset.mascara === 'fone') t.value = mascaraFone(t.value);
+  if (t.dataset.mascara === 'fone-fora') t.value = mascaraFoneFora(t.value);
+  if (campo === 'telefone') { F.dados.telefone = t.dataset.pais && t.dataset.pais !== '55' ? (t.value.trim() ? `+${t.dataset.pais} ${t.value.trim()}` : '') : t.value; return; }
   let v = t.type === 'checkbox' ? t.checked : t.dataset.tipo === 'dinheiro' ? paraNumero(t.value) : t.type === 'number' ? (t.value === '' ? null : Math.max(0, Math.round(Number(t.value)))) : t.value;
   if (t.dataset.tipo === 'dinheiro' && final && v != null) t.value = t.dataset.casas ? Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 4 }) : fmtValor(v);
   const partes = campo.split('.');
@@ -4994,12 +5017,12 @@ function modalApp() {
   const c = E.cli.cliente, link = linkApp();
   const publicado = !!c.app_publicado_em;
   const desatualizado = publicado && E.cli.analise?.atualizado_em && E.cli.analise.atualizado_em > c.app_publicado_em;
-  const fone = String(c.telefone || '').replace(/\D/g, '');
+  const fone = foneWhats(c.telefone);
   const msg = encodeURIComponent(`Olá, ${(c.nome || '').split(' ')[0]}! Este é o seu resumo financeiro no celular: ${link}\nDica: abra e toque em "Adicionar à tela inicial" para ter como app.`);
   abrirModal(`<h2>App do cliente</h2>
     <p class="suave" style="margin:0 0 14px">O cliente vê no celular um resumo da análise: como está hoje, as parcelas, o plano e o futuro. Ele só vê a versão que você publicar.</p>
     ${E.cli.documentos?.length ? `<label for="appWhats" style="font-size:12px;font-weight:600;color:var(--fraco)">Seu WhatsApp <span style="font-weight:400">(o cliente fala com você pelo menu do app)</span></label>
-      <input id="appWhats" type="tel" placeholder="(11) 99999-9999" value="${esc((() => { try { return localStorage.getItem('mirror.whats') || ''; } catch { return ''; } })())}" style="margin:4px 0 12px">` : ''}
+      <input id="appWhats" type="tel" placeholder="(11) 99999-9999 ou +61 412 345 678" value="${esc((() => { try { return localStorage.getItem('mirror.whats') || ''; } catch { return ''; } })())}" style="margin:4px 0 12px">` : ''}
     ${!E.cli.documentos?.length ? `<div class="alerta azul" style="display:block;margin-bottom:12px">Envie pelo menos um extrato ou fatura deste cliente. Depois é só voltar aqui e clicar em <b>Gerar app do cliente</b>.</div>`
     : !publicado ? `<div class="alerta azul" style="display:block;margin-bottom:12px"><b>Como funciona:</b> 1) clique em <b>Gerar app do cliente</b>; 2) o sistema cria um link pessoal; 3) você manda o link pelo WhatsApp; 4) o cliente abre no celular e toca em <b>Adicionar à tela inicial</b> — fica como um app.</div>
       <button class="btn primario" data-acao="app-publicar"><i class="ti ti-device-mobile"></i> Gerar app do cliente</button>`
@@ -5047,6 +5070,12 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('change', ev => {
   const el = ev.target.closest('[data-acao-change]'); if (!el) return;
+  if (el.dataset.acaoChange === 'fc-pais' && E.ficha) {
+    const inp = $('#fcTel'), br = el.value === '55', dig = (inp.value || '').replace(/\D/g, '');
+    inp.dataset.pais = el.value; inp.dataset.mascara = br ? 'fone' : 'fone-fora'; inp.placeholder = br ? '(11) 90000-0000' : 'número com DDD/código de área';
+    inp.value = br ? mascaraFone(dig) : dig;
+    E.ficha.dados.telefone = br ? inp.value : (dig ? `+${el.value} ${dig}` : ''); inp.focus(); return;
+  }
   if (el.dataset.acaoChange === 'sim-moeda' && E.sim) { if (!trocarMoedaSim(el.value)) el.value = E.sim.moeda || 'BRL'; desenharConteudo(); return; }
   if (el.dataset.acaoChange === 'fc-moeda' && E.ficha) {
     const f = E.ficha.f, base = el.dataset.base, [tb, ib] = base.split('.'), obj = base === 'f' ? f : tb === 'div' ? f.dividas[+ib] : f.objetivos[+ib];
@@ -5077,7 +5106,7 @@ document.addEventListener('click', async ev => {
     case 'cat-cartao': E.catCartao = el.dataset.cat || null; desenharConteudo(); if (E.catCartao) document.querySelector('.fatura-cab')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
     case 'app-cliente': modalApp(); break;
     case 'app-publicar': { el.disabled = true; const w = ($('#appWhats')?.value || '').trim(); try { localStorage.setItem('mirror.whats', w); } catch {}
-      const dig = w.replace(/\D/g, ''); await acaoApp('publicar', { whatsapp: dig ? (dig.length <= 11 ? '55' + dig : dig) : '' }, E.cli.cliente.app_publicado_em ? 'App atualizado para o cliente' : 'App do cliente gerado — agora envie o link'); break; }
+      const dig = foneWhats(w); await acaoApp('publicar', { whatsapp: dig }, E.cli.cliente.app_publicado_em ? 'App atualizado para o cliente' : 'App do cliente gerado — agora envie o link'); break; }
     case 'app-novo-link': if (confirm('Gerar um novo link? O link antigo para de funcionar na hora e você precisa mandar o novo para o cliente.')) await acaoApp('novo-link', null, 'Novo link gerado'); break;
     case 'app-ativo': await acaoApp('ativo', { ativo: !!el.dataset.ativo }, el.dataset.ativo ? 'Link ativado' : 'Link desativado'); break;
     case 'app-copiar': { const l = linkApp(); try { await navigator.clipboard.writeText(l); toast('Link copiado'); } catch { $('#appLink')?.select(); document.execCommand?.('copy'); toast('Link copiado'); } break; }
