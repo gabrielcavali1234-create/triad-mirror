@@ -124,7 +124,7 @@ export interface FotoCliente {
         horizontes: { rotulo: string; mes: string; comPlano: number; continuando: number }[];
         metas: { titulo: string; valor: number; atual: number; prazo: string | null; previsao: string | null; moeda?: string; original?: number | null }[];
         /** Dívidas da ficha: quanto já foi pago com aportes e quando termina. */
-        dividas?: { nome: string; original: number; pago: number; saldo: number; pct: number; termina: string | null; nunca: boolean; parcela: number; aporteMensal: number }[];
+        dividas?: { nome: string; original: number; pago: number; saldo: number; pct: number; termina: string | null; nunca: boolean; parcela: number; aporteMensal: number; moeda?: string; saldoReais?: number | null; pagoReais?: number }[];
     };
     /** Investimentos digitados pela consultora (só aparece se houver algum). */
     investimentos?: InvestimentosApp;
@@ -282,10 +282,13 @@ export function montarFoto(entrada: {
     const NOME_DIV: Record<string, string> = { emprestimo: 'Empréstimo pessoal', veiculo: 'Financiamento de veículo', imobiliario: 'Financiamento imobiliário', consignado: 'Consignado', cheque_especial: 'Cheque especial', outro: 'Dívida' };
     const invApp = investimentosDoApp((entrada.cliente.ficha as any)?.investimentos);
     const fichaJ: any = entrada.cliente.ficha || {};
-    const jorn = resumirJornada(fichaJ.jornada, sistemaDaFicha(fichaJ, entrada.agora || new Date()), plano.taxaAno, entrada.agora || new Date());
-    const dividasApp = (entrada.cliente.ficha?.dividas || []).filter(d => (d.saldo || 0) > 0).map(d => {
-        const s = situacaoDivida(d, entrada.agora || new Date());
-        return { nome: (d.nome || '').trim() || NOME_DIV[d.tipo] || 'Dívida', original: s.original, pago: s.pago, saldo: s.saldo, pct: s.pct, termina: s.previsao?.termina || null, nunca: !!s.previsao?.nunca, parcela: s.parcela, aporteMensal: s.aporteMensal };
+    const jorn = resumirJornada(fichaJ.jornada, sistemaDaFicha(fichaJ, entrada.agora || new Date()), plano.taxaAno, entrada.agora || new Date(), fichaJ.cotacoes || {});
+    // dívida em outra moeda: os números do app ficam na moeda dela (e "saldoReais" para somar o total)
+    const naMoeda = (d: any) => d.moeda && d.moeda !== 'BRL' ? { ...d, saldo: d.saldoOriginal, parcela: d.parcelaOriginal, aporteMensal: d.aporteMensalOriginal, aportes: (d.aportes || []).map((a: any) => ({ ...a, valor: a.original ?? 0 })) } : d;
+    const dividasApp = (entrada.cliente.ficha?.dividas || []).filter((d: any) => ((d.moeda && d.moeda !== 'BRL' ? d.saldoOriginal : d.saldo) || 0) > 0).map((d: any) => {
+        const s = situacaoDivida(naMoeda(d), entrada.agora || new Date()), sR = situacaoDivida(d, entrada.agora || new Date());
+        return { nome: (d.nome || '').trim() || NOME_DIV[d.tipo] || 'Dívida', original: s.original, pago: s.pago, saldo: s.saldo, pct: s.pct, termina: s.previsao?.termina || null, nunca: !!s.previsao?.nunca, parcela: s.parcela, aporteMensal: s.aporteMensal,
+            ...(d.moeda && d.moeda !== 'BRL' ? { moeda: d.moeda, saldoReais: d.saldo != null ? sR.saldo : null, pagoReais: sR.pago } : {}) };
     });
 
     // ── Plano

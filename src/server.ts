@@ -58,7 +58,7 @@ app.get('/api/mirror/health', (_req, res) => {
         ok: true,
         servico: 'TRIAD Mirror',
         versao: '0.2.0',
-        atualizacao: '09/12/2026 · Cotações do cliente (US$, A$, €, £, C$) e economia única na Jornada',
+        atualizacao: '10/12/2026 · Moedas em dívidas, jornada e simuladores',
         anthropicConfigurado: !!process.env.ANTHROPIC_API_KEY,
         supabaseConfigurado: !!supabaseAdmin,
         acessoProtegido: !!process.env.MIRROR_ACCESS_KEY,

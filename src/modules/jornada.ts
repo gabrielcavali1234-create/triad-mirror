@@ -23,10 +23,11 @@ export interface Mudanca {
     antes: number | null; agora: number | null;   // por mês (reducao/juros: pagava → paga; renda: recebia → recebe) · compra: uma vez (ia pagar → pagou)
     valor: number | null;                          // só no tipo "unico"
     desde: string | null;                          // YYYY-MM
+    moeda?: string;                                // moeda dos valores (padrão: reais); convertida pela cotação do cliente
 }
 export interface Jornada {
     inicio: string | null;                         // YYYY-MM, definido pela consultora
-    partida: { renda: number | null; gastos: number | null; dividas: number | null; reserva: number | null; investido: number | null };
+    partida: { renda: number | null; gastos: number | null; dividas: number | null; reserva: number | null; investido: number | null; moeda?: string };
     hoje: { dividas: number | null; reserva: number | null; investido: number | null };   // vazio = usa o que está cadastrado no sistema
     mudancas: Mudanca[];
 }
@@ -39,6 +40,10 @@ function valor(v: any): number | null {
     const n = typeof v === 'number' ? v : Number(String(v).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
     return Number.isFinite(n) && n >= 0 ? Math.round(Math.min(n, 1e12) * 100) / 100 : null;
 }
+
+const MOEDAS_J = ['BRL', 'USD', 'AUD', 'EUR', 'GBP', 'CAD'];
+const moedaJ = (m: any) => MOEDAS_J.includes(m) ? m : 'BRL';
+export type CotacoesJ = Record<string, { valor: number } | undefined>;
 
 export function jornadaVazia(): Jornada {
     return { inicio: null, partida: { renda: null, gastos: null, dividas: null, reserva: null, investido: null }, hoje: { dividas: null, reserva: null, investido: null }, mudancas: [] };
@@ -54,12 +59,12 @@ export function normalizarJornada(v: any): Jornada {
         return [{
             id: texto(m?.id, 40).replace(/[^\w-]/g, '') || `md-${Date.now().toString(36)}${i}`, titulo, explicacao: texto(m?.explicacao, 200), tipo,
             antes: tipo === 'unico' ? null : valor(m?.antes), agora: tipo === 'unico' ? null : valor(m?.agora),
-            valor: tipo === 'unico' ? valor(m?.valor) : null, desde: mesOk(m?.desde)
+            valor: tipo === 'unico' ? valor(m?.valor) : null, desde: mesOk(m?.desde), moeda: moedaJ(m?.moeda)
         }];
     }).slice(0, 60);
     return {
         inicio: mesOk(v.inicio),
-        partida: { renda: valor(p.renda), gastos: valor(p.gastos), dividas: valor(p.dividas), reserva: valor(p.reserva), investido: valor(p.investido) },
+        partida: { renda: valor(p.renda), gastos: valor(p.gastos), dividas: valor(p.dividas), reserva: valor(p.reserva), investido: valor(p.investido), moeda: moedaJ(p.moeda) },
         hoje: { dividas: valor(h.dividas), reserva: valor(h.reserva), investido: valor(h.investido) },
         mudancas
     };
@@ -87,6 +92,7 @@ export function economiaMes(m: Mudanca): number {
 export interface Retrato { sobra: number | null; dividas: number | null; reserva: number | null; investido: number | null; patrimonio: number | null }
 export interface ResumoJornada {
     configurada: boolean;
+    semCotacao: string[];                                      // moedas usadas na jornada sem cotação
     inicio: string | null; ateMes: string; mesesDesdeInicio: number;
     mudancas: (Mudanca & { economiaMes: number; economiaAno: number; economiaUnica: number; meses: number; jaEconomizou: number })[];
     economiaMes: number; economiaAno: number; jaEconomizou: number; valoresUnicos: number;
@@ -104,8 +110,21 @@ export interface SistemaJornada { dividas: number | null; reserva: number | null
  * @param hoje data de hoje (o "já economizou" vai até o mês anterior a este)
  * @param sistema valores já cadastrados (dívidas da ficha, reserva, investimentos)
  */
-export function resumirJornada(bruta: any, sistema: SistemaJornada, taxaAno = 10, hoje = new Date()): ResumoJornada {
-    const J = normalizarJornada(bruta);
+export function resumirJornada(bruta: any, sistema: SistemaJornada, taxaAno = 10, hoje = new Date(), cotacoes: CotacoesJ = {}): ResumoJornada {
+    const J0 = normalizarJornada(bruta);
+    // valores em outra moeda viram reais pela cotação do cliente (sem cotação: ficam de fora e avisam)
+    const semCotacao = new Set<string>();
+    const cv = (v: number | null, m?: string) => {
+        if (v == null || !m || m === 'BRL') return v;
+        const t = cotacoes?.[m]?.valor; if (!t) { semCotacao.add(m); return null; }
+        return arred(v * t);
+    };
+    const pm = J0.partida.moeda;
+    const J: Jornada = {
+        ...J0,
+        partida: { renda: cv(J0.partida.renda, pm), gastos: cv(J0.partida.gastos, pm), dividas: cv(J0.partida.dividas, pm), reserva: cv(J0.partida.reserva, pm), investido: cv(J0.partida.investido, pm), moeda: pm },
+        mudancas: J0.mudancas.map(m => ({ ...m, antes: cv(m.antes, m.moeda), agora: cv(m.agora, m.moeda), valor: cv(m.valor, m.moeda), original: { antes: m.antes, agora: m.agora, valor: m.valor } } as any))
+    };
     const atual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
     const ateMes = mesDeIdx(idxMes(atual) - 1);
     const mudancas = J.mudancas.map(m => {
@@ -164,7 +183,7 @@ export function resumirJornada(bruta: any, sistema: SistemaJornada, taxaAno = 10
     }
     const comValores = mudancas.filter(m => m.tipo === 'reducao' || m.tipo === 'juros');   // "antes × agora" só soma gastos
     return {
-        configurada: !!J.inicio || J.mudancas.length > 0,
+        configurada: !!J.inicio || J.mudancas.length > 0, semCotacao: [...semCotacao],
         inicio: J.inicio, ateMes, mesesDesdeInicio: J.inicio ? Math.max(0, idxMes(atual) - idxMes(J.inicio)) : 0,
         mudancas, economiaMes: ecoMes, economiaAno: arred(ecoMes * 12),
         jaEconomizou: soma(mudancas.map(m => m.jaEconomizou)), valoresUnicos: soma(mudancas.filter(m => m.tipo === 'unico' || m.tipo === 'compra').map(m => economiaUnica(m))),

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '09/12/2026 · Cotações do cliente (US$, A$, €, £, C$) e economia única na Jornada';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '10/12/2026 · Moedas em dívidas, jornada e simuladores';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -690,6 +690,7 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .fc-cot-mini{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.fc-cot-mini input{width:78px!important;padding:3px 6px!important;font-size:12.5px;font-weight:700;height:auto}
 .fc-conv-aviso{color:#8A6100;font-weight:600}
 .cot-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.cot-it{border:1px solid var(--borda);border-radius:8px;padding:10px 12px}.cot-it.off{background:var(--linha-hover)}.cot-it small{display:block;font-size:11.5px;color:var(--fraco);margin-top:6px}
+.sm-cfg{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sm-cfg select{font:inherit;padding:4px 6px;border:1px solid var(--borda);border-radius:6px;background:var(--branco);color:var(--texto)}
 .fc-cot{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end;margin-top:16px;background:var(--linha-hover);border-radius:8px;padding:14px 16px}
 .fc-cot-in{display:flex;align-items:center;gap:8px}.fc-cot-de{font-weight:700;white-space:nowrap}.fc-cot .fc-pre{width:150px}.fc-cot-ig{color:var(--fraco);padding-bottom:12px}.fc-cot-res small{display:block;font-size:13px;color:var(--suave)}.fc-cot-res b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pf-stat-sub{display:block;font-size:12px;color:var(--fraco);margin-top:2px;font-weight:400}
@@ -1839,6 +1840,7 @@ function pfObjetivos() {
 // ─── Dívidas da ficha: aportes e previsão (mesma conta de src/modules/dividas.ts) ───
 const somarMesesDv = (m, n) => { const [a, b] = m.split('-').map(Number); const t = a * 12 + (b - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
 const mesAnoDv = m => /^\d{4}-\d{2}$/.test(m || '') ? MESES_C[+m.slice(5, 7) - 1] + '/' + m.slice(0, 4) : '';
+const brlBase = v => brl(v);
 const arredDv = n => Math.round((n + Number.EPSILON) * 100) / 100;
 function preverQuitacao(saldo, pagamento, jurosMes, mesAtual) {
   if (saldo <= 0.005) return { termina: mesAtual, meses: 0, juros: 0, nunca: false };
@@ -1866,9 +1868,9 @@ function pfDividas() {
   const ds = (fi.dividas || []).map((d, k) => ({ d, k, s: situacaoDivida(d) }));
   const tot = ds.reduce((a, x) => a + x.s.saldo, 0), pagoT = ds.reduce((a, x) => a + x.s.pago, 0);
   const linhas = ds.map(({ d, k, s }) => `<button type="button" class="pf-dv" data-acao="div-abrir" data-k="${k}" title="Ver aportes e previsão">
-      <span class="pf-dv-l"><span>${esc(nomeDivida(d))}</span><b class="num">${d.saldo ? brl0(s.saldo) : '—'}</b></span>
+      <span class="pf-dv-l"><span>${esc(nomeDivida(d))}</span><b class="num">${d.moeda && d.moeda !== 'BRL' && d.saldoOriginal ? `${moedaFmt(situacaoDivida(dividaNaMoeda(d)).saldo, d.moeda)}<small class="fc-conv">${d.saldo ? '= ' + brl0(s.saldo) : 'sem cotação'}</small>` : d.saldo ? brl0(s.saldo) : '—'}</b></span>
       ${d.saldo ? `<span class="pf-dv-bar"><i style="width:${s.pct}%"></i></span>` : ''}
-      <small class="${s.previsao && !s.previsao.nunca ? '' : 'fraco'}">${d.saldo ? (s.pago > 0 ? s.pct + '% pago · ' : '') + textoPrevisao(s.previsao) : 'Informe quanto falta na ficha'}</small></button>`).join('');
+      <small class="${s.previsao && !s.previsao.nunca ? '' : 'fraco'}">${d.saldo || d.saldoOriginal ? (s.pago > 0 ? s.pct + '% pago · ' : '') + textoPrevisao(s.previsao) : 'Informe quanto falta na ficha'}</small></button>`).join('');
   const extras = [];
   if (Pp?.totalRestante > 0) extras.push(['Cartão parcelado', brl0(Pp.totalRestante) + (Pp.livreEm ? ' · até ' + mesCurtoPf(Pp.livreEm) : '')]);
   if (E.cli.documentos.some(d => d.tipo === 'fatura')) extras.push(['Rotativo', rot?.emRotativo ? `<span class="pf-ruim">Sim${rot.encargos ? ' · ' + brl0(rot.encargos) + ' de juros' : ''}</span>` : '<span class="pf-bom">Nenhum</span>']);
@@ -1879,8 +1881,12 @@ function pfDividas() {
     ${vazio ? `<p class="suave" style="margin:0">${fi.semDividas ? 'Cliente sem dívidas.' : 'Nenhuma dívida informada.'}</p>` : ''}</div>`;
 }
 
+/** Dívida em outra moeda: mesma conta, feita nos valores da moeda (os em reais vêm da cotação). */
+const dividaNaMoeda = d => d.moeda && d.moeda !== 'BRL' ? { ...d, saldo: d.saldoOriginal, parcela: d.parcelaOriginal, aporteMensal: d.aporteMensalOriginal, aportes: (d.aportes || []).map(a => ({ ...a, valor: a.original ?? 0 })) } : d;
 function modalDivida(k) {
-  const d = (E.cli.cliente.ficha?.dividas || [])[k]; if (!d) return;
+  const d0 = (E.cli.cliente.ficha?.dividas || [])[k]; if (!d0) return;
+  const fora = d0.moeda && d0.moeda !== 'BRL', d = dividaNaMoeda(d0), cotD = (E.cli.cliente.ficha?.cotacoes || {})[d0.moeda]?.valor;
+  const brl = v => fora ? moedaFmt(v, d0.moeda) : brlBase(v);
   const s = situacaoDivida(d), hoje = new Date().toISOString().slice(0, 10);
   const dataBR = iso => iso ? iso.split('-').reverse().join('/') : '';
   let corre = arredDv(s.original);
@@ -1894,14 +1900,15 @@ function modalDivida(k) {
       <button class="btn" data-acao="fechar-modal" aria-label="Fechar"><i class="ti ti-x"></i></button></div>
     ${!d.saldo ? `<div class="alerta" style="margin-top:14px"><i class="ti ti-alert-triangle"></i><span>Informe na ficha quanto falta pagar desta dívida para acompanhar aportes e previsão. <button class="btn" data-acao="editar-perfil" style="padding:2px 8px;font-size:12px">Abrir ficha</button></span></div>` : `
     <div class="dv-kp"><div><small>Valor da dívida na ficha</small><b class="num">${brl(s.original)}</b></div><div><small>Já abatido com aportes</small><b class="num" style="color:var(--verde)">${brl(s.pago)}</b></div><div><small>Quanto falta hoje</small><b class="num">${brl(s.saldo)}</b></div></div>
+    ${fora ? `<p class="fraco" style="font-size:12.5px;margin:6px 0 0">Dívida em ${simboloMoeda(d0.moeda)}. ${cotD ? `Falta hoje ≈ <b>${brlBase(arredDv(s.saldo * cotD))}</b> pela cotação de R$ ${Number(cotD).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}.` : '<span class="pf-ruim">Sem cotação: informe em Ficha › Cotações para somar em reais.</span>'}</p>` : ''}
     <div class="dv-big"><i style="width:${s.pct}%"></i></div><div class="dv-bl"><span>${s.pct}% pago</span><span>falta ${100 - s.pct}%</span></div>
     <h3 class="dm-h">Como ela é paga</h3>
     <div class="dv-g3">
-      <div><label class="rot" for="dvParc">Parcela por mês</label><input id="dvParc" type="text" inputmode="decimal" data-dv="parcela" value="${d.parcela != null ? fmtValor(d.parcela) : ''}" placeholder="${s.parcela && !d.parcela ? fmtValor(s.parcela) : '0'}"><small class="fraco">${!d.parcela && s.parcela ? `calculada: ${d.parcelasRestantes} parcelas restantes (da ficha)` : 'quanto paga todo mês'}</small></div>
+      <div><label class="rot" for="dvParc">Parcela por mês${fora ? ' (' + simboloMoeda(d0.moeda) + ')' : ''}</label><input id="dvParc" type="text" inputmode="decimal" data-dv="${fora ? 'parcelaOriginal' : 'parcela'}" value="${d.parcela != null ? fmtValor(d.parcela) : ''}" placeholder="${s.parcela && !d.parcela ? fmtValor(s.parcela) : '0'}"><small class="fraco">${!d.parcela && s.parcela ? `calculada: ${d.parcelasRestantes} parcelas restantes (da ficha)` : 'quanto paga todo mês'}</small></div>
       <div><label class="rot" for="dvJur">Juros ao mês <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvJur" type="text" inputmode="decimal" data-dv="juros" value="${d.juros != null ? String(d.juros).replace('.', ',') : ''}" placeholder="0"><small class="fraco">em %; deixe vazio se não tem juros</small></div>
-      <div><label class="rot" for="dvApM">Aporte extra por mês <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvApM" type="text" inputmode="decimal" data-dv="aporteMensal" value="${d.aporteMensal != null ? fmtValor(d.aporteMensal) : ''}" placeholder="0"><small class="fraco">além da parcela</small></div>
+      <div><label class="rot" for="dvApM">Aporte extra por mês <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvApM" type="text" inputmode="decimal" data-dv="${fora ? 'aporteMensalOriginal' : 'aporteMensal'}" value="${d.aporteMensal != null ? fmtValor(d.aporteMensal) : ''}" placeholder="0"><small class="fraco">além da parcela</small></div>
     </div>
-    <div class="dv-prev" id="dvPrev">${previsaoDividaHtml(s)}</div>
+    <div class="dv-prev" id="dvPrev">${previsaoDividaHtml(s, fora ? d0.moeda : null)}</div>
     ${cen.length > 1 || (s.previsao && s.previsao.juros > 0) ? `<h3 class="dm-h">Comparativo</h3><table class="dm-t"><thead><tr><th>Cenário</th><th>Termina em</th><th class="num">Meses</th><th class="num">Total de juros</th></tr></thead><tbody>
       ${cen.map(([n, p]) => `<tr><td>${esc(n)}</td><td>${fimTxt(p)}</td><td class="num">${p.meses ?? '—'}</td><td class="num">${brl(p.juros)}</td></tr>`).join('')}</tbody></table>` : ''}
     <h3 class="dm-h">Aportes feitos</h3>
@@ -1909,7 +1916,7 @@ function modalDivida(k) {
       ${aportes.slice().reverse().map(a => `<tr><td>${dataBR(a.data)}</td><td>${esc(a.obs || '')}</td><td class="num" style="color:var(--verde)">− ${brl(a.valor)}</td><td class="num">${brl(a.depois)}</td><td class="num"><button class="icone-btn" data-acao="div-aporte-del" data-k="${k}" data-i="${a.i}" aria-label="Apagar aporte" title="Apagar aporte"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</tbody></table>` : '<p class="fraco" style="margin:0;font-size:13px">Nenhum aporte registrado ainda.</p>'}
     <div class="dv-form">
       <div><label class="rot" for="dvApD">Data</label><input id="dvApD" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" value="${dataBR(hoje)}" data-mascara="data"></div>
-      <div><label class="rot" for="dvApV">Valor</label><input id="dvApV" type="text" inputmode="decimal" placeholder="R$ 0,00"></div>
+      <div><label class="rot" for="dvApV">Valor</label><input id="dvApV" type="text" inputmode="decimal" placeholder="${fora ? simboloMoeda(d0.moeda) : 'R$'} 0,00"></div>
       <div><label class="rot" for="dvApO">Observação <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="dvApO" type="text" maxlength="120"></div>
       <button class="btn primario" data-acao="div-aporte-add" data-k="${k}">Registrar aporte</button>
     </div>
@@ -1921,8 +1928,9 @@ function modalDivida(k) {
     const t = ev.target;
     if (t.dataset.mascara === 'data') { const dg = t.value.replace(/\D/g, '').slice(0, 8); t.value = dg.length > 4 ? `${dg.slice(0, 2)}/${dg.slice(2, 4)}/${dg.slice(4)}` : dg.length > 2 ? `${dg.slice(0, 2)}/${dg.slice(2)}` : dg; return; }
     if (!t.dataset.dv) return;
-    const dd = { ...d, [t.dataset.dv]: t.value === '' ? null : t.dataset.dv === 'juros' ? Number(t.value.replace(',', '.')) : paraNumero(t.value) };
-    $('#dvPrev').innerHTML = previsaoDividaHtml(situacaoDivida(dd));
+    const chave = t.dataset.dv.replace('Original', '');
+    const dd = { ...d, [chave]: t.value === '' ? null : t.dataset.dv === 'juros' ? Number(t.value.replace(',', '.')) : paraNumero(t.value) };
+    $('#dvPrev').innerHTML = previsaoDividaHtml(situacaoDivida(dd), fora ? d0.moeda : null);
   });
   m?.addEventListener('change', ev => {
     const t = ev.target; if (!t.dataset.dv) return;
@@ -1931,7 +1939,8 @@ function modalDivida(k) {
     salvarDividas(lista, k);
   });
 }
-function previsaoDividaHtml(s) {
+function previsaoDividaHtml(s, moeda) {
+  const brl = v => moeda ? moedaFmt(v, moeda) : brlBase(v);
   const p = s.previsao;
   if (!p) return `<span class="q">—</span><p><b>Sem previsão.</b> Informe a parcela por mês ou um aporte extra por mês para calcular quando a dívida termina.</p>`;
   if (p.nunca) return `<span class="q" style="color:var(--vermelho)">não termina</span><p><b>O pagamento não cobre os juros.</b> Com ${brl(s.parcela + s.aporteMensal)} por mês e ${String(s.juros).replace('.', ',')}% de juros, a dívida só cresce. Aumente o aporte.</p>`;
@@ -2736,10 +2745,12 @@ function usosMoedas(f) {
   if (rendaFora(f)) add(f.rendaMoeda, 'renda');
   add(f.outrasRendasMoeda, 'outras rendas'); add(f.reservaAtualMoeda, 'reserva');
   (f.objetivos || []).forEach(o => add(o.moeda, 'objetivo'));
+  (f.dividas || []).forEach(d => add(d.moeda, 'dívida'));
+  if (f.jornada) { add(f.jornada.partida?.moeda, 'jornada'); (f.jornada.mudancas || []).forEach(m => add(m.moeda, 'jornada')); }
   const inv = f.investimentos || {}; [...(inv.rv || []), ...(inv.rvQuer || []), ...(inv.rf || []), ...(inv.rfQuer || [])].forEach(a => add(a.moeda, 'investimento'));
   return u;
 }
-const textoUsos = l => { if (!l?.length) return 'não usada'; const c = {}; l.forEach(x => c[x] = (c[x] || 0) + 1); return 'usada em ' + Object.entries(c).map(([k, n]) => n > 1 ? `${n} ${k === 'investimento' ? 'investimentos' : k === 'objetivo' ? 'objetivos' : k}` : k).join(', '); };
+const textoUsos = l => { if (!l?.length) return 'não usada'; const c = {}; l.forEach(x => c[x] = (c[x] || 0) + 1); return 'usada em ' + Object.entries(c).map(([k, n]) => n > 1 ? `${n} ${k === 'investimento' ? 'investimentos' : k === 'objetivo' ? 'objetivos' : k === 'dívida' ? 'dívidas' : k}` : k).join(', '); };
 function cardCotacoes(f) {
   const u = usosMoedas(f), cot = f.cotacoes || {};
   const usadas = MOEDAS_RENDA.slice(1).filter(([m]) => u[m] || cot[m]);
@@ -2802,7 +2813,9 @@ function abaSimuladores() {
   if (!E.sim || E.sim.cli !== E.cli.cliente.id) iniciarSim();
   const S = E.sim;
   return `<div class="sm-cab"><div><h2 class="sm-h">Simuladores</h2><p class="suave">Já preenchidos com os números de ${esc(E.cli.cliente.nome.split(' ')[0])}. Mude qualquer valor e o resultado atualiza na hora — nada é salvo.</p></div>
-      <label class="sm-taxa">Rendimento simulado <input type="number" min="0" max="30" step="0.5" data-sim="taxa" value="${S.taxa}"> % ao ano</label></div>
+      <div class="sm-cfg"><label class="sm-taxa">Moeda <select data-acao-change="sim-moeda">${MOEDAS_RENDA.map(([c, sb]) => `<option value="${c}" ${(S.moeda || 'BRL') === c ? 'selected' : ''}>${sb}</option>`).join('')}</select></label>
+      <label class="sm-taxa">Rendimento simulado <input type="number" min="0" max="30" step="0.5" data-sim="taxa" value="${S.taxa}"> % ao ano</label></div></div>
+    ${S.moeda && S.moeda !== 'BRL' ? `<p class="fraco" style="margin:-6px 0 12px;font-size:12.5px">Simulando em ${simboloMoeda(S.moeda)} pela cotação de R$ ${Number((E.cli.cliente.ficha?.cotacoes || {})[S.moeda]?.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}: os valores da ficha foram convertidos. O "Plano de mudanças" usa os gastos da análise e fica em reais.</p>` : ''}
     <div class="sm-menu" role="tablist">${SIMS.map(([id, ic, t, d]) => `<button class="sm-tile ${S.atual === id ? 'on' : ''}" data-acao="sim-abrir" data-v="${id}" role="tab" aria-selected="${S.atual === id}"><i class="ti ${ic}"></i><b>${t}</b><small>${d}</small></button>`).join('')}</div>
     <div class="sm-painel" id="smPainel">${painelSim()}</div>`;
 }
@@ -2817,7 +2830,19 @@ function resultadoSim() {
 }
 
 // ── campos
-const campoR = (k, rot, v, extra = '') => `<label class="sm-campo"><span>${rot}</span><span class="sm-in"><em>R$</em><input type="number" min="0" step="50" data-sim="${k}" value="${Math.round(v || 0)}" ${extra}></span></label>`;
+// Simuladores em outra moeda: os valores digitados e os resultados ficam na moeda escolhida (a conta é a mesma).
+const moedaSim = () => E.sim?.moeda || 'BRL';
+const bS = v => moedaSim() === 'BRL' ? brl0(v) : (v < 0 ? '−' : '') + simboloMoeda(moedaSim()) + ' ' + Math.round(Math.abs(v)).toLocaleString('pt-BR');
+const bS2 = v => moedaSim() === 'BRL' ? brl(v) : (v < 0 ? '−' : '') + simboloMoeda(moedaSim()) + ' ' + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const CAMPOS_SIM_DINHEIRO = ['objetivo.valor', 'objetivo.mensal', 'objetivo.ja', 'reserva.custo', 'reserva.ja', 'reserva.mensal', 'divida.saldo', 'divida.parcela', 'divida.extra', 'habito.valor', 'parcela.valor', 'investir.inicial', 'investir.mensal'];
+function trocarMoedaSim(nova) {
+  const S = E.sim, cot = E.cli.cliente.ficha?.cotacoes || {}, taxa = m => m === 'BRL' ? 1 : cot[m]?.valor;
+  if (!taxa(nova)) { toast(`Sem cotação de ${simboloMoeda(nova)}. Informe em Ficha › Cotações.`, true); return false; }
+  const f = taxa(S.moeda || 'BRL') / taxa(nova);
+  for (const k of CAMPOS_SIM_DINHEIRO) { const [a, b] = k.split('.'); if (S[a] && typeof S[a][b] === 'number') S[a][b] = Math.round(S[a][b] * f); }
+  S.moeda = nova; return true;
+}
+const campoR = (k, rot, v, extra = '') => `<label class="sm-campo"><span>${rot}</span><span class="sm-in"><em>${simboloMoeda(moedaSim())}</em><input type="number" min="0" step="50" data-sim="${k}" value="${Math.round(v || 0)}" ${extra}></span></label>`;
 const campoN = (k, rot, v, suf, extra = '') => `<label class="sm-campo"><span>${rot}</span><span class="sm-in"><input type="number" data-sim="${k}" value="${v}" ${extra}><em>${suf}</em></span></label>`;
 const chips = (k, atual, ops) => `<div class="sm-chips">${ops.map(([v, t]) => `<button type="button" class="dc-chip ${String(atual) === String(v) ? 'on' : ''}" data-acao="sim-chip" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
 const explica = t => `<details class="sm-como"><summary>Como calculamos</summary><p>${t}</p></details>`;
@@ -2885,16 +2910,16 @@ function resObjetivo() {
     const futJa = ja * Math.pow(1 + i, n), falta = Math.max(0, valor - futJa), fator = i > 0 ? (Math.pow(1 + i, n) - 1) / i : n, mensal = falta / fator;
     const pontos = Array.from({ length: n + 1 }, (_, m) => ja * Math.pow(1 + i, m) + mensal * (i > 0 ? (Math.pow(1 + i, m) - 1) / i : m));
     if (mensal <= 0.5) return `<p class="sm-frase">Com o que já tem guardado, <b>esse objetivo já está garantido</b> até ${mesNome(n)}.</p>`;
-    return `<p class="sm-frase">Guardando <b>${brl0(Math.ceil(mensal))} por mês</b> a partir do mês que vem, chega a <b>${brl0(valor)}</b> em ${mesNome(n)}.</p>
-      ${kpis([['Por mês', brl0(Math.ceil(mensal)), 'pf-bom'], ['Prazo', tempoTxt(n)], ['Você deposita', brl0(ja + mensal * n)], ['O rendimento põe', brl0(Math.max(0, valor - ja - mensal * n))]])}
+    return `<p class="sm-frase">Guardando <b>${bS(Math.ceil(mensal))} por mês</b> a partir do mês que vem, chega a <b>${bS(valor)}</b> em ${mesNome(n)}.</p>
+      ${kpis([['Por mês', bS(Math.ceil(mensal)), 'pf-bom'], ['Prazo', tempoTxt(n)], ['Você deposita', bS(ja + mensal * n)], ['O rendimento põe', bS(Math.max(0, valor - ja - mensal * n))]])}
       ${graficoSim([{ nome: 'Guardado', cor: 'var(--s-mudanca)', pontos }, { nome: 'Objetivo', cor: 'var(--fraco)', tracejado: true, pontos: pontos.map(() => valor) }], k => k === 0 ? 'hoje' : mesCurtoN(k))}
       ${explica('Conta de quanto depositar todo mês (com rendimento de ' + fmtValor(E.sim.taxa) + '% ao ano) para, somado ao que já está guardado, chegar ao valor na data.')}`;
   }
   const m = num(O.mensal); let s = ja, n = 0; const pontos = [s];
   while (s < valor && n < 600) { s = s * (1 + i) + m; n++; pontos.push(s); }
   if (n >= 600) return '<p class="sm-frase">Com esse valor por mês, leva mais de 50 anos. Aumente o quanto guarda.</p>';
-  return `<p class="sm-frase">Guardando <b>${brl0(m)} por mês</b>, chega a <b>${brl0(valor)}</b> em <b>${mesNome(n)}</b> — daqui a ${tempoTxt(n)}.</p>
-    ${kpis([['Chega em', mesNome(n), 'pf-bom'], ['Tempo', tempoTxt(n)], ['Você deposita', brl0(ja + m * n)], ['O rendimento põe', brl0(Math.max(0, pontos[n] - ja - m * n))]])}
+  return `<p class="sm-frase">Guardando <b>${bS(m)} por mês</b>, chega a <b>${bS(valor)}</b> em <b>${mesNome(n)}</b> — daqui a ${tempoTxt(n)}.</p>
+    ${kpis([['Chega em', mesNome(n), 'pf-bom'], ['Tempo', tempoTxt(n)], ['Você deposita', bS(ja + m * n)], ['O rendimento põe', bS(Math.max(0, pontos[n] - ja - m * n))]])}
     ${graficoSim([{ nome: 'Guardado', cor: 'var(--s-mudanca)', pontos }, { nome: 'Objetivo', cor: 'var(--fraco)', tracejado: true, pontos: pontos.map(() => valor) }], k => k === 0 ? 'hoje' : mesCurtoN(k))}
     ${explica('Mês a mês: o que está guardado rende ' + fmtValor(E.sim.taxa) + '% ao ano e recebe o depósito do mês, até passar do valor do objetivo.')}`;
 }
@@ -2913,9 +2938,9 @@ function resReserva() {
   let s = ja, n = 0; const pontos = [s];
   while (s < meta && n < 600 && (m > 0 || i > 0)) { s = s * (1 + i) + m; n++; pontos.push(s); }
   const ok = ja >= meta;
-  return `<p class="sm-frase">${ok ? `A reserva <b>já está completa</b>: ${brl0(ja)} cobrem ${(ja / num(R.custo)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} meses de custo de vida.` : n >= 600 || (m <= 0 && i <= 0) ? `A meta é <b>${brl0(meta)}</b>. Com esse valor por mês não chega lá — aumente o quanto guarda.` : `A meta é <b>${brl0(meta)}</b> (${R.meses} meses de custo de vida). Guardando <b>${brl0(m)} por mês</b>, completa em <b>${mesNome(n)}</b>.`}</p>
-    <div class="sm-barra-meta"><div class="pf-barra" style="height:14px"><i style="width:${pct}%;background:var(--primaria)"></i></div><div class="pf-lin2" style="margin-top:6px"><small class="fraco">Hoje: ${brl0(ja)} (${Math.round(pct)}%)</small><small class="fraco">Meta: ${brl0(meta)}</small></div></div>
-    ${kpis([['Meta', brl0(meta)], ['Falta', brl0(Math.max(0, meta - ja)), ok ? 'pf-bom' : ''], ['Completa em', ok ? 'já completa' : n < 600 ? tempoTxt(n) : '—', 'pf-bom'], ['Cobre hoje', (ja / Math.max(1, num(R.custo))).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' meses']])}
+  return `<p class="sm-frase">${ok ? `A reserva <b>já está completa</b>: ${bS(ja)} cobrem ${(ja / num(R.custo)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} meses de custo de vida.` : n >= 600 || (m <= 0 && i <= 0) ? `A meta é <b>${bS(meta)}</b>. Com esse valor por mês não chega lá — aumente o quanto guarda.` : `A meta é <b>${bS(meta)}</b> (${R.meses} meses de custo de vida). Guardando <b>${bS(m)} por mês</b>, completa em <b>${mesNome(n)}</b>.`}</p>
+    <div class="sm-barra-meta"><div class="pf-barra" style="height:14px"><i style="width:${pct}%;background:var(--primaria)"></i></div><div class="pf-lin2" style="margin-top:6px"><small class="fraco">Hoje: ${bS(ja)} (${Math.round(pct)}%)</small><small class="fraco">Meta: ${bS(meta)}</small></div></div>
+    ${kpis([['Meta', bS(meta)], ['Falta', bS(Math.max(0, meta - ja)), ok ? 'pf-bom' : ''], ['Completa em', ok ? 'já completa' : n < 600 ? tempoTxt(n) : '—', 'pf-bom'], ['Cobre hoje', (ja / Math.max(1, num(R.custo))).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' meses']])}
     ${!ok && n < 600 && n > 0 ? graficoSim([{ nome: 'Reserva', cor: 'var(--s-mudanca)', pontos }, { nome: 'Meta', cor: 'var(--fraco)', tracejado: true, pontos: pontos.map(() => meta) }], k => k === 0 ? 'hoje' : mesCurtoN(k)) : ''}
     ${explica('Meta = custo de vida × meses escolhidos. A reserva rende ' + fmtValor(E.sim.taxa) + '% ao ano e recebe o depósito mensal até chegar na meta. Reserva é para imprevisto: fica em aplicação segura e de resgate rápido.')}`;
 }
@@ -2936,19 +2961,19 @@ function resDivida() {
   const D = E.sim.divida, saldo = num(D.saldo), j = num(D.juros) / 100, pg = num(D.parcela), ex = num(D.extra);
   if (saldo <= 0) return '<p class="sm-frase">Informe quanto deve.</p>';
   const a = quitar(saldo, j, pg), b2 = quitar(saldo, j, pg + ex);
-  if (a.nunca && b2.nunca) return `<p class="sm-frase"><b class="pf-ruim">A dívida não acaba:</b> os juros do mês (${brl0(a.jurosMes)}) são maiores que o pagamento. Precisa pagar mais de ${brl0(Math.ceil(a.jurosMes))} por mês só para ela parar de crescer.</p>${explica('Juros do mês = saldo × taxa mensal. Se o pagamento for menor que isso, o saldo cresce todo mês.')}`;
+  if (a.nunca && b2.nunca) return `<p class="sm-frase"><b class="pf-ruim">A dívida não acaba:</b> os juros do mês (${bS(a.jurosMes)}) são maiores que o pagamento. Precisa pagar mais de ${bS(Math.ceil(a.jurosMes))} por mês só para ela parar de crescer.</p>${explica('Juros do mês = saldo × taxa mensal. Se o pagamento for menor que isso, o saldo cresce todo mês.')}`;
   const n = Math.max(a.pts?.length || 0, b2.pts?.length || 0);
   const pad = p => p ? [...p, ...Array(Math.max(0, n - p.length)).fill(0)] : null;
-  return `<p class="sm-frase">${a.nunca ? `Pagando ${brl0(pg)}, <b class="pf-ruim">a dívida não acaba</b> (os juros do mês são ${brl0(a.jurosMes)}). ` : `Pagando ${brl0(pg)} por mês, quita em <b>${tempoTxt(a.n)}</b> e paga <b>${brl0(a.juros)} de juros</b>. `}${ex > 0 && !b2.nunca ? `Pagando <b>${brl0(pg + ex)}</b>, quita em <b>${tempoTxt(b2.n)}</b>${!a.nunca ? ` e <b class="pf-bom">economiza ${brl0(a.juros - b2.juros)}</b> de juros` : ''}.` : ''}</p>
-    ${kpis([['Hoje: quita em', a.nunca ? 'nunca' : tempoTxt(a.n), a.nunca ? 'pf-ruim' : ''], ['Juros pagando ' + brl0(pg), a.nunca ? '—' : brl0(a.juros)], ['Pagando ' + brl0(pg + ex) + ': quita em', b2.nunca ? 'nunca' : tempoTxt(b2.n), 'pf-bom'], ['Economia de juros', a.nunca || b2.nunca ? '—' : brl0(a.juros - b2.juros), 'pf-bom']])}
-    ${graficoSim([...(a.nunca ? [] : [{ nome: 'Pagando ' + brl0(pg), cor: 'var(--s-atual)', tracejado: true, pontos: pad(a.pts) }]), ...(b2.nunca ? [] : [{ nome: 'Pagando ' + brl0(pg + ex), cor: 'var(--s-mudanca)', pontos: pad(b2.pts) }])], k => k === 0 ? 'hoje' : mesCurtoN(k))}
+  return `<p class="sm-frase">${a.nunca ? `Pagando ${bS(pg)}, <b class="pf-ruim">a dívida não acaba</b> (os juros do mês são ${bS(a.jurosMes)}). ` : `Pagando ${bS(pg)} por mês, quita em <b>${tempoTxt(a.n)}</b> e paga <b>${bS(a.juros)} de juros</b>. `}${ex > 0 && !b2.nunca ? `Pagando <b>${bS(pg + ex)}</b>, quita em <b>${tempoTxt(b2.n)}</b>${!a.nunca ? ` e <b class="pf-bom">economiza ${bS(a.juros - b2.juros)}</b> de juros` : ''}.` : ''}</p>
+    ${kpis([['Hoje: quita em', a.nunca ? 'nunca' : tempoTxt(a.n), a.nunca ? 'pf-ruim' : ''], ['Juros pagando ' + bS(pg), a.nunca ? '—' : bS(a.juros)], ['Pagando ' + bS(pg + ex) + ': quita em', b2.nunca ? 'nunca' : tempoTxt(b2.n), 'pf-bom'], ['Economia de juros', a.nunca || b2.nunca ? '—' : bS(a.juros - b2.juros), 'pf-bom']])}
+    ${graficoSim([...(a.nunca ? [] : [{ nome: 'Pagando ' + bS(pg), cor: 'var(--s-atual)', tracejado: true, pontos: pad(a.pts) }]), ...(b2.nunca ? [] : [{ nome: 'Pagando ' + bS(pg + ex), cor: 'var(--s-mudanca)', pontos: pad(b2.pts) }])], k => k === 0 ? 'hoje' : mesCurtoN(k))}
     ${explica('Todo mês o saldo recebe os juros (saldo × ' + fmtValor(num(D.juros)) + '%) e diminui o pagamento, até zerar. A linha mostra quanto ainda deve em cada mês.')}`;
 }
 
 // ── 5. Hábito
 function entradasHabito() {
   const H = E.sim.habito, cats = (E.cli.plano?.base?.mediaPorCategoria || []).filter(c => !['Pagamento de fatura', 'Investimento', 'Moradia'].includes(c.categoria)).slice(0, 6);
-  return `${cats.length ? `<p class="sm-sub">Gastos do cliente (média por mês)</p>${chips('habito.cat', H.nome, cats.map(c => [c.categoria, c.categoria + ' · ' + brl0(c.valor)]))}` : ''}
+  return `${cats.length ? `<p class="sm-sub">Gastos do cliente (média por mês)</p>${chips('habito.cat', H.nome, cats.map(c => [c.categoria, c.categoria + ' · ' + bS(c.valor)]))}` : ''}
     <label class="sm-campo"><span>Hábito</span><input type="text" data-sim="habito.nome" value="${esc(H.nome)}" maxlength="40"></label>
     ${campoR('habito.valor', 'Quanto gasta', H.valor)}${chips('habito.freq', H.freq, [['dia', 'por dia útil'], ['semana', 'por semana'], ['mes', 'por mês']])}`;
 }
@@ -2957,9 +2982,9 @@ function resHabito() {
   if (mes <= 0) return '<p class="sm-frase">Informe quanto gasta.</p>';
   const fv = n => i > 0 ? mes * (Math.pow(1 + i, n) - 1) / i : mes * n;
   const pontos = Array.from({ length: 121 }, (_, n) => fv(n));
-  return `<p class="sm-frase"><b>${esc(H.nome || 'Esse hábito')}</b> custa <b>${brl0(mes)} por mês</b> — <b>${brl0(mes * 12)} por ano</b>. Se esse dinheiro fosse investido, em 10 anos seriam <b class="pf-bom">${brl0(fv(120))}</b>.</p>
-    ${kpis([['Por mês', brl0(mes)], ['Por ano', brl0(mes * 12)], ['Investido, em 5 anos', brl0(fv(60)), 'pf-bom'], ['Investido, em 10 anos', brl0(fv(120)), 'pf-bom']])}
-    <div class="sm-lista"><div class="pf-lin"><span>Cortando pela metade, por ano</span><b class="num">${brl0(mes * 6)}</b></div><div class="pf-lin"><span>Cortando pela metade, investido em 10 anos</span><b class="num pf-bom">${brl0(fv(120) / 2)}</b></div></div>
+  return `<p class="sm-frase"><b>${esc(H.nome || 'Esse hábito')}</b> custa <b>${bS(mes)} por mês</b> — <b>${bS(mes * 12)} por ano</b>. Se esse dinheiro fosse investido, em 10 anos seriam <b class="pf-bom">${bS(fv(120))}</b>.</p>
+    ${kpis([['Por mês', bS(mes)], ['Por ano', bS(mes * 12)], ['Investido, em 5 anos', bS(fv(60)), 'pf-bom'], ['Investido, em 10 anos', bS(fv(120)), 'pf-bom']])}
+    <div class="sm-lista"><div class="pf-lin"><span>Cortando pela metade, por ano</span><b class="num">${bS(mes * 6)}</b></div><div class="pf-lin"><span>Cortando pela metade, investido em 10 anos</span><b class="num pf-bom">${bS(fv(120) / 2)}</b></div></div>
     ${graficoSim([{ nome: 'Se fosse investido', cor: 'var(--s-mudanca)', pontos }, { nome: 'Só somando (sem render)', cor: 'var(--s-atual)', tracejado: true, pontos: pontos.map((_, n) => mes * n) }], n => n === 0 ? 'hoje' : n % 12 === 0 ? n / 12 + (n === 12 ? ' ano' : ' anos') : '')}
     ${explica((H.freq === 'dia' ? 'Por dia útil × 22 dias. ' : H.freq === 'semana' ? 'Por semana × 52 ÷ 12. ' : '') + 'Investido: o valor do mês aplicado todo mês, rendendo ' + fmtValor(E.sim.taxa) + '% ao ano.')}`;
 }
@@ -2979,9 +3004,9 @@ function resParcela() {
   const pico = Math.max(...linhas.map(l => l.ja + l.nova)), prim = linhas[0];
   const pct = renda ? (prim.ja + prim.nova) / renda * 100 : null;
   const max = Math.max(1, pico);
-  return `<p class="sm-frase">Em <b>${k}x de ${brl(parc)}</b>, a próxima fatura passa a ter <b>${brl0(prim.ja + prim.nova)} em parcelas</b>${prim.ja ? ` (hoje: ${brl0(prim.ja)})` : ''}${pct != null ? ` — <b class="${pct >= 30 ? 'pf-ruim' : pct >= 15 ? 'pf-atencao' : 'pf-bom'}">${Math.round(pct)}% da renda</b>` : ''}. A última parcela cai em ${mesNome(k)}.</p>
-    ${kpis([['Parcela', brl(parc)], ['Parcelas no próximo mês', brl0(prim.ja + prim.nova)], ['% da renda', pct != null ? Math.round(pct) + '%' : '—', pct >= 30 ? 'pf-ruim' : ''], ['Termina em', mesNome(k)]])}
-    <div class="sm-barras">${linhas.slice(0, 18).map(l => `<div title="${nomeMes(l.ch)}: ${brl0(l.ja + l.nova)}"><span class="sm-col"><i class="sm-ja" style="height:${l.ja / max * 100}%"></i><i class="sm-nova" style="height:${l.nova / max * 100}%"></i></span><small>${MESES_C[Number(l.ch.slice(5, 7)) - 1]}</small></div>`).join('')}</div>
+  return `<p class="sm-frase">Em <b>${k}x de ${bS2(parc)}</b>, a próxima fatura passa a ter <b>${bS(prim.ja + prim.nova)} em parcelas</b>${prim.ja ? ` (hoje: ${bS(prim.ja)})` : ''}${pct != null ? ` — <b class="${pct >= 30 ? 'pf-ruim' : pct >= 15 ? 'pf-atencao' : 'pf-bom'}">${Math.round(pct)}% da renda</b>` : ''}. A última parcela cai em ${mesNome(k)}.</p>
+    ${kpis([['Parcela', bS2(parc)], ['Parcelas no próximo mês', bS(prim.ja + prim.nova)], ['% da renda', pct != null ? Math.round(pct) + '%' : '—', pct >= 30 ? 'pf-ruim' : ''], ['Termina em', mesNome(k)]])}
+    <div class="sm-barras">${linhas.slice(0, 18).map(l => `<div title="${nomeMes(l.ch)}: ${bS(l.ja + l.nova)}"><span class="sm-col"><i class="sm-ja" style="height:${l.ja / max * 100}%"></i><i class="sm-nova" style="height:${l.nova / max * 100}%"></i></span><small>${MESES_C[Number(l.ch.slice(5, 7)) - 1]}</small></div>`).join('')}</div>
     <div class="sm-leg"><span><i style="border-color:var(--cal-barra);border-top-width:8px"></i>Parcelas que já existem</span><span><i style="border-color:var(--primaria);border-top-width:8px"></i>Nova compra</span></div>
     ${explica('Soma a parcela da nova compra às parcelas que já estão nas faturas analisadas. Acima de 30% da renda em parcelas é sinal de alerta.')}`;
 }
@@ -2997,8 +3022,8 @@ function resInvestir() {
   const pontos = [ini]; let s = ini; for (let k = 1; k <= n; k++) { s = s * (1 + i) + m; pontos.push(s); }
   const dep = ini + m * n, rend = s - dep;
   if (s <= 0) return '<p class="sm-frase">Informe quanto vai investir.</p>';
-  return `<p class="sm-frase">Investindo <b>${brl0(m)} por mês</b>${ini ? ` a partir de ${brl0(ini)}` : ''}, em ${I.anos} anos teria <b>${brl0(s)}</b>. Desse total, <b class="pf-bom">${brl0(rend)}</b> vieram do rendimento.</p>
-    ${kpis([['Total em ' + I.anos + ' anos', brl0(s), 'pf-bom'], ['Você depositou', brl0(dep)], ['O rendimento pôs', brl0(rend), 'pf-bom'], ['Rendimento por mês no fim', brl0(s * i)]])}
+  return `<p class="sm-frase">Investindo <b>${bS(m)} por mês</b>${ini ? ` a partir de ${bS(ini)}` : ''}, em ${I.anos} anos teria <b>${bS(s)}</b>. Desse total, <b class="pf-bom">${bS(rend)}</b> vieram do rendimento.</p>
+    ${kpis([['Total em ' + I.anos + ' anos', bS(s), 'pf-bom'], ['Você depositou', bS(dep)], ['O rendimento pôs', bS(rend), 'pf-bom'], ['Rendimento por mês no fim', bS(s * i)]])}
     <div class="sm-pilha"><i style="width:${dep / s * 100}%;background:var(--s-atual)"></i><i style="width:${rend / s * 100}%;background:var(--s-mudanca)"></i></div>
     <div class="sm-leg"><span><i style="border-color:var(--s-atual);border-top-width:8px"></i>Depositado ${Math.round(dep / s * 100)}%</span><span><i style="border-color:var(--s-mudanca);border-top-width:8px"></i>Rendimento ${Math.round(rend / s * 100)}%</span></div>
     ${graficoSim([{ nome: 'Total investido', cor: 'var(--s-mudanca)', pontos }, { nome: 'Só depositado', cor: 'var(--s-atual)', tracejado: true, pontos: pontos.map((_, k) => ini + m * k) }], k => k === 0 ? 'hoje' : k % 12 === 0 ? k / 12 + (k === 12 ? ' ano' : ' anos') : '')}
@@ -3364,6 +3389,8 @@ async function acaoInvestimento(a, el) {
 const TIPOS_MUDANCA = { reducao: 'Redução de gasto (todo mês)', juros: 'Juros eliminados (todo mês)', renda: 'Renda a mais (todo mês)', compra: 'Economia numa compra (uma vez)', unico: 'Venda / valor único' };
 const mesAnoJ = m => m ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m.slice(5, 7) - 1] + '/' + m.slice(2, 4) : '—';
 const mesLongoJ = m => m ? ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4) : '';
+const sinalBrlJ = (v, pos, neg) => sinalBrl(v, pos, neg);
+const brl0J = v => brl0(v);
 const sinalBrl = (v, pos = 'jr-up', neg = 'jr-dn') => v == null ? '<span class="fraco">—</span>' : `<span class="${v < 0 ? neg : v > 0 ? pos : ''}">${v < 0 ? '−' : ''}${brl0(Math.abs(v))}</span>`;
 const milJ = v => { const a = Math.abs(v); const t = a >= 1e6 ? (Math.round(a / 1e5) / 10).toLocaleString('pt-BR') + ' mi' : Math.round(a / 1000).toLocaleString('pt-BR') + ' mil'; return (v < 0 ? '−' : '') + 'R$ ' + t; };
 const jornadaDe = () => { const j = E.cli.cliente.ficha?.jornada || {}; return { inicio: j.inicio || null, partida: { ...(j.partida || {}) }, hoje: { ...(j.hoje || {}) }, mudancas: [...(j.mudancas || [])] }; };
@@ -3401,17 +3428,20 @@ function abaJornada() {
     <button class="btn primario" data-acao="jr-partida"><i class="ti ti-flag"></i> Definir ponto de partida</button>${J.mudancas.length ? ` <button class="btn" data-acao="jr-nova"><i class="ti ti-plus"></i> Registrar mudança</button>` : ''}</div>`;
   const v = x => x == null ? '<span class="fraco">—</span>' : brl0(x);
   const partida = `<div class="card jr-card"><div class="jr-ch"><div><h3>Ponto de partida · entrou em ${mesLongoJ(R.inicio)}</h3><small class="suave">Como o cliente estava quando começou a consultoria</small></div><button class="btn" data-acao="jr-partida"><i class="ti ti-pencil"></i> Editar</button></div>
-    <div class="jr-pp"><div><small>Renda por mês</small><b>${v(J.partida.renda)}</b></div><div><small>Gastos por mês</small><b>${v(J.partida.gastos)}</b></div><div><small>Sobra por mês</small><b>${sinalBrl(P.sobra)}</b></div>
-    <div><small>Dívidas</small><b>${v(P.dividas)}</b></div><div><small>Reserva</small><b>${v(P.reserva)}</b></div><div><small>Investido</small><b>${v(P.investido)}</b></div></div></div>`;
+    ${(() => { const pm = J.partida.moeda, f = k => pm && pm !== 'BRL' ? valJ(J.partida[k], pm) : v(J.partida[k]);
+      return `<div class="jr-pp"><div><small>Renda por mês</small><b>${f('renda')}</b></div><div><small>Gastos por mês</small><b>${f('gastos')}</b></div><div><small>Sobra por mês</small><b>${sinalBrl(P.sobra)}</b></div>
+      <div><small>Dívidas</small><b>${f('dividas')}</b></div><div><small>Reserva</small><b>${f('reserva')}</b></div><div><small>Investido</small><b>${f('investido')}</b></div></div>`; })()}</div>
+    ${R.semCotacao?.length ? `<div class="alerta" style="margin-bottom:14px"><i class="ti ti-alert-triangle"></i><span>Há valores em ${R.semCotacao.map(simboloMoeda).join(', ')} sem cotação: ficam de fora das contas até você informar em <button class="btn" data-acao="cotacoes" style="padding:2px 8px;font-size:12px">Cotações</button>.</span></div>` : ''}`;
   const nM = R.mudancas.length;
   const kpis = `<div class="jr-k3">
     <div class="card jr-k"><small>Economia por mês</small><b class="jr-up">${brl0(R.economiaMes)}</b><span>${nM ? `com ${nM} ${nM === 1 ? 'mudança feita' : 'mudanças feitas'}` : 'nenhuma mudança registrada'}</span></div>
     <div class="card jr-k"><small>Economia por ano</small><b class="jr-up">${brl0(R.economiaAno)}</b><span>${brl0(R.economiaMes)} × 12</span></div>
     <div class="card jr-k"><small>Já economizado até ${mesAnoJ(R.ateMes)}</small><b class="jr-up">${brl0(R.jaEconomizou)}</b><span>${R.valoresUnicos ? `inclui ${brl0(R.valoresUnicos)} de valores únicos` : 'soma desde cada mudança'}</span></div></div>`;
+  const vo = (m, k) => m.moeda && m.moeda !== 'BRL' ? valJ(m.original?.[k], m.moeda) : v(m[k]);
   const linhaM = m => `<tr class="jr-lin" data-acao="jr-editar" data-id="${esc(m.id)}" tabindex="0" title="Editar"><td><b>${esc(m.titulo)}</b><small class="jr-sub">${esc(m.explicacao || TIPOS_MUDANCA[m.tipo])}</small></td>
-    ${m.tipo === 'unico' ? `<td class="num" colspan="2"><span class="fraco">valor único</span></td><td class="num jr-up">${brl0(m.valor || 0)}<small class="jr-sub">uma vez</small></td>`
-      : m.tipo === 'compra' ? `<td class="num">${v(m.antes)}<small class="jr-sub">ia pagar</small></td><td class="num">${v(m.agora)}<small class="jr-sub">pagou</small></td><td class="num">${sinalBrl(m.economiaUnica)}<small class="jr-sub">uma vez</small></td>`
-      : `<td class="num">${v(m.antes)}</td><td class="num">${v(m.agora)}</td><td class="num">${m.tipo === 'renda' ? '+' : ''}${sinalBrl(m.economiaMes)}${m.tipo === 'renda' ? '<small class="jr-sub">a mais</small>' : ''}</td>`}
+    ${m.tipo === 'unico' ? `<td class="num" colspan="2"><span class="fraco">valor único</span>${m.moeda && m.moeda !== 'BRL' ? `<small class="jr-sub">${moedaFmt(m.original?.valor, m.moeda)}</small>` : ''}</td><td class="num jr-up">${m.valor != null ? brl0(m.valor) : '<span class="fraco">sem cotação</span>'}<small class="jr-sub">uma vez</small></td>`
+      : m.tipo === 'compra' ? `<td class="num">${vo(m, 'antes')}<small class="jr-sub">ia pagar</small></td><td class="num">${vo(m, 'agora')}<small class="jr-sub">pagou</small></td><td class="num">${sinalBrl(m.economiaUnica)}<small class="jr-sub">uma vez</small></td>`
+      : `<td class="num">${vo(m, 'antes')}</td><td class="num">${vo(m, 'agora')}</td><td class="num">${m.tipo === 'renda' ? '+' : ''}${sinalBrl(m.economiaMes)}${m.tipo === 'renda' ? '<small class="jr-sub">a mais</small>' : ''}</td>`}
     <td>${m.desde ? mesAnoJ(m.desde) : '—'}</td><td class="num">${m.meses > 0 ? brl0(m.jaEconomizou) : '<span class="fraco">ainda não começou</span>'}</td>
     <td class="inv-acoes"><button class="inv-ac" data-acao="jr-editar" data-id="${esc(m.id)}" aria-label="Editar"><i class="ti ti-pencil"></i><span>Editar</span></button><button class="inv-ac inv-ac-x" data-acao="jr-pedir-excluir" data-id="${esc(m.id)}" aria-label="Excluir"><i class="ti ti-trash"></i><span>Excluir</span></button></td></tr>`;
   const mud = `<div class="card jr-card"><div class="jr-ch"><div><h3>O que a consultoria mudou</h3><small class="suave">Cada mudança com o valor de antes, o de agora e desde quando</small></div><button class="btn primario" data-acao="jr-nova"><i class="ti ti-plus"></i> Registrar mudança</button></div>
@@ -3440,19 +3470,24 @@ function abaJornada() {
     </div><p class="jr-nota">"Hoje" usa as dívidas, a reserva e os investimentos cadastrados no sistema. O que não estiver cadastrado repete o ponto de partida, ou você digita em "Ajustar hoje".</p></div>`;
   return cab + partida + kpis + mud + caminhos + fotos + `<p class="fraco" style="font-size:12px;margin:4px 0 0">Aparece para o cliente no app, em Sua jornada, depois de publicar o app de novo.</p>`;
 }
+const selMoedaJ = (id, atual) => `<div><label class="rot" for="${id}">Moeda dos valores</label><select id="${id}">${MOEDAS_RENDA.map(([c, sb, nm]) => `<option value="${c}" ${(atual || 'BRL') === c ? 'selected' : ''}>${sb} ${nm}</option>`).join('')}</select></div>`;
+const cotJ = m => (E.cli.cliente.ficha?.cotacoes || {})[m]?.valor;
+/** Valor da jornada na moeda dela, com "= R$" embaixo. */
+const valJ = (v, m) => v == null ? '<span class="fraco">—</span>' : !m || m === 'BRL' ? brl0(v) : `${moedaFmt(v, m).replace(/,00$/, '')}<small class="jr-sub">${cotJ(m) ? '= ' + brl0(Math.round(v * cotJ(m) * 100) / 100) : 'sem cotação'}</small>`;
 const campoJ = (id, rot, val, ex = '') => `<div><label class="rot" for="${id}">${rot}${ex ? ` <span class="fraco" style="font-weight:400">${ex}</span>` : ''}</label><input id="${id}" type="text" inputmode="decimal" value="${val == null ? '' : Number(val).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}"></div>`;
 const numJ = id => { const x = $('#' + id)?.value.trim(); return x ? paraNumero(x) : null; };
 function modalPartida() {
   const J = jornadaDe(), p = J.partida;
   abrirModal(`<h2>Ponto de partida</h2><p class="suave" style="margin:0 0 14px">Como o cliente estava quando entrou na consultoria. Valores por mês na renda e nos gastos; dívidas, reserva e investido são o total naquele momento.</p>
     <div class="inv-fg">
-      <div style="grid-column:1/-1"><label class="rot" for="jrIni">Entrou na consultoria em</label><input id="jrIni" type="month" value="${J.inicio || ''}"></div>
+      <div><label class="rot" for="jrIni">Entrou na consultoria em</label><input id="jrIni" type="month" value="${J.inicio || ''}"></div>
+      ${selMoedaJ('jrPMoeda', p.moeda)}
       ${campoJ('jrRenda', 'Renda por mês', p.renda)}${campoJ('jrGastos', 'Gastos por mês', p.gastos)}
       ${campoJ('jrDiv', 'Dívidas (total)', p.dividas)}${campoJ('jrRes', 'Reserva', p.reserva)}${campoJ('jrInv', 'Investido', p.investido)}
     </div><div class="inv-prev" id="jrPrev"></div>
     <div class="acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn primario" data-acao="jr-salvar-partida">Salvar</button></div>`);
-  const prev = () => { const r = numJ('jrRenda'), g = numJ('jrGastos'); $('#jrPrev').innerHTML = r != null && g != null ? `Sobra por mês quando entrou: <b>${sinalBrl(r - g)}</b>` : ''; $('#jrPrev').hidden = !(r != null && g != null); };
-  $('#fundoModal .modal').addEventListener('input', prev); prev();
+  const prev = () => { const r = numJ('jrRenda'), g = numJ('jrGastos'), m = $('#jrPMoeda').value; $('#jrPrev').innerHTML = r != null && g != null ? `Sobra por mês quando entrou: <b>${m === 'BRL' ? sinalBrl(r - g) : moedaFmt(r - g, m)}</b>${m !== 'BRL' ? (cotJ(m) ? ` = ${sinalBrl(Math.round((r - g) * cotJ(m) * 100) / 100)}` : ` · sem cotação de ${simboloMoeda(m)} (informe em Ficha › Cotações)`) : ''}` : ''; $('#jrPrev').hidden = !(r != null && g != null); };
+  $('#fundoModal .modal').addEventListener('input', prev); $('#fundoModal .modal').addEventListener('change', prev); prev();
 }
 function modalMudanca(id) {
   const J = jornadaDe(), m = id ? J.mudancas.find(x => x.id === id) : { tipo: 'reducao' };
@@ -3463,6 +3498,7 @@ function modalMudanca(id) {
       <div style="grid-column:1/-1"><label class="rot" for="jrExp">Explicação para o cliente <span class="fraco" style="font-weight:400">(opcional)</span></label><input id="jrExp" type="text" maxlength="200" placeholder="Ex.: Troca de plano, mesma rede para a família" value="${esc(m.explicacao || '')}"></div>
       <div><label class="rot" for="jrTipo">Tipo</label><select id="jrTipo">${Object.entries(TIPOS_MUDANCA).map(([k, t]) => `<option value="${k}" ${m.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div><label class="rot" for="jrDesde">${m.tipo === 'compra' || m.tipo === 'unico' ? 'Quando' : 'Desde'}</label><input id="jrDesde" type="month" value="${m.desde || ''}"></div>
+      ${selMoedaJ('jrMoeda', m.moeda)}<div></div>
       <div class="jr-mensal">${campoJ('jrAntes', '', m.antes)}</div><div class="jr-mensal">${campoJ('jrAgora', '', m.agora)}</div>
       <div class="jr-unico" style="grid-column:1/-1">${campoJ('jrValor', 'Valor', m.valor, '(ex.: quanto entrou com a venda)')}</div>
     </div><div class="inv-prev" id="jrPrev"></div>
@@ -3475,8 +3511,10 @@ function modalMudanca(id) {
     md.querySelector('label[for=jrAntes]').textContent = t === 'renda' ? 'Recebia antes (por mês)' : t === 'compra' ? 'Ia pagar' : 'Pagava antes (por mês)';
     md.querySelector('label[for=jrAgora]').textContent = t === 'renda' ? 'Recebe agora (por mês)' : t === 'compra' ? 'Pagou' : 'Paga agora (por mês)';
     md.querySelector('label[for=jrDesde]').textContent = t === 'compra' || un ? 'Quando' : 'Desde';
-    const a = numJ('jrAntes'), g = numJ('jrAgora'), d = $('#jrDesde').value;
-    let h = '';
+    const a = numJ('jrAntes'), g = numJ('jrAgora'), d = $('#jrDesde').value, mo = $('#jrMoeda').value;
+    const sinalBrl = (v, ...r) => mo === 'BRL' ? sinalBrlJ(v, ...r) : `${moedaFmt(v, mo)}${cotJ(mo) ? ` (= ${brl0(Math.round(v * cotJ(mo) * 100) / 100)})` : ''}`;
+    const brl0 = v => mo === 'BRL' ? brl0J(v) : moedaFmt(v, mo);
+    let h = mo !== 'BRL' && !cotJ(mo) ? `<span class="pf-ruim">Sem cotação de ${simboloMoeda(mo)}: informe em Ficha › Cotações para somar em reais.</span> ` : '';
     if (un) { const v = numJ('jrValor'); if (v != null) h = `Entra no patrimônio: <b class="jr-up">${brl0(v)}</b>${d ? ` em ${mesAnoJ(d)}` : ''}`; }
     else if (t === 'compra') { if (a != null && g != null) h = `Economizou <b class="${a - g < 0 ? 'jr-dn' : 'jr-up'}">${sinalBrl(a - g)}</b> uma vez${d ? ` em ${mesAnoJ(d)}` : ''}. Entra no "já economizado" e no patrimônio desse mês.`; }
     else if (a != null && g != null) {
@@ -3510,7 +3548,7 @@ async function acaoJornada(a, el) {
   if (a === 'jr-salvar-partida') {
     const ini = $('#jrIni').value;
     if (!/^\d{4}-\d{2}$/.test(ini)) { toast('Informe o mês em que o cliente entrou.', true); return true; }
-    const J = jornadaDe(); J.inicio = ini; J.partida = { renda: numJ('jrRenda'), gastos: numJ('jrGastos'), dividas: numJ('jrDiv'), reserva: numJ('jrRes'), investido: numJ('jrInv') };
+    const J = jornadaDe(); J.inicio = ini; J.partida = { renda: numJ('jrRenda'), gastos: numJ('jrGastos'), dividas: numJ('jrDiv'), reserva: numJ('jrRes'), investido: numJ('jrInv'), moeda: $('#jrPMoeda').value };
     await salvarJornada(J, 'Ponto de partida salvo.'); return true;
   }
   if (a === 'jr-salvar-hoje') { const J = jornadaDe(); J.hoje = { dividas: numJ('jrHDiv'), reserva: numJ('jrHRes'), investido: numJ('jrHInv') }; await salvarJornada(J, 'Salvo.'); return true; }
@@ -3518,7 +3556,7 @@ async function acaoJornada(a, el) {
     const id = $('#fundoModal .jr-m').dataset.id, titulo = $('#jrTit').value.trim(), tipo = $('#jrTipo').value;
     if (!titulo) { toast('Informe o que mudou.', true); return true; }
     if (!/^\d{4}-\d{2}$/.test($('#jrDesde').value)) { toast('Informe desde quando.', true); return true; }
-    const o = { titulo, explicacao: $('#jrExp').value.trim(), tipo, desde: $('#jrDesde').value, antes: tipo === 'unico' ? null : numJ('jrAntes'), agora: tipo === 'unico' ? null : numJ('jrAgora'), valor: tipo === 'unico' ? numJ('jrValor') : null };
+    const o = { titulo, explicacao: $('#jrExp').value.trim(), tipo, desde: $('#jrDesde').value, moeda: $('#jrMoeda').value, antes: tipo === 'unico' ? null : numJ('jrAntes'), agora: tipo === 'unico' ? null : numJ('jrAgora'), valor: tipo === 'unico' ? numJ('jrValor') : null };
     if (tipo === 'unico' ? o.valor == null : (o.antes == null || o.agora == null)) { toast(tipo === 'unico' ? 'Informe o valor.' : 'Informe o valor de antes e o de agora.', true); return true; }
     const J = jornadaDe(), i = id ? J.mudancas.findIndex(x => x.id === id) : -1;
     if (i >= 0) J.mudancas[i] = { ...J.mudancas[i], ...o }; else J.mudancas.push({ ...o, id: 'md-' + Date.now().toString(36) });
@@ -4677,8 +4715,8 @@ function desenharFicha() {
      <span class="fc-rot" id="rDv">Você tem alguma dessas dívidas fora do cartão?</span>
      <div class="fc-chips" role="group" aria-labelledby="rDv">${FC_DIVIDAS.map(([v, t]) => chip('divida', v, t, f.dividas.some(x => x.tipo === v))).join('')}<button type="button" class="fc-chip fc-chip-mais" data-acao="fc-div-nova"><i class="ti ti-plus"></i> Outra dívida (dar nome)</button>${chip('semDividas', 1, 'Nenhuma', f.semDividas)}</div>
      ${f.dividas.map((x, k) => `<div class="fc-divida"><div class="fc-dv-cab"><i class="ti ti-pencil" aria-hidden="true"></i><input class="fc-dv-nome" id="dvN${k}" type="text" maxlength="60" data-fc="div.${k}.nome" value="${esc(x.nome || '')}" placeholder="Dê um nome: ex. Empréstimo com a família" aria-label="Nome da dívida" ${F.erroDiv === k ? 'aria-invalid="true"' : ''}><button type="button" class="fc-dv-x" data-acao="fc-div-remover" data-k="${k}" aria-label="Remover esta dívida" title="Remover"><i class="ti ti-x"></i></button></div>${F.erroDiv === k ? '<div class="fc-erro" role="alert">Dê um nome para esta dívida.</div>' : ''}<div class="fc-g3">
-        <div><label class="rot" for="dvS${k}">Quanto falta pagar</label>${dinheiroIn('dvS' + k, `div.${k}.saldo`, x.saldo, false)}</div>
-        <div><label class="rot" for="dvP${k}">Parcela</label>${dinheiroIn('dvP' + k, `div.${k}.parcela`, x.parcela, false)}</div>
+        <div><label class="rot" for="dvS${k}">Quanto falta pagar</label>${valorMoedaIn('dvS' + k, `div.${k}`, x, { moeda: 'moeda', orig: 'saldoOriginal', brl: 'saldo' }, false, 'Quanto falta pagar')}</div>
+        <div><label class="rot" for="dvP${k}">Parcela</label>${valorMoedaIn('dvP' + k, `div.${k}`, x, { moeda: 'moeda', orig: 'parcelaOriginal', brl: 'parcela' }, false, 'Parcela')}</div>
         <div><label class="rot" for="dvR${k}">Parcelas restantes</label><input id="dvR${k}" type="number" min="0" max="600" inputmode="numeric" data-fc="div.${k}.parcelasRestantes" value="${x.parcelasRestantes ?? ''}"></div>
       </div></div>`).join('')}
      <div style="margin-top:22px;max-width:680px"><label class="rot" for="fcObsDinheiro">Observações <span class="fraco" style="font-weight:400">(opcional)</span></label><textarea id="fcObsDinheiro" rows="2" data-fc="f.obsDinheiro" maxlength="2000" placeholder="Ex: reserva está na poupança, tem um empréstimo com a família, pensa em vender o carro…">${esc(f.obsDinheiro || '')}</textarea></div>`,
@@ -4726,6 +4764,7 @@ function recalcMoedasFicha(origem) {
   const conv = (m, o) => m && m !== 'BRL' ? (o != null && cot[m]?.valor ? r2(o * cot[m].valor) : null) : undefined;
   if (rendaFora(f)) { f.rendaCotacao = cot[f.rendaMoeda]?.valor ?? null; f.rendaCotacaoEm = cot[f.rendaMoeda]?.em ?? null; F.dados.renda_declarada = conv(f.rendaMoeda, f.rendaOriginal) ?? null; const el = $('#fcRendaBrl'); if (el) el.textContent = F.dados.renda_declarada != null ? brl(F.dados.renda_declarada) : '—'; }
   for (const [km, ko, kb] of [['outrasRendasMoeda', 'outrasRendasOriginal', 'outrasRendas'], ['reservaAtualMoeda', 'reservaAtualOriginal', 'reservaAtual']]) { const x = conv(f[km], f[ko]); if (x !== undefined) f[kb] = x; }
+  (f.dividas || []).forEach(d => { for (const [ko, kb] of [['saldoOriginal', 'saldo'], ['parcelaOriginal', 'parcela'], ['aporteMensalOriginal', 'aporteMensal']]) { const x = conv(d.moeda, d[ko]); if (x !== undefined) d[kb] = x; } });
   f.objetivos.forEach((o, k) => { const x = conv(o.moeda, o.original); if (x !== undefined) { o.valor = x; const r = $('#obR' + k); if (r) r.innerHTML = textoGuardar(o); } });
   // textos "= R$ …" (sem redesenhar o campo de cotação que está sendo digitado)
   document.querySelectorAll('.fc-conv-linha').forEach(el => {
@@ -5008,12 +5047,14 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('change', ev => {
   const el = ev.target.closest('[data-acao-change]'); if (!el) return;
+  if (el.dataset.acaoChange === 'sim-moeda' && E.sim) { if (!trocarMoedaSim(el.value)) el.value = E.sim.moeda || 'BRL'; desenharConteudo(); return; }
   if (el.dataset.acaoChange === 'fc-moeda' && E.ficha) {
-    const f = E.ficha.f, base = el.dataset.base, obj = base === 'f' ? f : f.objetivos[+base.split('.')[1]];
+    const f = E.ficha.f, base = el.dataset.base, [tb, ib] = base.split('.'), obj = base === 'f' ? f : tb === 'div' ? f.dividas[+ib] : f.objetivos[+ib];
     const antes = obj[el.dataset.km] || 'BRL', novo = el.value;
     obj[el.dataset.km] = novo;
-    if (antes === 'BRL' && novo !== 'BRL') { obj[el.dataset.ko] = null; obj[el.dataset.kb] = null; }
-    if (novo === 'BRL') obj[el.dataset.ko] = null;
+    // dívida: a moeda vale para saldo, parcela e aportes juntos
+    const pares = tb === 'div' ? [['saldoOriginal', 'saldo'], ['parcelaOriginal', 'parcela'], ['aporteMensalOriginal', 'aporteMensal']] : [[el.dataset.ko, el.dataset.kb]];
+    for (const [ko, kb] of pares) { if (antes === 'BRL' && novo !== 'BRL') { obj[ko] = null; obj[kb] = null; } if (novo === 'BRL') obj[ko] = null; }
     recalcMoedasFicha(); desenharFicha(); setTimeout(() => document.querySelector(`[data-fc="${base}.${novo === 'BRL' ? el.dataset.kb : el.dataset.ko}"]`)?.focus(), 30); return;
   }
   if (el.dataset.acaoChange === 'cal-ir') { E.calMes = +el.value; E.calDia = null; desenharConteudo(); }
@@ -5053,7 +5094,7 @@ document.addEventListener('click', async ev => {
       const dt = data ? new Date(data + 'T12:00:00') : null;
       if (!v || v <= 0) { toast('Informe o valor do aporte.', true); $('#dvApV')?.focus(); break; }
       if (!dt || isNaN(dt) || dt.toISOString().slice(0, 10) !== data) { toast('Data inválida. Use dd/mm/aaaa, por exemplo 15/01/2027.', true); $('#dvApD')?.focus(); break; }
-      const lista = copia(E.cli.cliente.ficha.dividas); (lista[k].aportes ||= []).push({ data, valor: v, obs });
+      const lista = copia(E.cli.cliente.ficha.dividas); (lista[k].aportes ||= []).push(lista[k].moeda && lista[k].moeda !== 'BRL' ? { data, original: v, obs } : { data, valor: v, obs });
       salvarDividas(lista, k); toast('Aporte registrado.'); break;
     }
     case 'div-aporte-del': {

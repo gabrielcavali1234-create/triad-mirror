@@ -427,18 +427,18 @@ function telaHojeV2() {
 function blocoDividas() {
   const ds = F.futuro?.dividas || [];
   if (!ds.length) return '';
-  const falta = ds.reduce((a, d) => a + d.saldo, 0), pago = ds.reduce((a, d) => a + d.pago, 0);
+  const falta = ds.reduce((a, d) => a + (d.moeda ? (d.saldoReais || 0) : d.saldo), 0), pago = ds.reduce((a, d) => a + (d.moeda ? (d.pagoReais || 0) : d.pago), 0);
   return `<h2>Suas dívidas</h2><div class="card">
     <p class="at" style="margin:0 0 6px">Faltam <b>${brl0(falta)}</b>${pago > 0 ? ` · você já abateu <b>${brl0(pago)}</b> com aportes` : ''}.</p>
-    ${ds.map(d => `<div class="dv"><div class="dv-l"><b>${esc(d.nome)}</b>${d.pago > 0 ? `<span class="dv-pct">${d.pct}% pago</span>` : ''}</div>
+    ${ds.map(d => { const brl = v => valC(v, d.moeda || 'BRL'); return `<div class="dv"><div class="dv-l"><b>${esc(d.nome)}</b>${d.pago > 0 ? `<span class="dv-pct">${d.pct}% pago</span>` : ''}</div>
       <div class="bar"><div class="tr"><i style="width:${d.pct}%"></i></div></div>
       <div class="dv-g">
         <div><small>No começo</small><b class="num">${brl(d.original)}</b></div>
-        <div><small>Hoje</small><b class="num">${brl(d.saldo)}</b></div>
+        <div><small>Hoje</small><b class="num">${brl(d.saldo)}</b>${d.moeda && d.saldoReais != null ? `<em>≈ ${valC(d.saldoReais, 'BRL')}</em>` : ''}</div>
         <div><small>Parcela por mês</small><b class="num">${d.parcela || d.aporteMensal ? brl((d.parcela || 0) + (d.aporteMensal || 0)) : '—'}</b>${d.parcela && d.aporteMensal ? `<em>${brl(d.parcela)} + ${brl(d.aporteMensal)} de aporte</em>` : ''}</div>
         <div><small>Termina em</small><b>${d.termina ? mc(d.termina) : d.nunca ? 'não termina' : '—'}</b></div>
       </div>
-      ${!d.termina ? `<small class="dv-obs">${d.nunca ? 'O pagamento de hoje não cobre os juros: fale com a sua consultora.' : 'A previsão aparece quando a sua consultora informar a parcela.'}</small>` : ''}</div>`).join('')}</div>`;
+      ${!d.termina ? `<small class="dv-obs">${d.nunca ? 'O pagamento de hoje não cobre os juros: fale com a sua consultora.' : 'A previsão aparece quando a sua consultora informar a parcela.'}</small>` : ''}</div>`; }).join('')}</div>`;
 }
 const milC = v => { const a = Math.abs(v); const t = a >= 1e6 ? (Math.round(a / 1e5) / 10).toLocaleString('pt-BR') + ' mi' : Math.round(a / 1000).toLocaleString('pt-BR') + ' mil'; return (v < 0 ? '−' : '') + 'R$ ' + t; };
 const brlS = v => v == null ? '—' : (v < 0 ? '−' : '') + brl(Math.abs(v));
@@ -460,6 +460,7 @@ function grafJornada(R) {
     <text x="8" y="${H - 4}" font-size="11" fill="var(--f)">Entrada</text><text x="${X(60).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--f)">5 anos</text><text x="${W - 8}" y="${H - 4}" text-anchor="end" font-size="11" fill="var(--f)">10 anos</text></svg>`;
 }
 function telaJornada() {
+  const vm = (m, k) => m.moeda && m.moeda !== 'BRL' ? valC(m.original?.[k] ?? 0, m.moeda) : brl(m[k] || 0);
   const R = F.jornada;
   if (!R) return '<h1>Sua jornada</h1><div class="vazio"><p>A sua consultora ainda vai registrar a sua jornada.</p></div>';
   const ms = R.mudancas, mostrar = jrTodas ? ms : ms.slice(0, 3);
@@ -467,7 +468,7 @@ function telaJornada() {
   const par = (rot, a, b, menorMelhor) => a == null && b == null ? '' : `<div class="jr-av"><div><small>${rot} em ${mesAC(R.inicio).replace(/\/(\d\d)(\d\d)$/, '/$2')}</small><b class="${a < 0 ? 'neg' : ''}">${brlS(a)}</b></div><span>→</span><div class="h"><small>${rot} hoje</small><b class="${b < 0 ? 'neg' : (menorMelhor ? b < a : b > a) ? 'pos' : ''}">${brlS(b)}</b></div></div>`;
   return `<h1>Sua jornada</h1><p class="at">${R.inicio ? 'Desde ' + mLongo(R.inicio) + ' com a consultoria' : 'O que mudou com a consultoria'}</p>
     ${ms.length ? `<div class="jr-big"><small>Você já ${R.mudancas.some(m => m.tipo === 'renda') && !R.mudancas.some(m => m.tipo === 'reducao' || m.tipo === 'juros') ? 'ganhou a mais' : 'economizou'}</small><b class="num">${brl(R.jaEconomizou)}</b><div>${brl(R.economiaMes)} por mês · ${brl(R.economiaAno)} por ano</div></div>
-    <h2>O que mudou</h2><div class="card">${mostrar.map(m => `<div class="item"><span><b>${esc(m.titulo)}</b><em>${m.tipo === 'unico' ? (esc(m.explicacao) || 'valor único') : m.tipo === 'compra' ? `ia pagar ${brl(m.antes || 0)}, pagou ${brl(m.agora || 0)}` : `${brl(m.antes || 0)} → ${brl(m.agora || 0)}`}${m.explicacao && m.tipo !== 'unico' ? ' · ' + esc(m.explicacao) : ''}</em></span><span class="jr-e"><b>${m.tipo === 'unico' ? '+' + brl(m.valor || 0) : m.tipo === 'compra' ? '−' + brl(Math.abs(m.economiaUnica || 0)) : (m.tipo === 'renda' ? '+' : '−') + brl(Math.abs(m.economiaMes))}</b><small>${m.tipo === 'unico' || m.tipo === 'compra' ? 'uma vez' : m.tipo === 'renda' ? 'a mais por mês' : 'por mês'}</small></span></div>`).join('')}
+    <h2>O que mudou</h2><div class="card">${mostrar.map(m => `<div class="item"><span><b>${esc(m.titulo)}</b><em>${m.tipo === 'unico' ? (esc(m.explicacao) || 'valor único') : m.tipo === 'compra' ? `ia pagar ${vm(m, 'antes')}, pagou ${vm(m, 'agora')}` : `${vm(m, 'antes')} → ${vm(m, 'agora')}`}${m.explicacao && m.tipo !== 'unico' ? ' · ' + esc(m.explicacao) : ''}</em></span><span class="jr-e"><b>${m.tipo === 'unico' ? '+' + brl(m.valor || 0) : m.tipo === 'compra' ? '−' + brl(Math.abs(m.economiaUnica || 0)) : (m.tipo === 'renda' ? '+' : '−') + brl(Math.abs(m.economiaMes))}</b><small>${m.tipo === 'unico' || m.tipo === 'compra' ? 'uma vez' : m.tipo === 'renda' ? 'a mais por mês' : 'por mês'}</small></span></div>`).join('')}
       ${ms.length > 3 ? `<button class="jr-mais" data-jrtodas="1">${jrTodas ? 'Mostrar menos' : `Ver todas (${ms.length})`}</button>` : ''}</div>` : ''}
     ${C ? `<h2>Os dois caminhos</h2><div class="card">${grafJornada(R)}
       <div class="jr-leg"><span class="c">— Com a consultoria</span><span class="s">- - Se continuasse como estava</span></div></div>

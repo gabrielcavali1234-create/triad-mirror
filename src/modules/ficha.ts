@@ -50,9 +50,12 @@ export interface Divida {
     aporteMensal?: number | null;      // quanto o cliente põe a mais por mês, além da parcela
     aportes?: AporteDivida[];          // pagamentos extras já feitos (abatem o saldo)
     criadaEm?: string | null;          // YYYY-MM-DD: quando a dívida entrou na ficha
+    /** Dívida em outra moeda: os valores na moeda ficam em *Original; saldo/parcela/aporteMensal/aportes.valor são em reais (pela cotação). */
+    moeda?: MoedaRenda;
+    saldoOriginal?: number | null; parcelaOriginal?: number | null; aporteMensalOriginal?: number | null;
 }
 
-export interface AporteDivida { data: string; valor: number; obs: string }
+export interface AporteDivida { data: string; valor: number; obs: string; original?: number | null }
 
 export interface Objetivo {
     tipo: typeof TIPOS_OBJETIVO[number];
@@ -155,13 +158,19 @@ export function normalizarFicha(v: any, agora = new Date()): Ficha {
         if (!tipo) return [];
         const dataOk = (x: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : null;
         const juros = d?.juros === null || d?.juros === undefined || d?.juros === '' ? null : Number(String(d.juros).replace(',', '.'));
+        const moeda = moedaOk(d?.moeda), fora = moeda !== 'BRL';
+        const conv = (o: number | null) => emReaisDe(moeda, o, cotacoes);
         const aportes: AporteDivida[] = (Array.isArray(d?.aportes) ? d.aportes : []).flatMap((a: any) => {
-            const data = dataOk(a?.data), valor = dinheiro(a?.valor);
+            const data = dataOk(a?.data);
+            if (fora) { const original = valorMoeda(a?.original, 2); return data && original ? [{ data, valor: conv(original) ?? 0, obs: texto(a?.obs, 120), original }] : []; }
+            const valor = dinheiro(a?.valor);
             return data && valor && valor > 0 ? [{ data, valor, obs: texto(a?.obs, 120) }] : [];
         }).sort((a: AporteDivida, b: AporteDivida) => a.data.localeCompare(b.data)).slice(-300);
-        return [{ tipo, nome: texto(d?.nome, 60), saldo: dinheiro(d?.saldo), parcela: dinheiro(d?.parcela), parcelasRestantes: inteiro(d?.parcelasRestantes, 600),
+        const saldoOriginal = fora ? valorMoeda(d?.saldoOriginal, 2) : null, parcelaOriginal = fora ? valorMoeda(d?.parcelaOriginal, 2) : null, aporteMensalOriginal = fora ? valorMoeda(d?.aporteMensalOriginal, 2) : null;
+        return [{ tipo, nome: texto(d?.nome, 60), saldo: fora ? conv(saldoOriginal) : dinheiro(d?.saldo), parcela: fora ? conv(parcelaOriginal) : dinheiro(d?.parcela), parcelasRestantes: inteiro(d?.parcelasRestantes, 600),
             juros: juros !== null && Number.isFinite(juros) && juros >= 0 ? Math.min(20, Math.round(juros * 100) / 100) : null,
-            aporteMensal: dinheiro(d?.aporteMensal), aportes, criadaEm: dataOk(d?.criadaEm) }];
+            aporteMensal: fora ? conv(aporteMensalOriginal) : dinheiro(d?.aporteMensal), aportes, criadaEm: dataOk(d?.criadaEm),
+            moeda, saldoOriginal, parcelaOriginal, aporteMensalOriginal }];
     }).slice(0, 8);
     const objetivos: Objetivo[] = (Array.isArray(v?.objetivos) ? v.objetivos : []).flatMap((o: any) => {
         const tipo = umDe(TIPOS_OBJETIVO, o?.tipo);

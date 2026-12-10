@@ -352,7 +352,7 @@ router.get('/api/app/clientes/:id/jornada', rota(async (req, res) => {
     const analise = await repo.analiseAtual(c.id, req.usuario!);
     const taxa = analise.plano ? normalizarPlano(analise.plano).taxaAno : 10;
     const ficha: any = c.ficha || {};
-    res.json({ resumo: resumirJornada(ficha.jornada, sistemaDaFicha(ficha), taxa), sistema: sistemaDaFicha(ficha) });
+    res.json({ resumo: resumirJornada(ficha.jornada, sistemaDaFicha(ficha), taxa, new Date(), ficha.cotacoes || {}), sistema: sistemaDaFicha(ficha) });
 }));
 
 router.get('/api/app/clientes/:id/calendario', rota(async (req, res) => {
