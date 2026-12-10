@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '10/12/2026 · Planilha única por cliente';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '10/12/2026 · Planilha única e campo de moeda na ficha';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -1020,6 +1020,10 @@ main > div > .card[style*="padding:16px"]{border:0;border-top:2px solid var(--te
 .fc-grande .fc-pre span{font-size:24px;left:0}
 .fc-grande input{font-size:28px!important;font-family:var(--serif);padding:10px 0 10px 44px!important;border:0!important;border-bottom:2px solid var(--texto)!important;border-radius:0!important;background:none!important}
 .fc-grande input:focus{box-shadow:none!important;border-bottom-color:var(--primaria)!important}
+.fc-grande .fc-pre-moeda > input{padding-left:92px!important}
+.fc-grande .fc-pre-moeda .fc-moeda-sel{width:80px;font-size:16px;border-radius:6px 6px 0 0;bottom:2px}
+.fc-grande .fc-cot-mini input{width:84px!important;font-size:13px!important;font-family:inherit!important;font-weight:700;padding:4px 8px!important;border:1px solid var(--borda-forte)!important;border-radius:var(--r-ctrl)!important;background:var(--branco)!important}
+.fc-grande .fc-cot-mini input:focus{border-color:var(--primaria)!important;box-shadow:var(--foco)!important}
 .fc-pre{position:relative}.fc-pre > span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--fraco);pointer-events:none}.fc-pre > input{padding-left:34px}#fcRendaOrig{padding-left:46px}
 .fc-rot{display:block;font-weight:600;font-size:14px;margin:30px 0 10px}
 .fc-chips{display:flex;gap:10px;flex-wrap:wrap}

@@ -58,7 +58,7 @@ app.get('/api/mirror/health', (_req, res) => {
         ok: true,
         servico: 'TRIAD Mirror',
         versao: '0.2.0',
-        atualizacao: '10/12/2026 · Planilha única por cliente',
+        atualizacao: '10/12/2026 · Planilha única e campo de moeda na ficha',
         anthropicConfigurado: !!process.env.ANTHROPIC_API_KEY,
         supabaseConfigurado: !!supabaseAdmin,
         acessoProtegido: !!process.env.MIRROR_ACCESS_KEY,
