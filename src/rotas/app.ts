@@ -752,6 +752,43 @@ router.get('/api/app/analises/:id/planilha/grupos', rota(async (req, res) => {
     res.json({ grupos: listarGrupos(apuracao.lancamentos) });
 }));
 
+// ─── Planilha ÚNICA do cliente (dez/2026) ───────────────────────────────
+// Cada cliente tem uma planilha só, guardada nos arquivos dele. O botão "Atualizar planilha"
+// gera de novo com tudo o que está no sistema e substitui o conteúdo (mesmo arquivo, mesmo nome).
+// As escolhas de "juntar nomes repetidos" ficam guardadas para a próxima atualização.
+const MARCA_PLANILHA = '/planilha-consultoria/';
+const ehPlanilhaUnica = (a: { caminho: string }) => a.caminho.includes(MARCA_PLANILHA);
+const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+router.post('/api/app/analises/:id/planilha/atualizar', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const analise = UUID.test(pid(req)) ? await repo.obterAnalise(pid(req)) : null;
+    if (!analise) return res.status(404).json({ error: 'Análise não encontrada.' });
+    const cliente = await repo.obterCliente(analise.cliente_id);
+    if (!cliente) return res.status(404).json({ error: 'Cliente não encontrado.' });
+    const { docs, apuracao } = await montarApuracao(analise.id);
+    if (!docs.length) return res.status(400).json({ error: 'Esta análise ainda não tem documentos.' });
+    const juntar = req.body?.juntar === true;
+    const separar = (Array.isArray(req.body?.separar) ? req.body.separar : []).map((x: any) => String(x).trim().slice(0, 120)).filter(Boolean).slice(0, 300);
+    const r = await gerarPlanilhaConsultoria(apuracao.lancamentos, apuracao.resumo.parcelamentos, { projetarParcelas: true, cliente: cliente.nome, juntar, naoJuntar: separar });
+    const resumo = { meses: r.meses, mesesProjetados: r.mesesProjetados, linhas: r.linhas, aClassificar: r.aClassificar, aClassificarCartao: r.aClassificarCartao, abasCriadas: r.abasCriadas, linhasExtras: r.linhasExtras, juntados: r.juntados, agrupados: r.agrupados, avisos: r.avisos };
+    const anotacao = JSON.stringify({ juntar, separar, resumo });
+    const limpo = cliente.nome.replace(/[^\p{L}\p{N}\- ]/gu, '').trim() || 'cliente';
+    const caminho = `clientes/${cliente.id}${MARCA_PLANILHA}${crypto.randomUUID()}.xlsx`;
+    await guardarArquivo(caminho, r.buffer, MIME_XLSX);
+    const atual = (await repo.listarArquivos(cliente.id)).find(ehPlanilhaUnica);
+    const caminhoAntigo = atual?.caminho;
+    const quem = { enviado_por: req.usuario?.nome || null, enviado_por_id: req.usuario?.id || null };
+    let arquivo;
+    try {
+        arquivo = atual
+            ? await repo.trocarConteudoArquivo(atual.id, { caminho, tamanho: r.buffer.length, anotacao, ...quem })
+            : await repo.inserirArquivo({ cliente_id: cliente.id, nome: `Planilha - ${limpo}`, categoria: 'planilha', anotacao, nome_original: `Planilha - ${limpo}.xlsx`, mime: MIME_XLSX, tamanho: r.buffer.length, caminho, ...quem });
+    } catch (e) { await apagarArquivo(caminho); throw e; }
+    if (caminhoAntigo) await apagarArquivo(caminhoAntigo).catch(() => {});
+    res.json({ arquivo, resumo });
+}));
+
 router.get('/api/app/analises/:id/planilha', rota(async (req, res) => {
     if (!repo) return semRepo(res);
     const analise = UUID.test(pid(req)) ? await repo.obterAnalise(pid(req)) : null;

@@ -178,6 +178,8 @@ export interface Repositorio {
     obterArquivo(id: string): Promise<Arquivo | null>;
     inserirArquivo(a: NovoArquivo): Promise<Arquivo>;
     atualizarArquivo(id: string, dados: DadosArquivo): Promise<Arquivo | null>;
+    /** Troca o conteúdo de um arquivo (planilha única do cliente): caminho, tamanho, quem atualizou e anotação. */
+    trocarConteudoArquivo(id: string, dados: Pick<Arquivo, 'caminho' | 'tamanho' | 'enviado_por' | 'enviado_por_id' | 'anotacao'>): Promise<Arquivo | null>;
     excluirArquivo(id: string): Promise<void>;
 }
 
@@ -400,6 +402,11 @@ class RepoSupabase implements Repositorio {
         if (error) this.falhar(error, 'atualizar arquivo');
         return (data as Arquivo) || null;
     }
+    async trocarConteudoArquivo(id: string, dados: Pick<Arquivo, 'caminho' | 'tamanho' | 'enviado_por' | 'enviado_por_id' | 'anotacao'>): Promise<Arquivo | null> {
+        const { data, error } = await this.db.from('mirror_arquivos').update({ ...dados, atualizado_em: new Date().toISOString() }).eq('id', id).select('*').maybeSingle();
+        if (error) this.falhar(error, 'atualizar arquivo');
+        return (data as Arquivo) || null;
+    }
     async excluirArquivo(id: string): Promise<void> {
         const { error } = await this.db.from('mirror_arquivos').delete().eq('id', id);
         if (error) this.falhar(error, 'excluir arquivo');
@@ -423,6 +430,10 @@ class RepoMemoria implements Repositorio {
     async atualizarArquivo(id: string, dados: DadosArquivo) {
         const a = this.arquivos.get(id); if (!a) return null;
         Object.assign(a, limparDadosArquivo(dados), { atualizado_em: this.agora() }); return a;
+    }
+    async trocarConteudoArquivo(id: string, dados: Pick<Arquivo, 'caminho' | 'tamanho' | 'enviado_por' | 'enviado_por_id' | 'anotacao'>) {
+        const a = this.arquivos.get(id); if (!a) return null;
+        Object.assign(a, dados, { atualizado_em: this.agora() }); return a;
     }
     async excluirArquivo(id: string) { this.arquivos.delete(id); }
     private agora() { return new Date().toISOString(); }
@@ -502,6 +513,10 @@ class RepoMemoria implements Repositorio {
     async salvarAjustes(salvar: Ajuste[], remover: { documento_id: string; lancamento_ref: number }[]) {
         for (const a of salvar) this.ajustes.set(`${a.documento_id}:${a.lancamento_ref}`, { ...a });
         for (const r of remover) this.ajustes.delete(`${r.documento_id}:${r.lancamento_ref}`);
+        // como o gatilho do banco (mirror_tocar_analise): mexeu no ajuste, a análise fica "atualizada agora"
+        for (const id of new Set([...salvar, ...remover].map(x => x.documento_id))) {
+            const an = this.analises.get(this.documentos.get(id)?.analise_id || ''); if (an) an.atualizado_em = this.agora();
+        }
     }
     private regras: RegraClasseRow[] = [];
     async listarRegras(clienteId: string | null) { return this.regras.filter(r => r.cliente_id === null || r.cliente_id === clienteId); }
