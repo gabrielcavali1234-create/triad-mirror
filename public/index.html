@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '10/12/2026 · Planilha única e campo de moeda na ficha';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '15/12/2026 · Extratos de bancos do exterior (outras moedas)';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -602,6 +602,9 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .r .aviso{font-size:12px;color:var(--aviso-texto);margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--azul-fundo);border-radius:0;border-left:2px solid var(--azul);padding:6px 10px;line-height:1.5}
 .r .aviso button{border:1px solid var(--azul-borda);background:var(--branco);color:var(--azul);border-radius:2px;padding:2px 8px;font-size:12px;font-weight:600}
 .r .valor{text-align:right;font-weight:600;font-size:15px}
+/* lista estreita (tela de 1440px com o painel lateral): categoria e ações descem para a 2ª linha, a descrição não some */
+:has(> .r[data-id]){container-type:inline-size}
+@container (max-width:760px){.r{grid-template-columns:22px 46px minmax(0,1fr) 128px;row-gap:8px}.r .cat-col{grid-column:3/4;grid-row:2}.r .acoes-linha{grid-column:4/5;grid-row:2;justify-self:end}}
 .r .valor.entrada{color:var(--verde)}
 .r .valor.saida{color:var(--texto)}
 .cat{border:1px solid transparent;border-radius:var(--r-ctrl);padding:4px 8px;background:none;text-align:left;font-size:13px;line-height:1.35;width:100%}
@@ -691,6 +694,8 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .fc-conv-aviso{color:#8A6100;font-weight:600}
 .cot-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.cot-it{border:1px solid var(--borda);border-radius:8px;padding:10px 12px}.cot-it.off{background:var(--linha-hover)}.cot-it small{display:block;font-size:11.5px;color:var(--fraco);margin-top:6px}
 .sm-cfg{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sm-cfg select{font:inherit;padding:4px 6px;border:1px solid var(--borda);border-radius:6px;background:var(--branco);color:var(--texto)}
+.lc-orig{display:block;font-size:11.5px;font-weight:600;color:var(--fraco);margin-top:2px}
+.dc-moeda{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:11.5px;color:var(--fraco)}.dc-moeda select{width:auto;padding:2px 4px;font-size:12px;font-weight:700;height:auto}
 .pl-card{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:14px}.pl-txt{flex:1;min-width:0}.pl-txt small{display:block;color:var(--fraco);font-size:12.5px;margin-top:3px}.pl-acoes{display:flex;gap:8px;flex-wrap:wrap}
 .pl-selo{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}.pl-selo.ok{background:var(--verde-fundo,#e7f6ec);color:var(--verde,#1d7a3e)}.pl-selo.velha{background:#fff4e0;color:#a35b00}.pl-selo.nova{background:var(--azul-fundo);color:var(--azul)}
 .pl-ponto{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e08a00;margin-left:4px;vertical-align:2px}
@@ -1399,6 +1404,14 @@ function salvoTxt() {
   return '';
 }
 
+/** Extrato em outra moeda sem cotação no cadastro: os valores ficam zerados até cadastrar. */
+function avisoMoedaExtrato() {
+  const sem = E.cli?.apuracao?.resumo?.moedasSemCotacao || [];
+  if (!sem.length) return '';
+  return `<div class="alerta" style="display:flex;align-items:center;gap:12px;margin-top:14px;background:#fff4e0;border-left:4px solid #e08a00;color:#7a4500;padding:12px 16px;border-radius:8px">
+    <i class="ti ti-currency-dollar" style="font-size:20px"></i><span style="flex:1"><b>Extrato em ${sem.map(simboloMoeda).join(', ')} sem cotação.</b> Os lançamentos desse extrato estão com valor zerado em reais até você informar quanto vale 1 ${sem.map(simboloMoeda).join(' / ')} em R$.</span>
+    <button class="btn primario" data-acao="cotacoes"><i class="ti ti-pencil"></i> Informar cotação</button></div>`;
+}
 function desenharCliente() {
   const { cliente, analise, documentos } = E.cli;
   const ext = docsDe('extrato'), fat = docsDe('fatura');
@@ -1416,7 +1429,7 @@ function desenharCliente() {
     const extra = conta ? '' : (d.conferencia?.bateu === true ? ' <span class="pill verde" title="Todos os totais impressos conferem">conferida</span>' : d.conferencia?.bateu === false ? ' <span class="pill vermelho">divergente</span>' : '');
     const ruim = d.qualidade_ruim ? ' <span class="pill vermelho" title="' + esc(d.motivo_qualidade_ruim || '') + '">ilegível</span>' : '';
     return `<span class="doc"><span class="ic ${conta ? 'conta' : 'cartao'}" style="width:24px;height:24px;font-size:14px;border-radius:6px"><i class="ti ${conta ? 'ti-building-bank' : 'ti-credit-card'}"></i></span>
-      <span><b>${conta ? 'Conta' : 'Cartão'} ${esc(d.banco || '')}</b>${!conta && d.vencimento ? ' · venc. ' + dataBR(d.vencimento) + '/' + d.vencimento.slice(2, 4) : ''} <span class="fraco">· ${d.lancamentos} lanç.</span>${extra}${ruim}</span>
+      <span><b>${conta ? 'Conta' : 'Cartão'} ${esc(d.banco || '')}</b>${!conta && d.vencimento ? ' · venc. ' + dataBR(d.vencimento) + '/' + d.vencimento.slice(2, 4) : ''} <span class="fraco">· ${d.lancamentos} lanç.</span>${conta && d.moeda && d.moeda !== 'BRL' ? ` <span class="pill cinza" title="Extrato em ${simboloMoeda(d.moeda)}, convertido pela cotação do cadastro">${simboloMoeda(d.moeda)}</span>` : ''}${extra}${ruim}</span>
       <button data-acao="excluir-doc" data-id="${d.id}" title="Excluir documento" aria-label="Excluir documento"><i class="ti ti-x"></i></button></span>`;
   }).join('');
 
@@ -1425,6 +1438,7 @@ function desenharCliente() {
   const precisaDoc = !documentos.length && !['perfil', 'cadastro', 'docs', 'reunioes', 'simuladores', 'calendario', 'investimentos', 'jornada'].includes(E.aba);
   $('#app').innerHTML = topo(salvoTxt()) + `<div class="cli-wrap">${colunaCliente()}<main>
     ${cabecalhoPerfil()}
+    ${avisoMoedaExtrato()}
     ${LANC_ABAS.includes(E.aba) && documentos.length ? `
     <div class="abas" role="tablist" style="margin-top:14px">
       <button class="aba ${E.aba === 'tudo' ? 'on' : ''}" data-acao="aba" data-aba="tudo" role="tab"><span class="ic tudo"><i class="ti ti-layout-list"></i></span><span><b>Tudo junto</b><small>Conta + cartão</small></span></button>
@@ -2440,12 +2454,15 @@ function docsLeitura(docs) {
     const det = conta
       ? [d.periodo ? (d.periodo.inicio.slice(0, 7) === d.periodo.fim.slice(0, 7) ? nomeMes(d.periodo.inicio.slice(0, 7)) : nomeMes(d.periodo.inicio.slice(0, 7)) + ' a ' + nomeMes(d.periodo.fim.slice(0, 7))) : '', d.lancamentos + ' lançamentos'].filter(Boolean).join(' · ')
       : [d.vencimento ? 'Vencimento ' + dataBR(d.vencimento) + '/' + d.vencimento.slice(0, 4) : '', d.valor_total != null ? brl(d.valor_total) : '', d.lancamentos + ' lançamentos'].filter(Boolean).join(' · ');
-    const sit = d.qualidade_ruim ? `<span class="dc-sit ruim" title="${esc(d.motivo_qualidade_ruim || '')}"><i class="ti ti-alert-triangle"></i> Leitura ruim — confira</span>`
+    const semCot = conta && d.moeda && d.moeda !== 'BRL' && !(E.cli.cliente.ficha?.cotacoes || {})[d.moeda]?.valor;
+    const selMoeda = conta ? `<label class="dc-moeda" title="Moeda do extrato (a IA reconheceu pelo documento)">Moeda <select data-acao-change="doc-moeda" data-id="${d.id}" aria-label="Moeda do extrato">${MOEDAS_RENDA.map(([c, sb]) => `<option value="${c}" ${c === (d.moeda || 'BRL') ? 'selected' : ''}>${sb}</option>`).join('')}</select></label>` : '';
+    const sit = semCot ? `<span class="dc-sit atencao"><i class="ti ti-alert-circle"></i> Sem cotação de ${simboloMoeda(d.moeda)} <button class="link" data-acao="cotacoes" style="font:inherit">informar</button></span>`
+      : d.qualidade_ruim ? `<span class="dc-sit ruim" title="${esc(d.motivo_qualidade_ruim || '')}"><i class="ti ti-alert-triangle"></i> Leitura ruim — confira</span>`
       : !conta && d.conferencia?.bateu === false ? '<span class="dc-sit atencao"><i class="ti ti-alert-circle"></i> Totais divergentes</span>'
       : `<span class="dc-sit ok"><i class="ti ti-circle-check"></i> Lido pela IA${!conta && d.conferencia?.bateu ? ' · conferida' : ''}</span>`;
     return `<div class="dc-lin">
       <span class="dc-nome">${iconeArq(extDe(d.nome_arquivo))}<span><b>${esc(titulo.trim())}</b><small>${esc(det)}${d.nome_arquivo ? ` · <span title="${esc(d.nome_arquivo)}">${esc(d.nome_arquivo.length > 34 ? d.nome_arquivo.slice(0, 32) + '…' : d.nome_arquivo)}</span>` : ''}</small></span></span>
-      <span><span class="dc-tag ${conta ? 'cat-extrato' : 'cat-fatura'}">${conta ? 'Extrato' : 'Fatura'}</span></span>
+      <span><span class="dc-tag ${conta ? 'cat-extrato' : 'cat-fatura'}">${conta ? 'Extrato' : 'Fatura'}</span>${selMoeda}</span>
       <span>${sit}</span>
       <span class="dc-quando">${quandoPor(d.criado_em)}</span>
       <span class="dc-acoes">
@@ -2756,6 +2773,7 @@ function usosMoedas(f) {
   (f.dividas || []).forEach(d => add(d.moeda, 'dívida'));
   if (f.jornada) { add(f.jornada.partida?.moeda, 'jornada'); (f.jornada.mudancas || []).forEach(m => add(m.moeda, 'jornada')); }
   const inv = f.investimentos || {}; [...(inv.rv || []), ...(inv.rvQuer || []), ...(inv.rf || []), ...(inv.rfQuer || [])].forEach(a => add(a.moeda, 'investimento'));
+  (E.cli?.documentos || []).forEach(d => { if (d.tipo === 'extrato') add(d.moeda, 'extrato'); });
   return u;
 }
 const textoUsos = l => { if (!l?.length) return 'não usada'; const c = {}; l.forEach(x => c[x] = (c[x] || 0) + 1); return 'usada em ' + Object.entries(c).map(([k, n]) => n > 1 ? `${n} ${k === 'investimento' ? 'investimentos' : k === 'objetivo' ? 'objetivos' : k === 'dívida' ? 'dívidas' : k}` : k).join(', '); };
@@ -2786,7 +2804,10 @@ async function salvarCotacoes() {
   }
   try {
     const r = await api('PATCH', '/api/app/clientes/' + E.cli.cliente.id, { ficha: { cotacoes: nova } });
-    E.cli.cliente = r.cliente; fecharModal(); desenharCliente(); toast('Cotações salvas. Os valores em reais foram recalculados.');
+    E.cli.cliente = r.cliente; fecharModal();
+    // extrato em outra moeda: a conversão dos lançamentos é feita no servidor → recarrega a análise
+    if ((E.cli.documentos || []).some(d => d.tipo === 'extrato' && d.moeda && d.moeda !== 'BRL')) await telaCliente(E.cli.cliente.id, true); else desenharCliente();
+    toast('Cotações salvas. Os valores em reais foram recalculados.');
   } catch (e) { toast(e.message, true); }
 }
 function abaCadastro() {
@@ -3621,7 +3642,7 @@ function linha(l) {
     <div class="cat-col"><button class="cat ${mudouCat ? 'mudou' : ''}" data-acao="editar" data-id="${l.id}" title="${mudouCat ? 'Alterado pelo analista. A IA tinha sugerido: ' + esc(l.categoriaIA + (l.subcategoriaIA ? ' › ' + l.subcategoriaIA : '')) : 'Clique para mudar'}">
       <span class="ponto" style="background:${corDe(l.categoria)}"></span><b>${esc(l.categoria)}</b> <i class="ti ti-chevron-down"></i><br><span class="sub">${esc(l.subcategoria || 'Sem subcategoria')}</span></button>
       ${classificavel(l) ? `<button class="cls ${l.classe || ''}" data-acao="menu-cls" data-id="${l.id}" title="${l.parcelaCartao ? 'Parcela do cartão: diga se é custo fixo ou variável' : 'Onde este lançamento entra na planilha da consultoria'}"><span><i class="ti ti-table"></i> ${l.classe ? NOME_CLASSE[l.classe] : l.parcelaCartao ? 'Parcela: fixo ou variável?' : 'A classificar'}${l.classeRegra && l.classe ? `<em class="cls-auto" title="Classificado sozinho: regra &quot;${esc(l.classeRegra)}&quot;">lembrado</em>` : ''}</span><i class="ti ti-chevron-down"></i></button>` : ''}${l.origem === 'fatura' && l.situacao === 'incluido' ? (d => `<span class="cls cls-fixa ${d[0]}" title="Fatura do cartão: a IA separa sozinha. Parcelada vai para &quot;Cartão parcelado&quot;; à vista vai para &quot;Custo variável&quot;."><span><i class="ti ${d[1]}"></i> ${d[2]}</span></span>`)(destinoCartao(l)) : ''}</div>
-    <span class="valor num ${l.direcao === 'entrada' ? 'entrada' : 'saida'}">${l.direcao === 'entrada' ? '+ ' : '− '}${brl(l.valor)}</span>
+    <span class="valor num ${l.direcao === 'entrada' ? 'entrada' : 'saida'}">${l.direcao === 'entrada' ? '+ ' : '− '}${l.semCotacao ? '<span title="Sem cotação cadastrada">R$ —</span>' : brl(l.valor)}${l.moeda ? `<small class="lc-orig" title="${l.cotacao ? 'Cotação 1 ' + simboloMoeda(l.moeda) + ' = ' + brl(l.cotacao).replace(/,00$/, '') : 'Sem cotação'}">${simboloMoeda(l.moeda)} ${Number(l.valorOriginal).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</small>` : ''}</span>
     <div class="acoes-linha"><button class="sit ${l.situacao}" data-acao="menu-sit" data-id="${l.id}">${NOME_SIT[l.situacao]} <i class="ti ti-chevron-down"></i></button>
       <button class="icone-btn ${l.observacao ? 'tem' : ''}" data-acao="editar" data-id="${l.id}" data-foco="obs" title="Observação" aria-label="Observação"><i class="ti ti-message-2"></i></button></div>
   </div>`;
@@ -5110,8 +5131,17 @@ new MutationObserver(() => document.querySelectorAll('i.ti:not([aria-hidden])').
 document.addEventListener('keydown', ev => {
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target instanceof HTMLElement && ev.target.matches('[data-acao][tabindex]')) { ev.preventDefault(); ev.target.click(); }
 });
-document.addEventListener('change', ev => {
+document.addEventListener('change', async ev => {
   const el = ev.target.closest('[data-acao-change]'); if (!el) return;
+  if (el.dataset.acaoChange === 'doc-moeda') {
+    el.disabled = true;
+    try {
+      await api('POST', `/api/app/documentos/${el.dataset.id}/moeda`, { moeda: el.value });
+      await telaCliente(E.cli.cliente.id, true);
+      toast(el.value === 'BRL' ? 'Extrato marcado em reais' : `Extrato marcado em ${simboloMoeda(el.value)} — valores convertidos pela cotação do cadastro`);
+    } catch (e) { toast(e.message, true); el.disabled = false; }
+    return;
+  }
   if (el.dataset.acaoChange === 'fc-pais' && E.ficha) {
     const inp = $('#fcTel'), br = el.value === '55', dig = (inp.value || '').replace(/\D/g, '');
     inp.dataset.pais = el.value; inp.dataset.mascara = br ? 'fone' : 'fone-fora'; inp.placeholder = br ? '(11) 90000-0000' : 'número com DDD/código de área';

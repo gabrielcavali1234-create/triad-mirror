@@ -23,6 +23,8 @@ export interface TransacaoExtrato {
 
 export interface ResultadoExtrato {
     banco: string;
+    /** Moeda do extrato (dez/2026): BRL, ou USD/AUD/EUR/GBP/CAD para contas no exterior. Sem o campo = BRL. */
+    moeda?: string;
     titular?: string;
     transacoes: TransacaoExtrato[];
     relatorioFalado: string;
@@ -80,6 +82,20 @@ PARA O BRADESCO ESPECIFICAMENTE:
 - Colunas de Crédito e Débito separadas — valor na coluna Crédito = CREDITO, na coluna Débito = DEBITO.
 - Linhas com apenas "Saldo" e um valor devem ser IGNORADAS. O campo "Docto." deve ser ignorado.
 
+MOEDA E EXTRATOS DE FORA DO BRASIL:
+O extrato pode ser de um banco do exterior (ex: CommBank, Westpac, ANZ, NAB, Chase, Bank of America, Wise, Revolut, HSBC, Barclays, Monzo).
+- moeda: informe a moeda da CONTA em código ISO: "BRL" (real), "AUD" (dólar australiano), "USD" (dólar americano), "EUR", "GBP", "CAD". Use o país do banco/endereço, o BSB/routing/IBAN e o símbolo ("A$", "US$", "€", "£"). Banco da Austrália com "$" = AUD; dos EUA com "$" = USD; do Canadá com "$" = CAD.
+- Os valores ficam NA MOEDA DO EXTRATO — NUNCA converta para reais.
+- Valores no formato inglês usam PONTO decimal e vírgula de milhar: "$-1,234.56" → 1234.56; "$12952.67" → 12952.67.
+- Sinal: "$-54.50" (ou "-$54.50", "54.50 DR", coluna Debit/Withdrawal) = DEBITO; "$1000.00" (ou "CR", coluna Credit/Deposit) = CREDITO.
+- Datas em inglês: "15 Dec 2026" → 2026-12-15; "Dec 15, 2026" → 2026-12-15; em extratos australianos/ingleses "05/12/26" é DD/MM/AA; em extratos americanos "12/05/26" é MM/DD/AA.
+- A coluna "Balance"/"Saldo" é saldo progressivo — IGNORE-a; extraia só o valor da transação.
+- Uma transação pode ocupar 2 linhas (ex: "BP Randwick Cash Out $10.00" na primeira e "Purchase $6.50" na segunda, com o valor total "$-16.50" na coluna Amount): registre UMA transação com o valor da coluna Amount.
+- Categorize pelo sentido: supermercados (Woolworths, Coles, IGA, Aldi) = alimentação/mercado; postos (BP, Ampol, Shell, Caltex, Mobil, United Petroleum) = combustível; pedágios (NSW Motorways, Linkt, E-Toll) = transporte/pedágio; Uber/transporte público = transporte; Google/Spotify/Netflix/Microsoft/Apple = assinaturas.
+- "Transfer to xx1234" / "Transfer from xx1234" (conta mascarada, sem nome de outra pessoa) normalmente é transferência entre contas do próprio titular. Em "Transfer to NOME ... from CommBank app TITULAR", o destinatário é NOME (o titular aparece só como quem enviou).
+- "International Purchase Fee", "Foreign Transaction Fee" = Tarifa bancária.
+- Para extratos de bancos brasileiros, moeda = "BRL".
+
 TITULAR DA CONTA:
 Identifique o nome do titular no cabeçalho ("Nome", "Cliente", "Correntista"). Se não tiver certeza, deixe em branco — NUNCA invente.
 
@@ -99,6 +115,7 @@ const EXTRATO_TOOL: Anthropic.Tool = {
         type: 'object',
         properties: {
             banco: { type: 'string', description: 'Nome do banco identificado no extrato.' },
+            moeda: { type: 'string', enum: ['BRL', 'USD', 'AUD', 'EUR', 'GBP', 'CAD'], description: 'Moeda da conta. BRL para bancos brasileiros.' },
             titular: { type: 'string', description: 'Nome do titular da conta, se identificável. Vazio se não tiver certeza.' },
             transacoes: {
                 type: 'array',
@@ -131,8 +148,15 @@ const configExtrato: ExtracaoConfig<ResultadoExtrato> = {
     validar: (r) => (!r?.transacoes || !Array.isArray(r.transacoes))
         ? 'O extrato não pôde ser lido corretamente (formato inesperado).'
         : null,
-    posProcessar: (r) => ({ ...r, banco: normalizarNomeBanco(r.banco) })
+    posProcessar: (r) => ({ ...r, banco: normalizarNomeBanco(r.banco), moeda: moedaDoExtrato(r.moeda) })
 };
+
+const MOEDAS_EXTRATO = ['BRL', 'USD', 'AUD', 'EUR', 'GBP', 'CAD'];
+/** Moeda válida do extrato (qualquer outra coisa = BRL). */
+export function moedaDoExtrato(m: any): string {
+    const c = String(m || '').trim().toUpperCase();
+    return MOEDAS_EXTRATO.includes(c) ? c : 'BRL';
+}
 
 /** Junção de pedaços — mesma lógica da TRIAD, incluindo o filtro de duplicatas do Santander. */
 function juntarPedacosExtrato(resultados: ResultadoExtrato[]): ResultadoExtrato {
@@ -140,7 +164,7 @@ function juntarPedacosExtrato(resultados: ResultadoExtrato[]): ResultadoExtrato 
 
     const todas: TransacaoExtrato[] = [];
     const assinaturasAnteriores = new Set<string>();
-    let banco = '', titular = '';
+    let banco = '', titular = '', moeda = '';
     const relatorios: string[] = [];
     const motivos: string[] = [];
     let comProblema = 0, duplicatasRemovidas = 0;
@@ -163,6 +187,7 @@ function juntarPedacosExtrato(resultados: ResultadoExtrato[]): ResultadoExtrato 
         }
         if (r.banco && !banco) banco = r.banco;
         if (r.titular && !titular) titular = r.titular;
+        if (r.moeda && r.moeda !== 'BRL' && !moeda) moeda = r.moeda;   // um pedaço que achou a moeda estrangeira vale para o extrato todo
         if (r.relatorioFalado) relatorios.push(r.relatorioFalado.trim());
         if (r.qualidadeRuim) { comProblema++; if (r.motivoQualidadeRuim) motivos.push(r.motivoQualidadeRuim); }
     }
@@ -172,6 +197,7 @@ function juntarPedacosExtrato(resultados: ResultadoExtrato[]): ResultadoExtrato 
     const qualidadeRuim = todas.length < 3 || comProblema / resultados.length > 0.5;
     return {
         banco: banco || 'Não identificado',
+        moeda: moeda || 'BRL',
         titular: titular || undefined,
         transacoes: todas,
         relatorioFalado: Array.from(new Set(relatorios.filter(Boolean))).slice(0, 2).join(' ') || 'Análise concluída com sucesso.',

@@ -11,6 +11,7 @@
 import { chaveDoBanco, nomeDoBanco } from './bancos';
 import { ResultadoExtrato } from './extrato';
 import { ResultadoFatura, TIPOS_DEBITO_FATURA } from './fatura';
+import type { Cotacoes } from './ficha';
 
 export type Origem = 'extrato' | 'fatura';
 
@@ -73,6 +74,12 @@ export interface Lancamento {
     parcelaFim?: string;               // YYYY-MM da fatura da última parcela
     parcelasRestantes?: number;        // quantas ainda vão cair DEPOIS desta fatura
     alerta?: Alerta;
+    /** Extrato em outra moeda (dez/2026): valor é em reais pela cotação do cliente; o original fica aqui. */
+    moeda?: string;
+    valorOriginal?: number;
+    cotacao?: number;
+    /** a moeda do extrato não tem cotação no cadastro: valor fica 0 até a consultora cadastrar */
+    semCotacao?: boolean;
 }
 
 export interface EntradaConsolidacao {
@@ -88,6 +95,8 @@ export interface EntradaConsolidacao {
     ajustes?: Record<string, AjusteLancamento>;
     /** regras "lembrar sempre" (as do cliente primeiro, depois as de todos) */
     regras?: RegraClasse[];
+    /** cotações do cliente (R$ por 1 unidade) para extratos em outra moeda */
+    cotacoes?: Cotacoes;
 }
 
 export interface RegraClasse { id?: string; chave: string; classe: Classe; escopo: 'cliente' | 'todos'; exemplo?: string | null }
@@ -106,7 +115,9 @@ export function regraCasa(chave: string, descricao: string): boolean {
     const t = new Set(tokens(descricao)); return k.every(x => t.has(x));
 }
 
-const REGEX_TRANSFERENCIA = /\b(pix|ted|doc|transf|transfer[eê]ncia|tef)\b/i;
+const REGEX_TRANSFERENCIA = /\b(pix|ted|doc|transf|transfer|transfer[eê]ncia|tef)\b/i;
+/** Conta mascarada sem nome de outra pessoa (ex: CommBank "Transfer to xx8858 CommBank app"): costuma ser conta do próprio titular. */
+const REGEX_CONTA_MASCARADA = /\btransfer\s+(to|from)\s+x{2,}\d{3,4}\b/i;
 const normalizar = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const PARTICULAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
 
@@ -115,12 +126,18 @@ function pareceMesmoTitular(descricao: string, titular?: string): boolean {
     if (!titular) return false;
     const partes = normalizar(titular).split(/\s+/).filter(p => p.length > 1 && !PARTICULAS.has(p));
     if (partes.length < 2) return false;
-    const d = normalizar(descricao);
+    let d = normalizar(descricao);
+    // Banco do exterior põe quem ENVIOU no fim ("Transfer to E Sigoli PayID Phone from CommBank app Gabriel Camolesi"):
+    // o destinatário é só o que vem entre "to" e "payid/from/bsb".
+    const para = d.match(/\btransfer\s+to\s+(.+?)(\s+(payid|from|bsb|acc|account)\b|$)/);
+    if (para) d = 'transfer ' + para[1];
     return REGEX_TRANSFERENCIA.test(d) && d.includes(partes[0]) && d.includes(partes[partes.length - 1]);
 }
 
 const REGEX_PAGAMENTO_FATURA = /(pgto|pagto|pag|pagamento|deb\.?\s*aut|debito\s*aut).{0,20}(fatura|fat\b|cart[aã]o|itaucard|credicard)|fatura\s*cart|itaucard/i;
 const arred = (n: number) => Math.round(n * 100) / 100;
+/** arredondamento de conversão de moeda (sem o erro do binário: 153.63 × 3.75 = 576.1125 → 576.11) */
+const arredC = (n: number) => Math.round((n + Math.sign(n) * Number.EPSILON) * 100) / 100;
 
 /** Soma n meses a "YYYY-MM". */
 export function somarMeses(mes: string, n: number): string {
@@ -242,10 +259,17 @@ export function consolidar(entrada: EntradaConsolidacao) {
 
     // ── Extratos ────────────────────────────────────────────────────────────
     const extratos = entrada.extratos || [];
+    const moedasSemCotacao = new Set<string>();
     extratos.forEach((ext, di) => {
         const nomeDoc = `Extrato ${ext.banco || ''}`.trim();
-        ext.transacoes.forEach((t, i) => {
+        // Extrato em outra moeda: converte cada lançamento pela cotação do cliente (a mesma do cadastro).
+        const moeda = ext.moeda && ext.moeda !== 'BRL' ? ext.moeda : null;
+        const taxa = moeda ? (entrada.cotacoes as any)?.[moeda]?.valor || null : null;
+        if (moeda && !taxa) moedasSemCotacao.add(moeda);
+        ext.transacoes.forEach((t0, i) => {
             const id = idsExt[di] ? `${idsExt[di]}:${i}` : `extrato-${di}-${i}`;
+            const t = moeda ? { ...t0, valor: taxa ? arredC(t0.valor * taxa) : 0 } : t0;
+            const infoMoeda = moeda ? { moeda, valorOriginal: t0.valor, ...(taxa ? { cotacao: taxa } : { semCotacao: true }) } : {};
             let alerta: Alerta | undefined;
 
             if (t.tipo === 'DEBITO' && ehPagamentoDeFatura(t.descricao, t.categoria)) {
@@ -254,6 +278,11 @@ export function consolidar(entrada: EntradaConsolidacao) {
                     tipo: 'possivel_duplicidade_fatura',
                     faturaRelacionada: fat,
                     mensagem: mensagemDuplicidade(t.valor, fat)
+                };
+            } else if (REGEX_CONTA_MASCARADA.test(t.descricao) && !pareceMesmoTitular(t.descricao, ext.titular)) {
+                alerta = {
+                    tipo: 'possivel_entre_contas',
+                    mensagem: 'Transferência de/para uma conta só com o número final (ex: xx8858), sem nome de outra pessoa: costuma ser outra conta da própria cliente. Se for, marque como "entre contas" para não contar como gasto nem como renda.'
                 };
             } else if (pareceMesmoTitular(t.descricao, ext.titular)) {
                 alerta = {
@@ -269,7 +298,8 @@ export function consolidar(entrada: EntradaConsolidacao) {
                 categoria: alerta?.tipo === 'possivel_duplicidade_fatura' ? 'Pagamento de fatura' : t.categoria,
                 subcategoria: (t as any).subcategoria,
                 padraoIncluido: true,                    // regra do cliente: nunca tira sozinho
-                alerta
+                alerta,
+                ...infoMoeda
             }));
         });
     });
@@ -481,7 +511,8 @@ export function consolidar(entrada: EntradaConsolidacao) {
                 valor: soma(alertasDuplicidade),
                 aindaIncluidosNoResumo: alertasDuplicidade.filter(l => l.incluidoNoResumo).length
             },
-            temEncargosNoCartao: temEncargos
+            temEncargosNoCartao: temEncargos,
+            moedasSemCotacao: [...moedasSemCotacao]
         },
         conferenciaFaturas: faturas.map((f, i) => ({ indice: i, vencimento: f.vencimento, ...f.conferencia })),
         sugestoesEntreContas: lancamentos.filter(l => l.alerta?.tipo === 'possivel_entre_contas' && l.situacao !== 'entre_contas').length

@@ -274,18 +274,23 @@ function abaExtrato(wb: ExcelJS.Workbook, e: ResultadoExtrato, nome: string, inf
     larguras(ws, [13, 56, 11, 26, 15, 15, 15, 24, 14, 36]);
     titulo(ws, `Extrato ${e.banco}`, 10);
     ws.addRow([]);
-    blocoInfo(ws, [['Titular', e.titular], ['Lançamentos', e.transacoes.length]]);
+    const fora = e.moeda && e.moeda !== 'BRL' ? e.moeda : null;
+    const cot = fora ? info(0)?.cotacao : null;
+    blocoInfo(ws, [['Titular', e.titular], ['Lançamentos', e.transacoes.length],
+        ...(fora ? [['Moeda do extrato', `${fora} — valores convertidos para R$ ${cot ? `pela cotação 1 ${fora} = R$ ${cot.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}` : '(SEM COTAÇÃO CADASTRADA: valores zerados)'}`] as [string, any]] : [])]);
     ws.addRow([]);
-    cabecalho(ws, ['Data', 'Descrição', 'Tipo', 'Categoria', 'Entrada', 'Saída', 'Valor (com sinal)', 'Subcategoria', 'Situação', 'Observação do analista']);
+    cabecalho(ws, ['Data', 'Descrição', 'Tipo', 'Categoria', 'Entrada', 'Saída', 'Valor (com sinal)', 'Subcategoria', 'Situação', fora ? `Observação · valor em ${fora}` : 'Observação do analista']);
     const primeira = ws.rowCount + 1;
     let ent = 0, sai = 0;
     e.transacoes.forEach((t, i) => {
         const credito = t.tipo === 'CREDITO';
-        credito ? ent += t.valor : sai += t.valor;
         const lc = info(i);
+        const v = fora ? (lc?.valor ?? 0) : t.valor;
+        credito ? ent += v : sai += v;
+        const obs = [lc?.observacao, fora ? `${fora} ${t.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''].filter(Boolean).join(' · ');
         const l = ws.addRow([paraData(t.data), t.descricao, credito ? 'Entrada' : 'Saída', lc?.categoria || t.categoria,
-            credito ? t.valor : null, credito ? null : t.valor, credito ? t.valor : -t.valor,
-            lc?.subcategoria || t.subcategoria || '', lc ? NOME_SITUACAO[lc.situacao] : '', lc?.observacao || '']);
+            credito ? v : null, credito ? null : v, credito ? v : -v,
+            lc?.subcategoria || t.subcategoria || '', lc ? NOME_SITUACAO[lc.situacao] : '', obs]);
         l.getCell(1).numFmt = FMT_DATA;
         [5, 6, 7].forEach(c => { l.getCell(c).numFmt = FMT_BRL; });
         l.getCell(10).alignment = { wrapText: true, vertical: 'top' };

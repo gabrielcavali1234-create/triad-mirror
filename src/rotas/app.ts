@@ -272,7 +272,9 @@ async function montarApuracao(analiseId: string) {
     for (const a of ajustesRows) ajustes[`${a.documento_id}:${a.lancamento_ref}`] = a;
     const extratos = docs.filter(d => d.tipo === 'extrato');
     const faturas = docs.filter(d => d.tipo === 'fatura');
+    const clienteReg = analiseReg?.cliente_id ? await repo!.obterCliente(analiseReg.cliente_id) : null;
     const entrada = {
+        cotacoes: (clienteReg?.ficha as any)?.cotacoes || {},
         extratos: extratos.map(d => d.resultado),
         faturas: faturas.map(d => d.resultado),
         idsDocumentos: { extratos: extratos.map(d => d.id), faturas: faturas.map(d => d.id) },
@@ -307,6 +309,7 @@ const resumoDocumento = (d: Documento) => {
         periodo: (() => { const ds = (Array.isArray(r.transacoes) ? r.transacoes : []).map((t: any) => String(t.data || '')).filter((x: string) => /^\d{4}-\d{2}-\d{2}/.test(x)).sort(); return ds.length ? { inicio: ds[0].slice(0, 10), fim: ds[ds.length - 1].slice(0, 10) } : null; })(),
         qualidade_ruim: d.qualidade_ruim, motivo_qualidade_ruim: r.motivoQualidadeRuim || null,
         titular: r.titular || null, relatorio: r.relatorioFalado || '',
+        moeda: d.tipo === 'extrato' ? (r.moeda || 'BRL') : 'BRL',
         lancamentos: Array.isArray(r.transacoes) ? r.transacoes.length : 0,
         // só fatura
         vencimento: r.vencimento || null, valor_total: r.valorTotal ?? null, cartoes: r.cartoes || [],
@@ -496,6 +499,18 @@ router.delete('/api/app/documentos/:id', rota(async (req, res) => {
 // ── Corrigir a conferência de uma fatura (sem apagar e reenviar) ─────────
 // acao: reconferir | ignorar {indice, motivo} | restaurar {indice} | adicionar {linha} | aceitar {motivo} | desfazer_aceite
 // Linhas nunca são apagadas: "ignorar" marca a linha (o índice das outras não muda, as classificações ficam no lugar).
+// Moeda do extrato (dez/2026): a IA reconhece pelo documento; a consultora confirma ou troca aqui.
+router.post('/api/app/documentos/:id/moeda', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const doc = UUID.test(pid(req)) ? await repo.obterDocumento(pid(req)) : null;
+    if (!doc) return res.status(404).json({ error: 'Documento não encontrado.' });
+    if (doc.tipo !== 'extrato') return res.status(400).json({ error: 'Só extrato de conta tem moeda (a fatura já vem em reais).' });
+    const moeda = String(req.body?.moeda || '').toUpperCase();
+    if (!['BRL', 'USD', 'AUD', 'EUR', 'GBP', 'CAD'].includes(moeda)) return res.status(400).json({ error: 'Moeda inválida.' });
+    await repo.atualizarResultadoDocumento(doc.id, { ...(doc.resultado || {}), moeda });
+    res.json({ ok: true, moeda });
+}));
+
 router.post('/api/app/documentos/:id/conferencia', rota(async (req, res) => {
     if (!repo) return semRepo(res);
     const doc = UUID.test(pid(req)) ? await repo.obterDocumento(pid(req)) : null;
