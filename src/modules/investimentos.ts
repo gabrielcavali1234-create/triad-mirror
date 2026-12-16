@@ -142,7 +142,112 @@ export function taxaAnual(a: AplicacaoRF, p: Premissas): number | null {
     }
     return null;
 }
-export interface EstimativaRF { taxaAnual: number | null; prazoDias: number | null; bruto: number | null; ir: number | null; liquido: number | null; isento: boolean; soBruto: boolean }
+export interface EstimativaRF {
+    taxaAnual: number | null; prazoDias: number | null; bruto: number | null; ir: number | null; liquido: number | null; isento: boolean; soBruto: boolean;
+    // dez/2026 — com os índices do Banco Central (CDI, Selic, IPCA de verdade, dia a dia / mês a mês):
+    valorHoje?: number | null;          // quanto vale hoje pela conta (o "valor hoje" digitado, se houver, tem prioridade no total)
+    ate?: string | null;                // último dia com índice publicado usado na conta
+    indiceHoje?: number | null;         // CDI/Selic ao ano de hoje (ou IPCA de 12 meses), usado para projetar o vencimento
+    fonte?: 'banco_central' | 'premissa' | null;
+    periodos?: { de: string; ate: string; indice: number; du: number }[];   // pós: cada faixa de CDI/Selic desde a aplicação
+    ipcaAcumulado?: number | null;      // híbrido: IPCA acumulado desde a aplicação (%)
+}
+
+// ─── Índices do Banco Central (CDI, Selic, IPCA) ──────────────────────────
+/** CDI/Selic dia a dia: datas ISO (só dias úteis, como o BC publica) e a taxa do dia em % (ex.: 0.054826). */
+export interface SerieDiaria { datas: string[]; taxas: number[] }
+/** IPCA mês a mês: 'YYYY-MM' e a variação do mês em % (ex.: 0.39). */
+export interface SerieMensal { meses: string[]; taxas: number[] }
+export interface Indices { cdi: SerieDiaria | null; selic: SerieDiaria | null; ipca: SerieMensal | null; em: string | null }
+export const indicesVazios = (): Indices => ({ cdi: null, selic: null, ipca: null, em: null });
+const anualDoDia = (d: number) => (Math.pow(1 + d / 100, 252) - 1) * 100;
+const r2 = (n: number) => Math.round(n * 100 + 1e-7) / 100;
+/** Dias úteis (seg–sex) de a (incluso) até b (exclusive). Sem feriados: usado só para projetar o que falta. */
+export function diasUteis(a: string, b: string): number {
+    let n = 0; const t0 = Date.parse(a + 'T00:00:00Z'), t1 = Date.parse(b + 'T00:00:00Z');
+    for (let t = t0; t < t1; t += 864e5) { const w = new Date(t).getUTCDay(); if (w !== 0 && w !== 6) n++; }
+    return n;
+}
+const diaSeguinte = (iso: string) => new Date(Date.parse(iso + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
+const diasNoMes = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+const proxMes = (m: string) => { const y = +m.slice(0, 4), mm = +m.slice(5, 7); return mm === 12 ? `${y + 1}-01` : `${y}-${String(mm + 1).padStart(2, '0')}`; };
+
+/**
+ * Renda fixa com os índices reais. Pós-fixado: o "% do CDI" (ou da Selic) é o que fica fixo; o valor de hoje
+ * acumula o CDI de cada dia útil publicado pelo Banco Central, desde a aplicação (inclusive) até ontem.
+ * O vencimento é projetado com o CDI de hoje (ou o das premissas, se a consultora digitou um).
+ * Híbrido: IPCA de cada mês (proporcional nos meses quebrados) + a taxa fixa. Pré: a taxa combinada.
+ */
+export function calcularRF(a: AplicacaoRF, idx: Indices | null | undefined, p: Premissas, hoje: string): EstimativaRF {
+    const isento = ISENTOS_IR.includes(a.tipo), soBruto = SEM_IR_TABELA.includes(a.tipo);
+    const prazoDias = a.aplicadoEm && a.vencimento ? diasEntre(a.aplicadoEm, a.vencimento) : null;
+    const base: EstimativaRF = { ...estimarVencimento(a, p), valorHoje: null, ate: null, indiceHoje: null, fonte: null };
+    const fim = a.vencimento && a.vencimento < hoje ? a.vencimento : hoje;      // já venceu: conta até o vencimento
+    const fechar = (valorHoje: number, taxaAno: number | null, brutoVenc: number | null, extra: Partial<EstimativaRF>): EstimativaRF => {
+        const bruto = brutoVenc == null ? null : arred(brutoVenc);
+        const ir = bruto == null || isento || soBruto || prazoDias == null ? null : aliquotaIR(prazoDias);
+        const liquido = bruto == null || soBruto ? null : arred(bruto - (ir && a.aplicado != null ? Math.max(0, bruto - a.aplicado) * ir / 100 : 0));
+        return { taxaAnual: taxaAno == null ? null : r2(taxaAno), prazoDias, bruto, ir, liquido, isento, soBruto, valorHoje: arred(valorHoje), ...extra };
+    };
+    if (a.aplicado == null || !a.aplicadoEm) return base;
+
+    if (a.rentabilidade === 'pos' && a.percentual != null) {
+        const serie = a.indexador === 'SELIC' ? idx?.selic : idx?.cdi;
+        if (!serie || !serie.datas.length) return base;                          // sem índices: fica a conta antiga (premissas)
+        let f = 1, ate: string | null = null;
+        const periodos: { de: string; ate: string; indice: number; du: number }[] = [];
+        for (let i = 0; i < serie.datas.length; i++) {
+            const d = serie.datas[i];
+            if (d < a.aplicadoEm || d >= fim) continue;
+            const t = serie.taxas[i];
+            f *= 1 + (t / 100) * (a.percentual / 100);
+            ate = d;
+            const ult = periodos.at(-1), anual = r2(anualDoDia(t));
+            if (ult && ult.indice === anual) { ult.ate = d; ult.du++; } else periodos.push({ de: d, ate: d, indice: anual, du: 1 });
+        }
+        const valorHoje = a.aplicado * f;
+        const ultTaxa = serie.taxas.at(-1)!;
+        const indiceHoje = p.cdi != null && a.indexador !== 'SELIC' ? p.cdi : anualDoDia(ultTaxa);
+        const fonte = p.cdi != null && a.indexador !== 'SELIC' ? 'premissa' as const : 'banco_central' as const;
+        const dia = Math.pow(1 + indiceHoje / 100, 1 / 252) - 1;
+        const taxaAno = (Math.pow(1 + dia * a.percentual / 100, 252) - 1) * 100;
+        let bruto: number | null = null;
+        if (a.vencimento) {
+            const desde = ate ? diaSeguinte(ate) : a.aplicadoEm;
+            const falta = a.vencimento > desde ? diasUteis(desde, a.vencimento) : 0;   // dias úteis que faltam, sem feriados
+            bruto = valorHoje * Math.pow(1 + dia * a.percentual / 100, falta);
+        }
+        return fechar(valorHoje, taxaAno, bruto, { ate, indiceHoje: r2(indiceHoje), fonte, periodos });
+    }
+
+    if (a.rentabilidade === 'hibrido' && a.taxa != null) {
+        const s = idx?.ipca;
+        if (!s || !s.meses.length) return base;
+        // IPCA mês a mês, proporcional aos dias de cada mês que a aplicação ficou; mês sem IPCA publicado usa o último.
+        let fI = 1, m = a.aplicadoEm.slice(0, 7); const ultimo = s.taxas.at(-1)!;
+        while (m <= fim.slice(0, 7)) {
+            const ini = m === a.aplicadoEm.slice(0, 7) ? a.aplicadoEm : `${m}-01`;
+            const fimMes = m === fim.slice(0, 7) ? fim : `${proxMes(m)}-01`;
+            const frac = diasEntre(ini, fimMes) / diasNoMes(m);
+            const k = s.meses.indexOf(m);
+            if (frac > 0) fI *= Math.pow(1 + (k >= 0 ? s.taxas[k] : ultimo) / 100, frac);
+            m = proxMes(m);
+        }
+        const dias = diasEntre(a.aplicadoEm, fim);
+        const valorHoje = a.aplicado * fI * Math.pow(1 + a.taxa / 100, dias / 365);
+        const ult12 = s.taxas.slice(-12).reduce((x, t) => x * (1 + t / 100), 1);
+        const indiceHoje = p.ipca != null ? p.ipca : (ult12 - 1) * 100;
+        const taxaAno = ((1 + indiceHoje / 100) * (1 + a.taxa / 100) - 1) * 100;
+        const bruto = a.vencimento ? valorHoje * Math.pow(1 + taxaAno / 100, Math.max(0, diasEntre(fim, a.vencimento)) / 365) : null;
+        return fechar(valorHoje, taxaAno, bruto, { ate: s.meses.at(-1)!, indiceHoje: r2(indiceHoje), fonte: p.ipca != null ? 'premissa' : 'banco_central', ipcaAcumulado: r2((fI - 1) * 100) });
+    }
+
+    if (a.rentabilidade === 'pre' && a.taxa != null) {
+        const valorHoje = a.aplicado * Math.pow(1 + a.taxa / 100, Math.max(0, diasEntre(a.aplicadoEm, fim)) / 365);
+        return { ...base, valorHoje: arred(valorHoje) };
+    }
+    return base;
+}
 /** Quanto vale no vencimento se ficar até o fim: aplicado × (1 + taxa)^(dias/365), menos IR sobre o ganho. */
 export function estimarVencimento(a: AplicacaoRF, p: Premissas): EstimativaRF {
     const tx = taxaAnual(a, p), t = tx, isento = ISENTOS_IR.includes(a.tipo), soBruto = SEM_IR_TABELA.includes(a.tipo);
@@ -183,8 +288,11 @@ export interface ResumoInvestimentos {
 const pctDe = (a: number, b: number) => b > 0 ? Math.round((a / b) * 1000) / 10 : null;
 
 /** Totais da carteira. Valores em centavos; o que é em dólar vira reais pela cotação digitada. */
-export function resumirInvestimentos(inv: Investimentos | null | undefined): ResumoInvestimentos {
+export function resumirInvestimentos(inv: Investimentos | null | undefined, idx?: Indices | null, hoje?: string): ResumoInvestimentos {
     const I = inv || investimentosVazio();
+    const hj = hoje || new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    const premissas = I.premissas || { cdi: null, ipca: null, em: null };
+    const rfEstimativas = I.rf.map(a => calcularRF(a, idx, premissas, hj));
     const taxa = (m: Moeda): number | null => m === 'BRL' ? 1 : (I.cotacoes?.[m] ?? (m === 'USD' ? I.cotacaoDolar : null)) || null;
     const emReais = (v: number | null, m: Moeda) => { if (v == null) return null; if (m === 'BRL') return v; const t = taxa(m); return t ? arred(v * t) : null; };
     let semCotacao = false;
@@ -195,9 +303,11 @@ export function resumirInvestimentos(inv: Investimentos | null | undefined): Res
         if (a.moeda !== 'BRL' && !taxa(a.moeda) && total != null) semCotacao = true;
         return { id: a.id, moeda: a.moeda, total, investido, resultado, pct: resultado != null && investido ? Math.round((resultado / investido) * 1000) / 10 : null, emReais: emReais(total, a.moeda) };
     });
-    const rf: LinhaCalc[] = I.rf.map(a => {
-        const total = a.valorHoje ?? a.aplicado ?? null;
-        const resultado = a.valorHoje != null && a.aplicado != null ? arred(a.valorHoje - a.aplicado) : null;
+    const rf: LinhaCalc[] = I.rf.map((a, i) => {
+        // "valor hoje" digitado tem prioridade; sem ele, o valor calculado com os índices; sem índice, o aplicado
+        const atual = a.valorHoje ?? rfEstimativas[i].valorHoje ?? null;
+        const total = atual ?? a.aplicado ?? null;
+        const resultado = atual != null && a.aplicado != null ? arred(atual - a.aplicado) : null;
         if (a.moeda !== 'BRL' && !taxa(a.moeda) && total != null) semCotacao = true;
         return { id: a.id, moeda: a.moeda, total, investido: a.aplicado, resultado, pct: resultado != null && a.aplicado ? Math.round((resultado / a.aplicado) * 1000) / 10 : null, emReais: emReais(total, a.moeda) };
     });
@@ -219,8 +329,6 @@ export function resumirInvestimentos(inv: Investimentos | null | undefined): Res
     const totalForaReais = soma(porMoeda.map(x => x.emReais));
     const totalDolar = soma(dol.map(l => l.total)), totalDolarReais = soma(dol.map(l => l.emReais));
     const resRV = rv.filter(l => l.resultado != null && !!taxa(l.moeda));
-    const premissas = I.premissas || { cdi: null, ipca: null, em: null };
-    const rfEstimativas = I.rf.map(a => estimarVencimento(a, premissas));
     const rfPorTipo = (['pre', 'pos', 'hibrido', 'sem'] as const).map(tp => {
         const idx = I.rf.map((a, i) => i).filter(i => (I.rf[i].rentabilidade || 'sem') === tp);
         const total = soma(idx.map(i => rf[i].emReais));

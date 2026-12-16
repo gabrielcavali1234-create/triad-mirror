@@ -28,6 +28,7 @@ import { evolucaoMensal, linhaDoPainel, produtividade } from '../modules/painel'
 import { CATEGORIAS, SUBCATEGORIAS } from '../modules/categorias';
 import { basePlano, normalizarPlano, planoPadrao, simular } from '../modules/plano';
 import { montarFoto } from '../modules/app-cliente';
+import { obterIndices } from '../modules/indices';
 import crypto from 'crypto';
 
 const router = express.Router();
@@ -348,6 +349,12 @@ router.get('/api/app/clientes/:id', rota(async (req, res) => {
 
 // ─── Calendário financeiro (dia a dia, só dias úteis) ────────────────────
 // Jornada do cliente: resumo calculado no servidor (mesma conta do app)
+// Índices do Banco Central (CDI, Selic, IPCA) para a renda fixa: a tela faz a mesma conta do servidor.
+router.get('/api/app/indices', rota(async (_req, res) => {
+    const i = await obterIndices();
+    res.json({ ...i, ok: !!(i.cdi?.datas.length || i.ipca?.meses.length) });
+}));
+
 router.get('/api/app/clientes/:id/jornada', rota(async (req, res) => {
     if (!repo) return semRepo(res);
     const c = UUID.test(pid(req)) ? await repo.obterCliente(pid(req)) : null;

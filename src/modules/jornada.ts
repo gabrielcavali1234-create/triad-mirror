@@ -14,6 +14,7 @@
 
 import { situacaoDivida } from './dividas';
 import { resumirInvestimentos, normalizarInvestimentos } from './investimentos';
+import { indicesEmCache } from './indices';
 
 export const TIPOS_MUDANCA = ['reducao', 'juros', 'renda', 'compra', 'unico'] as const;   // compra = gasto único mais barato (ex.: celular de 5.000 por 3.000)
 export type TipoMudanca = typeof TIPOS_MUDANCA[number];
@@ -195,7 +196,7 @@ export function resumirJornada(bruta: any, sistema: SistemaJornada, taxaAno = 10
 /** O que já está cadastrado no sistema: dívidas da ficha (com aportes), reserva da ficha e investimentos. */
 export function sistemaDaFicha(ficha: any, hoje = new Date()): SistemaJornada {
     const divs = (ficha?.dividas || []).filter((d: any) => (d.saldo || 0) > 0);
-    const inv = resumirInvestimentos(normalizarInvestimentos(ficha?.investimentos));
+    const inv = resumirInvestimentos(normalizarInvestimentos(ficha?.investimentos), indicesEmCache());
     return {
         dividas: divs.length ? arred(divs.reduce((s: number, d: any) => s + situacaoDivida(d, hoje).saldo, 0)) : null,
         reserva: typeof ficha?.reservaAtual === 'number' ? ficha.reservaAtual : null,

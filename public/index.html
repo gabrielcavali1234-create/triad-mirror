@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '15/12/2026 · Extratos de bancos do exterior (outras moedas)';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '16/12/2026 · Renda fixa com CDI, Selic e IPCA do Banco Central';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -694,6 +694,9 @@ svg rect,svg circle{transition:opacity .15s}.pf-col svg:hover rect:not(:hover)[h
 .fc-conv-aviso{color:#8A6100;font-weight:600}
 .cot-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.cot-it{border:1px solid var(--borda);border-radius:8px;padding:10px 12px}.cot-it.off{background:var(--linha-hover)}.cot-it small{display:block;font-size:11.5px;color:var(--fraco);margin-top:6px}
 .sm-cfg{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sm-cfg select{font:inherit;padding:4px 6px;border:1px solid var(--borda);border-radius:6px;background:var(--branco);color:var(--texto)}
+.inv-idx{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;margin:4px 0 10px}.inv-idx b{font-size:16px}
+.inv-prem-d summary{cursor:pointer;font-size:13px;color:var(--fraco);margin:2px 0 8px}
+.inv-per{margin-top:8px}.inv-per summary{cursor:pointer;font-weight:600}.inv-per table{border-collapse:collapse;width:100%;margin-top:6px;font-size:12.5px}.inv-per td,.inv-per th{padding:4px 6px;border-top:1px solid var(--borda);text-align:left}.inv-per .num{text-align:right}
 .lc-orig{display:block;font-size:11.5px;font-weight:600;color:var(--fraco);margin-top:2px}
 .dc-moeda{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:11.5px;color:var(--fraco)}.dc-moeda select{width:auto;padding:2px 4px;font-size:12px;font-weight:700;height:auto}
 .pl-card{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:14px}.pl-txt{flex:1;min-width:0}.pl-txt small{display:block;color:var(--fraco);font-size:12.5px;margin-top:3px}.pl-acoes{display:flex;gap:8px;flex-wrap:wrap}
@@ -3108,6 +3111,69 @@ function estimarInv(a, p) {
   const ir = isento || soBruto ? null : aliquotaIRInv(prazoDias);
   return { taxaAnual, prazoDias, bruto, ir, liquido: soBruto ? null : arredInv(bruto - (ir ? (bruto - a.aplicado) * ir / 100 : 0)), isento, soBruto };
 }
+// ─── Índices do Banco Central (dez/2026): mesma conta de calcularRF em src/modules/investimentos.ts ───
+// O "% do CDI" é o que fica fixo; o valor de hoje acumula o CDI de cada dia útil publicado pelo BC.
+const anualDoDiaInv = d => (Math.pow(1 + d / 100, 252) - 1) * 100;
+const r2Inv = n => Math.round(n * 100 + 1e-7) / 100;
+function diasUteisInv(a, b) { let n = 0; for (let t = Date.parse(a + 'T00:00:00Z'), t1 = Date.parse(b + 'T00:00:00Z'); t < t1; t += 864e5) { const w = new Date(t).getUTCDay(); if (w !== 0 && w !== 6) n++; } return n; }
+const diaSeguinteInv = iso => new Date(Date.parse(iso + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
+const diasNoMesInv = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+const proxMesInv = m => { const y = +m.slice(0, 4), mm = +m.slice(5, 7); return mm === 12 ? `${y + 1}-01` : `${y}-${String(mm + 1).padStart(2, '0')}`; };
+function calcRFInv(a, idx, p, hoje) {
+  const isento = ['lci_lca', 'cri_cra', 'poupanca'].includes(a.tipo), soBruto = ['previdencia', 'fundo', 'conta_dolar'].includes(a.tipo);
+  const prazoDias = a.aplicadoEm && a.vencimento ? diasEntreInv(a.aplicadoEm, a.vencimento) : null;
+  const base = { ...estimarInv(a, p), valorHoje: null, ate: null, indiceHoje: null, fonte: null };
+  const fim = a.vencimento && a.vencimento < hoje ? a.vencimento : hoje;
+  const fechar = (valorHoje, taxaAno, brutoVenc, extra) => {
+    const bruto = brutoVenc == null ? null : arredInv(brutoVenc);
+    const ir = bruto == null || isento || soBruto || prazoDias == null ? null : aliquotaIRInv(prazoDias);
+    const liquido = bruto == null || soBruto ? null : arredInv(bruto - (ir && a.aplicado != null ? Math.max(0, bruto - a.aplicado) * ir / 100 : 0));
+    return { taxaAnual: taxaAno == null ? null : r2Inv(taxaAno), prazoDias, bruto, ir, liquido, isento, soBruto, valorHoje: arredInv(valorHoje), ...extra };
+  };
+  if (a.aplicado == null || !a.aplicadoEm) return base;
+  if (a.rentabilidade === 'pos' && a.percentual != null) {
+    const serie = a.indexador === 'SELIC' ? idx?.selic : idx?.cdi;
+    if (!serie || !serie.datas.length) return base;
+    let f = 1, ate = null; const periodos = [];
+    for (let i = 0; i < serie.datas.length; i++) {
+      const d = serie.datas[i]; if (d < a.aplicadoEm || d >= fim) continue;
+      const t = serie.taxas[i]; f *= 1 + (t / 100) * (a.percentual / 100); ate = d;
+      const ult = periodos.at(-1), anual = r2Inv(anualDoDiaInv(t));
+      if (ult && ult.indice === anual) { ult.ate = d; ult.du++; } else periodos.push({ de: d, ate: d, indice: anual, du: 1 });
+    }
+    const valorHoje = a.aplicado * f, prem = p.cdi != null && a.indexador !== 'SELIC';
+    const indiceHoje = prem ? p.cdi : anualDoDiaInv(serie.taxas.at(-1));
+    const dia = Math.pow(1 + indiceHoje / 100, 1 / 252) - 1, taxaAno = (Math.pow(1 + dia * a.percentual / 100, 252) - 1) * 100;
+    let bruto = null;
+    if (a.vencimento) { const desde = ate ? diaSeguinteInv(ate) : a.aplicadoEm; bruto = valorHoje * Math.pow(1 + dia * a.percentual / 100, a.vencimento > desde ? diasUteisInv(desde, a.vencimento) : 0); }
+    return fechar(valorHoje, taxaAno, bruto, { ate, indiceHoje: r2Inv(indiceHoje), fonte: prem ? 'premissa' : 'banco_central', periodos });
+  }
+  if (a.rentabilidade === 'hibrido' && a.taxa != null) {
+    const s = idx?.ipca; if (!s || !s.meses.length) return base;
+    let fI = 1, m = a.aplicadoEm.slice(0, 7); const ultimo = s.taxas.at(-1);
+    while (m <= fim.slice(0, 7)) {
+      const ini = m === a.aplicadoEm.slice(0, 7) ? a.aplicadoEm : `${m}-01`, fimMes = m === fim.slice(0, 7) ? fim : `${proxMesInv(m)}-01`;
+      const frac = diasEntreInv(ini, fimMes) / diasNoMesInv(m), k = s.meses.indexOf(m);
+      if (frac > 0) fI *= Math.pow(1 + (k >= 0 ? s.taxas[k] : ultimo) / 100, frac);
+      m = proxMesInv(m);
+    }
+    const valorHoje = a.aplicado * fI * Math.pow(1 + a.taxa / 100, diasEntreInv(a.aplicadoEm, fim) / 365);
+    const ult12 = s.taxas.slice(-12).reduce((x, t) => x * (1 + t / 100), 1), indiceHoje = p.ipca != null ? p.ipca : (ult12 - 1) * 100;
+    const taxaAno = ((1 + indiceHoje / 100) * (1 + a.taxa / 100) - 1) * 100;
+    const bruto = a.vencimento ? valorHoje * Math.pow(1 + taxaAno / 100, Math.max(0, diasEntreInv(fim, a.vencimento)) / 365) : null;
+    return fechar(valorHoje, taxaAno, bruto, { ate: s.meses.at(-1), indiceHoje: r2Inv(indiceHoje), fonte: p.ipca != null ? 'premissa' : 'banco_central', ipcaAcumulado: r2Inv((fI - 1) * 100) });
+  }
+  if (a.rentabilidade === 'pre' && a.taxa != null) return { ...base, valorHoje: arredInv(a.aplicado * Math.pow(1 + a.taxa / 100, Math.max(0, diasEntreInv(a.aplicadoEm, fim)) / 365)) };
+  return base;
+}
+/** Índices do Banco Central na tela: busca uma vez por sessão (o servidor guarda em cache). */
+function carregarIndicesInv() {
+  if (E.indices || E.indicesCarregando) return;
+  E.indicesCarregando = true;
+  api('GET', '/api/app/indices').then(r => { E.indices = r; }).catch(() => { E.indices = { ok: false }; })
+    .finally(() => { E.indicesCarregando = false; if (E.aba === 'investimentos') desenharConteudo(); });
+}
+const calcInv = (a, I) => calcRFInv(a, E.indices?.ok ? E.indices : null, I.premissas || {}, hojeISO());
 function textoRentInv(a) {
   const f = n => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
   if (a.rentabilidade === 'pre' && a.taxa != null) return `${f(a.taxa)}% ao ano`;
@@ -3137,8 +3203,9 @@ function resumoInv(I) {
     return { moeda: a.moeda, total, investido, resultado, pct: resultado != null && investido ? Math.round(resultado / investido * 1000) / 10 : null, emReais: emReais(total, a.moeda) };
   });
   const rf = I.rf.map(a => {
-    const total = a.valorHoje ?? a.aplicado ?? null;
-    const resultado = a.valorHoje != null && a.aplicado != null ? arredInv(a.valorHoje - a.aplicado) : null;
+    const atual = a.valorHoje ?? calcInv(a, I).valorHoje ?? null;   // digitado > calculado com os índices > aplicado
+    const total = atual ?? a.aplicado ?? null;
+    const resultado = atual != null && a.aplicado != null ? arredInv(atual - a.aplicado) : null;
     if (a.moeda && a.moeda !== 'BRL' && !taxaInvDe(I, a.moeda) && total != null) semCotacao = true;
     return { moeda: a.moeda, total, investido: a.aplicado, resultado, pct: resultado != null && a.aplicado ? Math.round(resultado / a.aplicado * 1000) / 10 : null, emReais: emReais(total, a.moeda) };
   });
@@ -3161,6 +3228,7 @@ const moedaTag = m => `<span class="inv-moe ${m && m !== 'BRL' ? 'us' : ''}">${s
 const totalCel = (l, m) => l.total == null ? '<span class="fraco">—</span>' : m && m !== 'BRL' ? `${moedaFmt(l.total, m)}<small class="inv-lp">${l.emReais != null ? brl(l.emReais) : 'sem cotação'}</small>` : brl(l.total);
 
 function abaInvestimentos() {
+  carregarIndicesInv();
   const I = invDe(), R = resumoInv(I), aba = E.invAba || 'rv';
   const nItens = I.rv.length + I.rf.length;
   const linha = (lista, id, tds) => `<tr class="inv-lin" data-acao="inv-editar" data-lista="${lista}" data-id="${esc(id)}" tabindex="0" title="Editar">${tds}<td class="inv-acoes"><button class="inv-ac" data-acao="inv-editar" data-lista="${lista}" data-id="${esc(id)}" title="Editar" aria-label="Editar"><i class="ti ti-pencil"></i><span>Editar</span></button><button class="inv-ac inv-ac-x" data-acao="inv-pedir-excluir" data-lista="${lista}" data-id="${esc(id)}" title="Excluir" aria-label="Excluir"><i class="ti ti-trash"></i><span>Excluir</span></button></td></tr>`;
@@ -3187,12 +3255,17 @@ function abaInvestimentos() {
         <td>${q.noPreco === true ? '<span class="inv-st ok">Chegou no preço</span>' : q.noPreco === false ? `<span class="inv-st">Falta cair ${pctFmt(q.faltaCairPct)}</span>` : '<span class="inv-st">Sem preço atual</span>'}</td>`); }).join('')}
     </tbody></table></div><p class="inv-nota">Abra a linha e use "Comprou" para levar o ativo para a Carteira atual, com a quantidade e o preço pago.</p>`
       : vazio('Nenhum ativo na lista de desejos do cliente.', 'rvQuer', 'Adicionar ativo')}</div>`;
-  const P = I.premissas, rfE = I.rf.map(a => estimarInv(a, P));
+  const P = I.premissas, rfE = I.rf.map(a => calcInv(a, I)), IX = E.indices?.ok ? E.indices : null;
+  const cdiHoje = IX?.cdi?.taxas?.length ? r2Inv(anualDoDiaInv(IX.cdi.taxas.at(-1))) : null, selicHoje = IX?.selic?.taxas?.length ? r2Inv(anualDoDiaInv(IX.selic.taxas.at(-1))) : null;
+  const ipca12 = IX?.ipca?.taxas?.length ? r2Inv((IX.ipca.taxas.slice(-12).reduce((x, t) => x * (1 + t / 100), 1) - 1) * 100) : null;
+  const pctBR = n => n == null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   const pctTxt = n => n == null ? '' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  const premissas = `<div class="card inv-card"><div class="inv-ch"><div><h3>Premissas da projeção</h3><small class="suave">Você digita. Usadas só para estimar quanto o pós-fixado e o híbrido vão valer no vencimento</small></div></div>
-    <div class="inv-prem"><div><label class="rot" for="invCdi">CDI ao ano</label><div class="inv-pct"><input id="invCdi" type="text" inputmode="decimal" placeholder="0,00" value="${pctTxt(P.cdi)}"><span>%</span></div></div>
-      <div><label class="rot" for="invIpca">IPCA ao ano</label><div class="inv-pct"><input id="invIpca" type="text" inputmode="decimal" placeholder="0,00" value="${pctTxt(P.ipca)}"><span>%</span></div></div>
-      <button class="btn" data-acao="inv-premissas">Salvar</button><span class="fraco" style="font-size:12px">${P.em ? 'Atualizadas em ' + dataBRInv(P.em) : 'Ainda não informadas'}</span></div></div>`;
+  const premissas = `<div class="card inv-card"><div class="inv-ch"><div><h3>Índices de hoje</h3><small class="suave">${IX ? `Do Banco Central${IX.cdi?.datas?.length ? ', CDI até ' + dataBRInv(IX.cdi.datas.at(-1)) : ''}. No pós-fixado fica fixo só o "% do CDI"; o CDI de cada dia entra sozinho na conta` : E.indicesCarregando || !E.indices ? 'Buscando CDI, Selic e IPCA no Banco Central…' : 'Não consegui falar com o Banco Central agora: as contas usam os valores digitados abaixo'}</small></div></div>
+    ${IX ? `<div class="inv-idx"><span>CDI <b>${pctBR(cdiHoje)}</b> ao ano</span><span>Selic <b>${pctBR(selicHoje)}</b> ao ano</span><span>IPCA <b>${pctBR(ipca12)}</b> em 12 meses${IX.ipca?.meses?.length ? ` (até ${mesAnoInv(IX.ipca.meses.at(-1))})` : ''}</span></div>` : ''}
+    <details class="inv-prem-d" ${!IX || P.cdi != null || P.ipca != null ? 'open' : ''}><summary>${IX ? 'Projetar o vencimento com outro CDI ou IPCA (opcional)' : 'CDI e IPCA para estimar'}</summary>
+    <div class="inv-prem"><div><label class="rot" for="invCdi">CDI ao ano</label><div class="inv-pct"><input id="invCdi" type="text" inputmode="decimal" placeholder="${cdiHoje != null ? pctTxt(cdiHoje) : '0,00'}" value="${pctTxt(P.cdi)}"><span>%</span></div></div>
+      <div><label class="rot" for="invIpca">IPCA ao ano</label><div class="inv-pct"><input id="invIpca" type="text" inputmode="decimal" placeholder="${ipca12 != null ? pctTxt(ipca12) : '0,00'}" value="${pctTxt(P.ipca)}"><span>%</span></div></div>
+      <button class="btn" data-acao="inv-premissas">Salvar</button><span class="fraco" style="font-size:12px">${P.cdi != null || P.ipca != null ? (IX ? 'Usado só para projetar o vencimento; o que já rendeu usa o índice real. Apague para voltar ao do Banco Central.' : P.em ? 'Atualizadas em ' + dataBRInv(P.em) : '') : IX ? 'Em branco: usa o índice de hoje do Banco Central' : 'Ainda não informados'}</span></div></details></div>`;
   const tiposRF = ['pre', 'pos', 'hibrido', 'sem'].map(tp => { const idx = I.rf.map((a, i) => i).filter(i => (I.rf[i].rentabilidade || 'sem') === tp); const total = arredInv(idx.reduce((t, i) => t + (R.rf[i].emReais || 0), 0)); return { tp, idx, total, pct: R.totalRF > 0 ? Math.round(total / R.totalRF * 1000) / 10 : 0 }; }).filter(x => x.idx.length);
   const corRF = { pre: 'var(--rf-pre)', pos: 'var(--rf-pos)', hibrido: 'var(--rf-hib)', sem: 'var(--borda)' };
   const divisao = I.rf.length ? `<div class="card inv-card"><div class="inv-ch"><div><h3>Como está dividida a renda fixa</h3><small class="suave">${brl(R.totalRF)} em ${I.rf.length} ${I.rf.length === 1 ? 'aplicação' : 'aplicações'}</small></div></div>
@@ -3203,22 +3276,22 @@ function abaInvestimentos() {
   const linhaRF = i => { const a = I.rf[i], l = R.rf[i], e = rfE[i];
     return linha('rf', a.id, `<td><b class="inv-tk">${esc(a.nome)}</b><small class="inv-sub">${[INV_TIPOS_RF[a.tipo] || '', esc(a.instituicao || ''), a.moeda && a.moeda !== 'BRL' ? 'em ' + (MOEDAS_RENDA.find(x => x[0] === a.moeda)?.[2] || a.moeda).toLowerCase() : ''].filter(Boolean).join(' · ')}</small></td>
       <td>${textoRentInv(a) ? `<span class="rf-tag ${a.rentabilidade || 'sem'}">${esc(textoRentInv(a))}</span>` : '<span class="fraco">—</span>'}${a.rentabilidade && a.rentabilidade !== 'pre' && e.taxaAnual != null ? `<small class="inv-sub">≈ ${e.taxaAnual.toLocaleString('pt-BR')}% a.a.</small>` : ''}</td>
-      <td class="num">${moedaFmt(a.aplicado, a.moeda)}${a.aplicadoEm ? `<small class="inv-sub">em ${dataBRInv(a.aplicadoEm)}</small>` : ''}</td><td class="num">${totalCel({ ...l, total: a.valorHoje ?? l.total }, a.moeda)}${l.resultado != null ? `<small class="inv-sub">${resultadoInv(l, a.moeda)}</small>` : ''}</td>
+      <td class="num">${moedaFmt(a.aplicado, a.moeda)}${a.aplicadoEm ? `<small class="inv-sub">em ${dataBRInv(a.aplicadoEm)}</small>` : ''}</td><td class="num">${totalCel(l, a.moeda)}${l.resultado != null ? `<small class="inv-sub">${resultadoInv(l, a.moeda)}</small>` : ''}${a.valorHoje == null && e.valorHoje != null && a.rentabilidade !== 'pre' ? `<small class="inv-sub" title="Calculado com o índice real do Banco Central">${a.rentabilidade === 'pos' ? `pelo ${a.indexador === 'SELIC' ? 'Selic' : 'CDI'} até ${dataBRInv(e.ate)}` : `IPCA acumulado ${pctBR(e.ipcaAcumulado)}`}</small>` : a.valorHoje != null ? '<small class="inv-sub">digitado</small>' : ''}</td>
       <td>${a.vencimento ? dataBRInv(a.vencimento) : '—'}<small class="inv-sub">${[a.vencimento ? faltaInv(a.vencimento) : '', /diári/i.test(a.liquidez || '') ? 'liquidez diária' : esc(a.liquidez || '')].filter(Boolean).join(' · ')}</small></td>
       <td class="num">${(e.liquido ?? e.bruto) != null ? `<b>${moedaFmt(e.liquido ?? e.bruto, a.moeda)}</b><small class="inv-sub">${e.isento ? 'isenta de IR' : e.soBruto ? 'bruto (IR próprio)' : `bruto ${moedaFmt(e.bruto, a.moeda)} · IR ${String(e.ir).replace('.', ',')}%`}</small>`
-        : `<span class="fraco">${!a.rentabilidade ? '—' : a.rentabilidade === 'pos' && P.cdi == null ? 'informe o CDI' : a.rentabilidade === 'hibrido' && P.ipca == null ? 'informe o IPCA' : 'faltam datas'}</span>`}</td>`); };
+        : `<span class="fraco">${!a.rentabilidade ? '—' : a.rentabilidade === 'pos' && P.cdi == null && !IX ? 'sem CDI' : a.rentabilidade === 'hibrido' && P.ipca == null && !IX ? 'sem IPCA' : 'faltam datas'}</span>`}</td>`); };
   const cardRF = `<div class="card inv-card"><div class="inv-ch"><div><h3>Aplicações atuais</h3><small class="suave">Separadas por tipo de rentabilidade</small></div>${I.rf.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rf"><i class="ti ti-plus"></i> Adicionar aplicação</button>' : ''}</div>
     ${I.rf.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Rentabilidade</th><th class="num">Aplicado</th><th class="num">Valor hoje</th><th>Retirar em</th><th class="num">No vencimento*</th><th></th></tr></thead><tbody>
       ${tiposRF.map(x => `<tr class="inv-grp"><td colspan="7">${x.tp === 'sem' ? 'Sem tipo de rentabilidade' : RENT_TXT[x.tp]} · ${RENT_SUB[x.tp]}</td></tr>${x.idx.map(linhaRF).join('')}`).join('')}
       <tr class="inv-tot"><td colspan="2">Total renda fixa</td><td class="num">${(() => { const ap = I.rf.filter(a => a.aplicado != null && !!taxaInvDe(I, a.moeda)); return ap.length ? brl(arredInv(ap.reduce((t, a) => t + (a.moeda && a.moeda !== 'BRL' ? arredInv(a.aplicado * taxaInvDe(I, a.moeda)) : a.aplicado), 0))) : ''; })()}</td><td class="num">${brl(R.totalRF)}</td><td></td><td class="num">${totVenc != null ? brl(totVenc) : ''}</td><td></td></tr>
-    </tbody></table></div><p class="inv-nota">* Estimativa ${somaVenc.some(x => x.e.liquido != null) ? 'líquida de IR' : ''}, se ficar até o vencimento. Pré-fixado usa a taxa combinada; pós-fixado usa o CDI das premissas; híbrido usa o IPCA das premissas + a taxa. IR pela tabela regressiva (22,5% até 6 meses → 15% acima de 2 anos); LCI/LCA, CRI/CRA e poupança são isentas; previdência, fundos e conta em dólar mostram o valor bruto. Sem "valor hoje", conta o valor aplicado.</p>`
+    </tbody></table></div><p class="inv-nota">* Estimativa ${somaVenc.some(x => x.e.liquido != null) ? 'líquida de IR' : ''}, se ficar até o vencimento. Pré-fixado usa a taxa combinada. Pós-fixado: o valor de hoje soma o CDI (ou a Selic) real de cada dia útil desde a aplicação, e o vencimento é projetado com o CDI de hoje. Se o CDI mudar, a projeção muda junto. Híbrido: IPCA real de cada mês + a taxa, e o vencimento é projetado com o IPCA de 12 meses. IR pela tabela regressiva (22,5% até 6 meses → 15% acima de 2 anos); LCI/LCA, CRI/CRA e poupança são isentas; previdência, fundos e conta em dólar mostram o valor bruto. O "valor hoje" digitado (do extrato do banco) tem prioridade sobre o calculado.</p>`
       : vazio('Nenhuma aplicação cadastrada.', 'rf', 'Adicionar aplicação')}</div>`;
   const cardRFQ = `<div class="card inv-card"><div class="inv-ch"><div><h3>Quer aplicar</h3><small class="suave">Aplicações que o cliente pretende fazer</small></div>${I.rfQuer.length ? '<button class="btn primario" data-acao="inv-novo" data-lista="rfQuer"><i class="ti ti-plus"></i> Adicionar</button>' : ''}</div>
     ${I.rfQuer.length ? `<div class="inv-rolar"><table class="dm-t inv-t"><thead><tr><th>Aplicação</th><th>Moeda</th><th class="num">Valor</th><th>Como</th><th>A partir de</th><th>Para quê</th><th></th></tr></thead><tbody>
       ${I.rfQuer.map(p => linha('rfQuer', p.id, `<td><b class="inv-tk">${esc(p.nome)}</b></td><td>${moedaTag(p.moeda)}</td><td class="num">${moedaFmt(p.valor, p.moeda)}</td><td>${p.frequencia === 'mensal' ? 'Todo mês' : 'Uma vez'}</td><td>${mesAnoInv(p.inicio)}</td><td>${esc(p.para || '—')}</td>`)).join('')}
     </tbody></table></div>` : vazio('Nenhuma aplicação planejada.', 'rfQuer', 'Adicionar')}</div>`;
   const nQuer = I.rvQuer.length, noPreco = R.rvQuer.filter(q => q.noPreco).length;
-  return `<div class="cab-pagina"><div><h1>Investimentos</h1><p class="suave" style="margin:4px 0 0">Tudo digitado pela consultora. Preços e cotações são os que você colocar${I.atualizadoEm ? ` · última alteração em ${I.atualizadoEm.split('-').reverse().join('/')}` : ''}.</p></div></div>
+  return `<div class="cab-pagina"><div><h1>Investimentos</h1><p class="suave" style="margin:4px 0 0">Preços e cotações são os que você colocar; CDI, Selic e IPCA da renda fixa vêm do Banco Central${I.atualizadoEm ? ` · última alteração em ${I.atualizadoEm.split('-').reverse().join('/')}` : ''}.</p></div></div>
     ${R.semCotacao ? `<div class="alerta" style="margin-bottom:12px"><i class="ti ti-alert-triangle"></i><span>Há investimentos em moeda sem cotação: eles ficam fora do total em reais até você informar a cotação em "Alterar cotações".</span></div>` : ''}
     <div class="inv-res">
       <div class="card inv-k"><small>Patrimônio investido hoje</small><b class="num">${brl(R.total)}</b>
@@ -3268,7 +3341,7 @@ function modalInvestimento(lista, id, base) {
       + `<div style="grid-column:1/-1">${txt('nome', 'Nome', '(ex: CDB Banco Inter)')}</div>` + sel('tipo', 'Tipo', INV_TIPOS_RF) + txt('instituicao', 'Instituição', '(opcional)', 60)
       + `<div data-rent="pre hibrido">${num('taxa', '', '', 4).replace(/^<div>|<\/div>$/g, '')}</div>`
       + `<div data-rent="pos">${`<label class="rot" for="inv_indexador">Indexador</label><select id="inv_indexador" data-inv="indexador"><option value="CDI" ${d.indexador !== 'SELIC' ? 'selected' : ''}>CDI</option><option value="SELIC" ${d.indexador === 'SELIC' ? 'selected' : ''}>Selic</option></select>`}</div>`
-      + `<div data-rent="pos">${num('percentual', 'Percentual do indexador', '(ex.: 110)', 2).replace(/^<div>|<\/div>$/g, '')}</div>`
+      + `<div data-rent="pos">${num('percentual', 'Rende quantos % do índice', '(ex.: 110, fica fixo)', 2).replace(/^<div>|<\/div>$/g, '')}</div>`
       + num('aplicado', 'Valor aplicado')
       + campo('aplicadoEm', 'Aplicado em', '', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.aplicadoEm ? dataBRInv(d.aplicadoEm) : ''}"`)
       + campo('vencimento', 'Pode retirar em', '(vencimento)', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.vencimento ? dataBRInv(d.vencimento) : ''}"`)
@@ -3341,12 +3414,17 @@ function previaInv() {
     const c = arredInv(o.quantidade * (o.precoAtual ?? o.precoAlvo));
     h = `Vai custar: <b>${moedaFmt(c, o.moeda)}</b>${emR(c)}${o.precoAtual != null && o.precoAlvo != null ? (o.precoAtual <= o.precoAlvo ? ' · <span class="inv-up">chegou no preço</span>' : ` · falta cair ${pctFmt(Math.round((o.precoAtual - o.precoAlvo) / o.precoAtual * 1000) / 10)}`) : ''}`;
   } else if (lista === 'rf') {
-    const e = estimarInv(o, I.premissas), P = I.premissas, partes = [];
+    const e = calcInv(o, I), P = I.premissas, partes = [], ix = o.indexador === 'SELIC' ? 'Selic' : 'CDI';
     if (e.prazoDias != null && e.prazoDias > 0) { const a = Math.floor(e.prazoDias / 365), mm = Math.round((e.prazoDias % 365) / 30.4); partes.push(`Prazo: <b>${[a ? a + (a === 1 ? ' ano' : ' anos') : '', mm ? mm + (mm === 1 ? ' mês' : ' meses') : ''].filter(Boolean).join(' e ') || e.prazoDias + ' dias'}</b>`); }
-    if (o.rentabilidade === 'pos') partes.push(P.cdi != null ? (e.taxaAnual != null ? `Com CDI de ${pctFmt(P.cdi)}: rende <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>` : '') : 'Informe o CDI nas premissas para estimar');
-    if (o.rentabilidade === 'hibrido') partes.push(P.ipca != null ? (e.taxaAnual != null ? `Com IPCA de ${pctFmt(P.ipca)}: rende <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>${o.taxa != null ? ` (${pctFmt(o.taxa)} acima da inflação)` : ''}` : '') : 'Informe o IPCA nas premissas para estimar');
-    if (e.bruto != null) partes.push(`No vencimento: <b>${moedaFmt(e.bruto, o.moeda)}</b> bruto${e.liquido != null && !e.isento ? ` · <b>${moedaFmt(e.liquido, o.moeda)}</b> líquido (IR ${String(e.ir).replace('.', ',')}%)` : e.isento ? ' (isenta de IR)' : ''}`);
+    if (o.rentabilidade === 'pos') partes.push(e.indiceHoje != null
+      ? (e.taxaAnual != null ? `${ix} ${e.fonte === 'premissa' ? 'digitado' : 'de hoje'}: ${pctFmt(e.indiceHoje)} ao ano → ${pctFmt(o.percentual)} dele = <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>` : '')
+      : P.cdi != null ? (e.taxaAnual != null ? `Com CDI de ${pctFmt(P.cdi)}: rende <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>` : '') : E.indices?.ok ? `O ${ix} vem do Banco Central: preencha o valor e a data da aplicação` : 'Sem conexão com o Banco Central: informe o CDI nas premissas para estimar');
+    if (e.valorHoje != null && o.rentabilidade !== 'pre') partes.push(`Vale hoje: <b>${moedaFmt(e.valorHoje, o.moeda)}</b>${o.aplicado ? ` (+ ${moedaFmt(arredInv(e.valorHoje - o.aplicado), o.moeda)})` : ''}${e.ate && o.rentabilidade === 'pos' ? `, com o ${ix} real até ${dataBRInv(e.ate)}` : e.ipcaAcumulado != null ? `, com IPCA acumulado de ${pctFmt(e.ipcaAcumulado)}` : ''}`);
+    if (o.rentabilidade === 'hibrido' && e.indiceHoje != null && P.ipca == null) partes.push(e.taxaAnual != null ? `IPCA de 12 meses: ${pctFmt(e.indiceHoje)} → rende <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>` : '');
+    else if (o.rentabilidade === 'hibrido') partes.push(P.ipca != null ? (e.taxaAnual != null ? `Com IPCA de ${pctFmt(P.ipca)}: rende <b>${e.taxaAnual.toLocaleString('pt-BR')}% ao ano</b>${o.taxa != null ? ` (${pctFmt(o.taxa)} acima da inflação)` : ''}` : '') : 'Informe o IPCA nas premissas para estimar');
+    if (e.bruto != null) partes.push(`No vencimento${e.indiceHoje != null && o.rentabilidade === 'pos' ? `, se o ${ix} ficar em ${pctFmt(e.indiceHoje)}` : ''}: <b>${moedaFmt(e.bruto, o.moeda)}</b> bruto${e.liquido != null && !e.isento ? ` · <b>${moedaFmt(e.liquido, o.moeda)}</b> líquido (IR ${String(e.ir).replace('.', ',')}%)` : e.isento ? ' (isenta de IR)' : ''}`);
     h = partes.filter(Boolean).join('. ') + (partes.filter(Boolean).length ? '.' : '');
+    if (o.rentabilidade === 'pos' && e.periodos?.length) h += `<details class="inv-per"><summary>Como o ${ix} variou desde a aplicação</summary><table><tr><th>Período</th><th>${ix} ao ano</th><th class="num">Dias úteis</th></tr>${e.periodos.map(x => `<tr><td>${dataBRInv(x.de)} a ${dataBRInv(x.ate)}</td><td>${pctFmt(x.indice)}</td><td class="num">${x.du}</td></tr>`).join('')}</table></details>`;
   }
   el.innerHTML = h; el.hidden = !h;
 }

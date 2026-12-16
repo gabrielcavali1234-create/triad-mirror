@@ -6,6 +6,7 @@
 //   POST /api/mirror/consolidar      (json: { extratos, faturas, exclusoes?, inclusoes? })
 //   POST /api/mirror/save-cost       (json: { jobId, extractionId })
 // ══════════════════════════════════════════════════════════════════════════
+import { iniciarIndices } from './modules/indices';
 import './env'; // precisa ser o primeiro import
 import fs from 'fs';
 import path from 'path';
@@ -58,7 +59,7 @@ app.get('/api/mirror/health', (_req, res) => {
         ok: true,
         servico: 'TRIAD Mirror',
         versao: '0.2.0',
-        atualizacao: '15/12/2026 · Extratos de bancos do exterior (outras moedas)',
+        atualizacao: '16/12/2026 · Renda fixa com CDI, Selic e IPCA do Banco Central',
         anthropicConfigurado: !!process.env.ANTHROPIC_API_KEY,
         supabaseConfigurado: !!supabaseAdmin,
         acessoProtegido: !!process.env.MIRROR_ACCESS_KEY,
@@ -270,4 +271,5 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
     res.status(err.status || 500).json({ error: 'Erro interno no servidor.', details: err.message });
 });
 
+if (process.env.MIRROR_SEM_INDICES !== '1') void iniciarIndices();   // CDI/Selic/IPCA do Banco Central (renda fixa)
 app.listen(port, () => console.log(`✅ TRIAD Mirror rodando na porta ${port}`));

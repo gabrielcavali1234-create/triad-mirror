@@ -9,6 +9,7 @@
 import { nomeDoBanco } from './bancos';
 import { situacaoDivida } from './dividas';
 import { resumirInvestimentos, normalizarInvestimentos, textoRentabilidade, Moeda } from './investimentos';
+import { indicesEmCache } from './indices';
 import { resumirJornada, sistemaDaFicha, ResumoJornada } from './jornada';
 import { Lancamento, somarMeses } from './consolidacao';
 import { BasePlano, PlanoConfig, simular } from './plano';
@@ -144,7 +145,7 @@ export interface InvestimentosApp {
 
 /** O que vai para o app: a carteira com os totais já calculados (mesma conta da tela da consultora). */
 export function investimentosDoApp(bruto: any): InvestimentosApp | null {
-    const I = normalizarInvestimentos(bruto), R = resumirInvestimentos(I);
+    const I = normalizarInvestimentos(bruto), R = resumirInvestimentos(I, indicesEmCache());
     if (R.vazio) return null;
     return {
         atualizadoEm: I.atualizadoEm, cotacaoDolar: I.cotacaoDolar, cotacaoEm: I.cotacaoEm, semCotacao: R.semCotacao,
