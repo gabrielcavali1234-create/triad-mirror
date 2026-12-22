@@ -59,7 +59,7 @@ app.get('/api/mirror/health', (_req, res) => {
         ok: true,
         servico: 'TRIAD Mirror',
         versao: '0.2.0',
-        atualizacao: '16/12/2026 · Renda fixa com CDI, Selic e IPCA do Banco Central',
+        atualizacao: '22/12/2026 · App do cliente: investimentos, futuro e objetivos',
         anthropicConfigurado: !!process.env.ANTHROPIC_API_KEY,
         supabaseConfigurado: !!supabaseAdmin,
         acessoProtegido: !!process.env.MIRROR_ACCESS_KEY,

@@ -19,6 +19,7 @@ export type Moeda = typeof MOEDAS[number];
 export interface AtivoRV {
     id: string; codigo: string; nome: string; tipo: typeof TIPOS_RV[number]; moeda: Moeda; corretora: string;
     quantidade: number | null; precoMedio: number | null; precoAtual: number | null; dataCompra: string | null;
+    objetivo?: string | null;                           // para qual objetivo da ficha (tipo: reserva, casa, aposentadoria…)
 }
 export interface DesejoRV {
     id: string; codigo: string; nome: string; tipo: typeof TIPOS_RV[number]; moeda: Moeda;
@@ -37,6 +38,7 @@ export interface AplicacaoRF {
     vencimento: string | null;                          // YYYY-MM-DD ("pode retirar em")
     vence: string | null;                               // YYYY-MM (derivado do vencimento; aplicações antigas)
     aplicado: number | null; valorHoje: number | null; liquidez: string;
+    objetivo?: string | null;                           // para qual objetivo da ficha (tipo: reserva, casa, aposentadoria…)
 }
 export interface Premissas { cdi: number | null; ipca: number | null; em: string | null }   // % ao ano, digitadas
 export interface PlanoRF {
@@ -92,7 +94,7 @@ export function normalizarInvestimentos(v: any): Investimentos {
         if (!codigo && !nome) return [];
         return [{ id: idOk(a?.id, 'rv', i), codigo, nome, tipo: umDe(TIPOS_RV, a?.tipo, 'acao'), moeda: umDe(MOEDAS, a?.moeda, 'BRL'),
             corretora: texto(a?.corretora, 60), quantidade: numero(a?.quantidade, 8), precoMedio: numero(a?.precoMedio, 4),
-            precoAtual: numero(a?.precoAtual, 4), dataCompra: dataOk(a?.dataCompra) }];
+            precoAtual: numero(a?.precoAtual, 4), dataCompra: dataOk(a?.dataCompra), objetivo: /^[a-z_]{2,20}$/.test(String(a?.objetivo || '')) ? String(a.objetivo) : null }];
     }).slice(0, 200);
     const rvQuer: DesejoRV[] = lista(v.rvQuer).flatMap((a: any, i: number) => {
         const codigo = texto(a?.codigo, 20).toUpperCase(), nome = texto(a?.nome, 80);
@@ -105,7 +107,7 @@ export function normalizarInvestimentos(v: any): Investimentos {
         if (!nome) return [];
         return [{ id: idOk(a?.id, 'rf', i), nome, tipo: umDe(TIPOS_RF, a?.tipo, 'outro'), moeda: umDe(MOEDAS, a?.moeda, 'BRL'),
             instituicao: texto(a?.instituicao, 60), rende: texto(a?.rende, 60), aplicado: numero(a?.aplicado), valorHoje: numero(a?.valorHoje),
-            liquidez: texto(a?.liquidez, 60), ...rentabilidadeDe(a) }];
+            liquidez: texto(a?.liquidez, 60), ...rentabilidadeDe(a), objetivo: /^[a-z_]{2,20}$/.test(String(a?.objetivo || '')) ? String(a.objetivo) : null }];
     }).slice(0, 200);
     const rfQuer: PlanoRF[] = lista(v.rfQuer).flatMap((a: any, i: number) => {
         const nome = texto(a?.nome, 80);

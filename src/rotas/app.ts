@@ -178,26 +178,49 @@ router.get('/api/app/clientes/:id/app', rota(async (req, res) => {
 }));
 
 /** Tira a foto da análise atual e publica (cria o link na primeira vez). */
-router.post('/api/app/clientes/:id/app/publicar', rota(async (req, res) => {
-    if (!repo) return semRepo(res);
-    const c = UUID.test(pid(req)) ? await repo.obterCliente(pid(req)) : null;
-    if (!c) return res.status(404).json({ error: 'Cliente não encontrado.' });
-    const analise = await repo.analiseAtual(c.id, req.usuario!);
+/** Monta e guarda a foto do app do cliente (a mesma conta do botão "Publicar"). Sem documento, devolve null. */
+async function publicarApp(c: Cliente, usuario: any, whatsapp: string | null, consultora?: string | null, manterAtivo = false) {
+    const analise = await repo!.analiseAtual(c.id, usuario);
     const { docs, entrada, apuracao } = await montarApuracao(analise.id);
-    if (!docs.length) return res.status(400).json({ error: 'Envie pelo menos um extrato ou fatura antes de publicar para o cliente.' });
+    if (!docs.length) return null;
     const { base, config } = planoDaAnalise(analise, apuracao, c);
     const foto = montarFoto({
-        cliente: c, consultora: req.usuario?.nome || analise.analista || null, base, plano: config,
+        cliente: c, consultora: consultora ?? usuario?.nome ?? analise.analista ?? null, base, plano: config,
         parcelamentos: (apuracao.resumo as any).parcelamentos,
         mesesAnalise: Array.from(new Set(apuracao.lancamentos.map(l => l.mesReferencia))),
         lancamentos: apuracao.lancamentos,
         anterior: c.app_snapshot || null,
-        whatsappConsultora: typeof req.body?.whatsapp === 'string' ? req.body.whatsapp : null,
+        whatsappConsultora: whatsapp,
         calendario: (() => { try { return montarCalendario({ lancamentos: apuracao.lancamentos, faturas: entrada.faturas, ficha: c.ficha }); } catch (e: any) { console.error('[calendario]', e?.message); return null; } })(),
         faturas: entrada.faturas
     });
-    const salvo = await repo.salvarApp(c.id, { app_token: c.app_token || novoToken(), app_ativo: true, app_snapshot: foto, app_publicado_em: foto.publicadoEm });
-    res.json(estadoApp(salvo!));
+    return repo!.salvarApp(c.id, { app_token: c.app_token || novoToken(), app_ativo: manterAtivo ? c.app_ativo !== false : true, app_snapshot: foto, app_publicado_em: foto.publicadoEm });
+}
+
+router.post('/api/app/clientes/:id/app/publicar', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const c = UUID.test(pid(req)) ? await repo.obterCliente(pid(req)) : null;
+    if (!c) return res.status(404).json({ error: 'Cliente não encontrado.' });
+    const salvo = await publicarApp(c, req.usuario, typeof req.body?.whatsapp === 'string' ? req.body.whatsapp : null);
+    if (!salvo) return res.status(400).json({ error: 'Envie pelo menos um extrato ou fatura antes de publicar para o cliente.' });
+    res.json(estadoApp(salvo));
+}));
+
+/** Atualiza de uma vez o app de todos os clientes que já têm app publicado (mesma consultora e WhatsApp de antes; quem estava desativado continua desativado). */
+router.post('/api/app/apps/republicar-todos', rota(async (req, res) => {
+    if (!repo) return semRepo(res);
+    const lista = await repo.listarClientes();
+    const feitos: string[] = [], falhas: { nome: string; erro: string }[] = [];
+    for (const r of lista) {
+        const c = await repo.obterCliente((r as any).id);
+        if (!c || !c.app_snapshot) continue;
+        try {
+            const ant: any = c.app_snapshot;
+            const salvo = await publicarApp(c, req.usuario, ant?.contato?.whatsapp || null, ant?.consultora ?? null, true);
+            if (salvo) feitos.push(c.nome); else falhas.push({ nome: c.nome, erro: 'sem documentos' });
+        } catch (e: any) { falhas.push({ nome: c.nome, erro: e?.message || String(e) }); }
+    }
+    res.json({ atualizados: feitos.length, feitos, falhas });
 }));
 
 /** Novo link: o antigo para de funcionar na hora. */

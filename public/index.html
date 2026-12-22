@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <script>
-const VERSAO_SISTEMA = '16/12/2026 · Renda fixa com CDI, Selic e IPCA do Banco Central';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
+const VERSAO_SISTEMA = '22/12/2026 · App do cliente: investimentos, futuro e objetivos';try{var t=localStorage.getItem('mirror.tema');if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>
 <title>DEES Company</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icone-dees-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icone-dees-192.png">
@@ -1361,6 +1361,7 @@ function desenharClientes() {
       <div><h1>Sua carteira</h1><div class="suave" style="margin-top:4px">${todas.length} cliente(s) · ${conta('em_revisao')} em revisão · ${conta('concluida')} concluída(s)</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <input type="search" id="bCli" aria-label="Buscar clientes" placeholder="Buscar por nome, CPF ou e-mail…" value="${esc(E.buscaClientes || '')}" style="width:260px">
+        <button class="btn" data-acao="republicar-todos" title="Refaz o app de todos os clientes que já têm app publicado, com os dados de hoje"><i class="ti ti-refresh"></i> Atualizar apps dos clientes</button>
         <button class="btn primario" data-acao="novo-cliente"><i class="ti ti-plus"></i> Novo cliente</button>
       </div>
     </div>
@@ -3329,11 +3330,15 @@ function modalInvestimento(lista, id, base) {
   const mes = (k, rot, ex) => campo(k, rot, ex, 'month', `value="${v(k)}"`);
   const sel = (k, rot, opcoes) => `<div><label class="rot" for="inv_${k}">${rot}</label><select id="inv_${k}" data-inv="${k}">${Object.entries(opcoes).map(([o, t]) => `<option value="${o}" ${d[k] === o ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
   const ehRV = lista === 'rv' || lista === 'rvQuer';
+  // dez/2026: a aplicação/ativo pode ser ligado a um objetivo da ficha (o app do cliente mostra o progresso)
+  const objsFicha = (E.cli?.cliente?.ficha?.objetivos || []).filter(o => o && o.tipo);
+  const NOMES_OBJ = Object.fromEntries(FC_OBJ.map(x => [x[0], x[1]]));
+  const selObj = (lista === 'rf' || lista === 'rv') ? `<div><label class="rot" for="inv_objetivo">Para qual objetivo <span class="fraco" style="font-weight:400">(opcional)</span></label><select id="inv_objetivo" data-inv="objetivo"><option value="">Nenhum</option>${[...new Set(['reserva', ...objsFicha.map(o => o.tipo)])].map(t => { const o = objsFicha.find(x => x.tipo === t); return `<option value="${t}" ${d.objetivo === t ? 'selected' : ''}>${esc(t === 'outro' && o?.descricao ? o.descricao : NOMES_OBJ[t] || t)}</option>`; }).join('')}</select></div>` : '';
   const titulo = { rv: 'ativo', rvQuer: 'ativo que quer comprar', rf: 'aplicação', rfQuer: 'aplicação planejada' }[lista];
   const campos = {
     rv: txt('codigo', 'Código', '(ex: ITUB4, AAPL)', 20) + txt('nome', 'Nome') + sel('tipo', 'Tipo', INV_TIPOS_RV) + txt('corretora', 'Corretora', '(opcional)', 60)
       + num('quantidade', 'Quantidade', '', 8) + num('precoMedio', 'Preço médio pago', '', 4) + num('precoAtual', 'Preço atual', '', 4)
-      + campo('dataCompra', 'Data da compra', '(opcional)', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.dataCompra ? d.dataCompra.split('-').reverse().join('/') : ''}"`),
+      + campo('dataCompra', 'Data da compra', '(opcional)', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.dataCompra ? d.dataCompra.split('-').reverse().join('/') : ''}"`) + selObj,
     rvQuer: txt('codigo', 'Código', '(ex: BBAS3)', 20) + txt('nome', 'Nome') + sel('tipo', 'Tipo', INV_TIPOS_RV) + num('quantidade', 'Quantidade pretendida', '', 8)
       + num('precoAlvo', 'Preço-alvo', '(quanto aceita pagar)', 4) + num('precoAtual', 'Preço atual', '(opcional)', 4) + mes('ate', 'Até quando', '(opcional)'),
     rf: `<div style="grid-column:1/-1"><span class="rot" style="display:block">Tipo de rentabilidade</span><div class="inv-seg inv-rent" id="invRent">${['pre', 'pos', 'hibrido'].map(r => `<button type="button" class="${(d.rentabilidade || 'pre') === r ? 'on' : ''}" data-acao="inv-rent" data-v="${r}">${RENT_TXT[r]}</button>`).join('')}</div>
@@ -3345,7 +3350,7 @@ function modalInvestimento(lista, id, base) {
       + num('aplicado', 'Valor aplicado')
       + campo('aplicadoEm', 'Aplicado em', '', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.aplicadoEm ? dataBRInv(d.aplicadoEm) : ''}"`)
       + campo('vencimento', 'Pode retirar em', '(vencimento)', 'text', `inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mascara="data" value="${d.vencimento ? dataBRInv(d.vencimento) : ''}"`)
-      + campo('liquidez', 'Liquidez', '', 'text', `maxlength="60" list="invLiq" placeholder="Diária, no vencimento…" value="${v('liquidez')}"`) + '<datalist id="invLiq"><option value="Diária"><option value="No vencimento"><option value="D+1"><option value="D+30"><option value="D+90"></datalist>'
+      + campo('liquidez', 'Liquidez', '', 'text', `maxlength="60" list="invLiq" placeholder="Diária, no vencimento…" value="${v('liquidez')}"`) + '<datalist id="invLiq"><option value="Diária"><option value="No vencimento"><option value="D+1"><option value="D+30"><option value="D+90"></datalist>' + selObj
       + num('valorHoje', 'Valor hoje', '(opcional)'),
     rfQuer: txt('nome', 'Aplicação', '(ex: Tesouro Selic)') + num('valor', 'Valor') + sel('frequencia', 'Como', { unica: 'Uma vez', mensal: 'Todo mês' }) + mes('inicio', 'A partir de', '(opcional)')
       + `<div style="grid-column:1/-1">${txt('para', 'Para quê', '(opcional)', 120)}</div>`
@@ -5260,6 +5265,14 @@ document.addEventListener('click', async ev => {
     case 'app-novo-link': if (confirm('Gerar um novo link? O link antigo para de funcionar na hora e você precisa mandar o novo para o cliente.')) await acaoApp('novo-link', null, 'Novo link gerado'); break;
     case 'app-ativo': await acaoApp('ativo', { ativo: !!el.dataset.ativo }, el.dataset.ativo ? 'Link ativado' : 'Link desativado'); break;
     case 'app-copiar': { const l = linkApp(); try { await navigator.clipboard.writeText(l); toast('Link copiado'); } catch { $('#appLink')?.select(); document.execCommand?.('copy'); toast('Link copiado'); } break; }
+    case 'republicar-todos': {
+      el.disabled = true; const txt = el.innerHTML; el.innerHTML = '<i class="ti ti-loader-2"></i> Atualizando os apps…';
+      try {
+        const r = await api('POST', '/api/app/apps/republicar-todos', {});
+        toast(`${r.atualizados} app(s) atualizado(s)${r.falhas.length ? ` · ${r.falhas.length} sem atualizar: ${r.falhas.map(f => f.nome + ' (' + f.erro + ')').join(', ')}` : ''}`, !!r.falhas.length);
+      } catch (e) { toast(e.message, true); }
+      el.disabled = false; el.innerHTML = txt; break;
+    }
     case 'filtro-carteira': E.filtroCarteira = el.dataset.f; desenharClientes(); break;
     case 'abrir-cliente': location.hash = '#/cliente/' + id + '/perfil'; break;
     case 'novo-cliente': location.hash = '#/cliente/novo'; break;

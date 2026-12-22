@@ -123,7 +123,13 @@ export interface FotoCliente {
     futuro: {
         taxaAno: number;
         horizontes: { rotulo: string; mes: string; comPlano: number; continuando: number }[];
-        metas: { titulo: string; valor: number; atual: number; prazo: string | null; previsao: string | null; moeda?: string; original?: number | null }[];
+        metas: { titulo: string; valor: number; atual: number; prazo: string | null; previsao: string | null; moeda?: string; original?: number | null;
+            /** dez/2026: o que já está guardado para ela (investimentos ligados ao objetivo) e quanto guardar por mês para chegar no prazo */
+            ligados?: string[]; porMes?: number | null; tipo?: string }[];
+        /** dez/2026: o que a pessoa tem hoje (investimentos + reserva − dívidas), em reais. */
+        patrimonio?: { investido: number; reserva: number; dividas: number; total: number };
+        /** dez/2026: quando cada aplicação de renda fixa pode ser retirada, e com quanto (líquido de IR, quando dá). */
+        liberacoes?: { data: string; nome: string; valor: number; moeda: string; liquido: boolean; objetivo: string | null }[];
         /** Dívidas da ficha: quanto já foi pago com aportes e quando termina. */
         dividas?: { nome: string; original: number; pago: number; saldo: number; pct: number; termina: string | null; nunca: boolean; parcela: number; aporteMensal: number; moeda?: string; saldoReais?: number | null; pagoReais?: number }[];
     };
@@ -139,20 +145,34 @@ export interface InvestimentosApp {
     porMoeda: { moeda: string; total: number; emReais: number; cotacao: number | null }[];
     rv: { codigo: string; nome: string; tipo: string; moeda: Moeda; quantidade: number | null; total: number | null; investido: number | null; resultado: number | null; pct: number | null }[];
     rvQuer: { codigo: string; nome: string; moeda: Moeda; quantidade: number | null; precoAlvo: number | null; noPreco: boolean | null; ate: string | null }[];
-    rf: { nome: string; tipo: string; moeda: Moeda; instituicao: string; rende: string; rentabilidade: string | null; valor: number | null; resultado: number | null; pct: number | null; vence: string | null; vencimento: string | null; liquidez: string; noVencimento: number | null; noVencimentoLiquido: boolean }[];
+    /** dez/2026: CDI, Selic e IPCA de hoje (Banco Central), para o app explicar a conta. */
+    indices?: { cdi: number | null; selic: number | null; ipca12: number | null; ate: string | null } | null;
+    /** dez/2026: total em reais ligado a cada objetivo da ficha (tipo → R$). */
+    porObjetivo?: Record<string, number>;
+    rf: { nome: string; tipo: string; moeda: Moeda; instituicao: string; rende: string; rentabilidade: string | null; valor: number | null; resultado: number | null; pct: number | null; vence: string | null; vencimento: string | null;
+        aplicado?: number | null; aplicadoEm?: string | null; origem?: 'calculado' | 'digitado' | null; ate?: string | null; taxaAnual?: number | null; indiceHoje?: number | null; ipcaAcumulado?: number | null; objetivo?: string | null; liquidez: string; noVencimento: number | null; noVencimentoLiquido: boolean }[];
     rfQuer: { nome: string; moeda: Moeda; valor: number | null; frequencia: 'mensal' | 'unica'; inicio: string | null; para: string }[];
 }
 
 /** O que vai para o app: a carteira com os totais já calculados (mesma conta da tela da consultora). */
 export function investimentosDoApp(bruto: any): InvestimentosApp | null {
-    const I = normalizarInvestimentos(bruto), R = resumirInvestimentos(I, indicesEmCache());
+    const I = normalizarInvestimentos(bruto), IX = indicesEmCache(), R = resumirInvestimentos(I, IX);
     if (R.vazio) return null;
+    const anual = (d?: number) => d == null ? null : Math.round((Math.pow(1 + d / 100, 252) - 1) * 10000 + 1e-7) / 100;
+    const ipca12 = IX.ipca?.taxas.length ? Math.round((IX.ipca.taxas.slice(-12).reduce((x, t) => x * (1 + t / 100), 1) - 1) * 10000 + 1e-7) / 100 : null;
+    const indices = IX.cdi?.datas.length || ipca12 != null ? { cdi: anual(IX.cdi?.taxas.at(-1)), selic: anual(IX.selic?.taxas.at(-1)), ipca12, ate: IX.cdi?.datas.at(-1) || null } : null;
+    const porObjetivo: Record<string, number> = {};
+    I.rv.forEach((a, i) => { if (a.objetivo && R.rv[i].emReais != null) porObjetivo[a.objetivo] = arred((porObjetivo[a.objetivo] || 0) + R.rv[i].emReais!); });
+    I.rf.forEach((a, i) => { if (a.objetivo && R.rf[i].emReais != null) porObjetivo[a.objetivo] = arred((porObjetivo[a.objetivo] || 0) + R.rf[i].emReais!); });
     return {
+        indices, porObjetivo,
         atualizadoEm: I.atualizadoEm, cotacaoDolar: I.cotacaoDolar, cotacaoEm: I.cotacaoEm, semCotacao: R.semCotacao,
         total: R.total, totalRV: R.totalRV, totalRF: R.totalRF, totalDolar: R.totalDolar, totalDolarReais: R.totalDolarReais, porMoeda: R.porMoeda.map(x => ({ moeda: x.moeda, total: x.total, emReais: x.emReais, cotacao: x.cotacao })),
         rv: I.rv.map((a, i) => ({ codigo: a.codigo, nome: a.nome, tipo: a.tipo, moeda: a.moeda, quantidade: a.quantidade, total: R.rv[i].total, investido: R.rv[i].investido, resultado: R.rv[i].resultado, pct: R.rv[i].pct })),
         rvQuer: I.rvQuer.map((d, i) => ({ codigo: d.codigo, nome: d.nome, moeda: d.moeda, quantidade: d.quantidade, precoAlvo: d.precoAlvo, noPreco: R.rvQuer[i].noPreco, ate: d.ate })),
-        rf: I.rf.map((a, i) => ({ nome: a.nome, tipo: a.tipo, moeda: a.moeda, instituicao: a.instituicao, rende: textoRentabilidade(a), rentabilidade: a.rentabilidade, valor: R.rf[i].total, resultado: R.rf[i].resultado, pct: R.rf[i].pct, vence: a.vence, vencimento: a.vencimento, liquidez: a.liquidez, noVencimento: R.rfEstimativas[i].liquido ?? R.rfEstimativas[i].bruto, noVencimentoLiquido: R.rfEstimativas[i].liquido != null })),
+        rf: I.rf.map((a, i) => ({ nome: a.nome, tipo: a.tipo, moeda: a.moeda, instituicao: a.instituicao, rende: textoRentabilidade(a), rentabilidade: a.rentabilidade, valor: R.rf[i].total, resultado: R.rf[i].resultado, pct: R.rf[i].pct, vence: a.vence, vencimento: a.vencimento, liquidez: a.liquidez, noVencimento: R.rfEstimativas[i].liquido ?? R.rfEstimativas[i].bruto, noVencimentoLiquido: R.rfEstimativas[i].liquido != null,
+            aplicado: a.aplicado, aplicadoEm: a.aplicadoEm, origem: a.valorHoje != null ? 'digitado' : R.rfEstimativas[i].valorHoje != null ? 'calculado' : null,
+            ate: R.rfEstimativas[i].ate ?? null, taxaAnual: R.rfEstimativas[i].taxaAnual, indiceHoje: R.rfEstimativas[i].indiceHoje ?? null, ipcaAcumulado: R.rfEstimativas[i].ipcaAcumulado ?? null, objetivo: a.objetivo ?? null })),
         rfQuer: I.rfQuer.map(p => ({ nome: p.nome, moeda: p.moeda, valor: p.valor, frequencia: p.frequencia, inicio: p.inicio, para: p.para }))
     };
 }
@@ -245,13 +265,17 @@ export function montarFoto(entrada: {
     const ponto = (n: number) => sim.pontos[Math.max(0, Math.min(n, sim.pontos.length - 1))];
     const primeiroMes = (valor: number) => { const i = sim.pontos.findIndex(x => x.mes > 0 && x.comMudancas >= valor); return i > 0 ? mesDoPlano(agora, sim.pontos[i].mes) : null; };
 
+    // investimentos de hoje rendem na taxa do plano nos dois caminhos (com ou sem plano, eles já existem)
+    const invApp = investimentosDoApp((entrada.cliente.ficha as any)?.investimentos);
+    const investido = invApp ? invApp.total : 0;
+    const investidoEm = (n: number) => investido * Math.pow(1 + plano.taxaAno / 100, n / 12);
     const horizontes: FotoCliente['futuro']['horizontes'] = [];
     const addH = (rotulo: string, n: number) => {
         if (n <= 0) return;
         const igual = horizontes.find(h => h.mes === mesDoPlano(agora, n));
         if (igual) { igual.rotulo = `${igual.rotulo} · ${rotulo}`; return; }   // mesmo mês: um ponto só, com os dois nomes
         const pt = ponto(n);
-        horizontes.push({ rotulo, mes: mesDoPlano(agora, n), comPlano: arred(pt.comMudancas), continuando: arred(pt.continuandoAssim) });
+        horizontes.push({ rotulo, mes: mesDoPlano(agora, n), comPlano: arred(pt.comMudancas + investidoEm(n)), continuando: arred(pt.continuandoAssim + investidoEm(n)) });
     };
     addH('6 meses', 6);
     if (p?.livreDeParcelasEm) addH('fim das parcelas', mesesAte(agora, p.livreDeParcelasEm));
@@ -259,29 +283,39 @@ export function montarFoto(entrada: {
     for (const o of objetivos) if (o.prazo) addH(CURTO[o.tipo] || (o.tipo === 'outro' && o.descricao ? o.descricao.slice(0, 14) : NOME_OBJETIVO[o.tipo]) || 'meta', mesesAte(agora, o.prazo));
     horizontes.sort((a, b) => a.mes.localeCompare(b.mes));
 
+    const i_m = Math.pow(1 + plano.taxaAno / 100, 1 / 12) - 1;
+    /** Quanto guardar por mês para ter `valor` em `prazo`, partindo de `atual` (rendendo na taxa do plano). */
+    const porMesAte = (valor: number, atual: number, prazo: string | null) => {
+        if (!prazo) return null; const n = mesesAte(agora, prazo); if (n <= 0) return null;
+        const falta = valor - atual * Math.pow(1 + i_m, n); if (falta <= 0) return 0;
+        return arred(i_m > 0 ? falta * i_m / (Math.pow(1 + i_m, n) - 1) : falta / n);
+    };
+    const ligadosA = (tipo: string) => [...(invApp?.rf || []).filter(a => a.objetivo === tipo).map(a => a.nome), ...((entrada.cliente.ficha as any)?.investimentos?.rv || []).filter((a: any) => a?.objetivo === tipo).map((a: any) => a.codigo || a.nome)];
     const metas: FotoCliente['futuro']['metas'] = [];
     for (const o of objetivos) {
         const titulo = o.tipo === 'outro' && o.descricao ? o.descricao : NOME_OBJETIVO[o.tipo] || 'Objetivo';
         if (o.tipo === 'reserva') {
             const valor = o.valor || sim.metaReserva;
-            metas.push({ titulo, valor: arred(valor), atual: arred(plano.reservaAtual), prazo: o.prazo,
-                previsao: plano.reservaAtual >= valor ? agora.slice(0, 7) : primeiroMes(valor) });
+            const lig = invApp?.porObjetivo?.reserva, atual = arred(lig != null ? lig : plano.reservaAtual);
+            metas.push({ titulo, tipo: o.tipo, valor: arred(valor), atual, prazo: o.prazo, ligados: ligadosA('reserva'), porMes: porMesAte(valor, atual, o.prazo),
+                previsao: atual >= valor ? agora.slice(0, 7) : primeiroMes(valor) });
         } else if (o.tipo === 'dividas') {
-            if (base.emRotativo) metas.push({ titulo, valor: arred(base.saldoRotativo), atual: 0, prazo: o.prazo,
+            if (base.emRotativo) metas.push({ titulo, tipo: o.tipo, valor: arred(base.saldoRotativo), atual: 0, prazo: o.prazo,
                 previsao: plano.sairRotativo && sim.mesQuitaRotativo ? mesDoPlano(agora, sim.mesQuitaRotativo) : null });
         } else if (o.valor) {
-            metas.push({ titulo, valor: arred(o.valor), atual: 0, prazo: o.prazo, previsao: primeiroMes(o.valor), ...((o as any).moeda && (o as any).moeda !== 'BRL' ? { moeda: (o as any).moeda, original: (o as any).original } : {}) });
+            const atual = arred(invApp?.porObjetivo?.[o.tipo] || 0);
+            metas.push({ titulo, tipo: o.tipo, valor: arred(o.valor), atual, prazo: o.prazo, ligados: ligadosA(o.tipo), porMes: porMesAte(o.valor, atual, o.prazo),
+                previsao: atual >= o.valor ? agora.slice(0, 7) : primeiroMes(Math.max(0, o.valor - atual)), ...((o as any).moeda && (o as any).moeda !== 'BRL' ? { moeda: (o as any).moeda, original: (o as any).original } : {}) });
         }
     }
     // Sem reserva na ficha: mostra a reserva de emergência do plano mesmo assim
     if (!metas.some(m => m.titulo === NOME_OBJETIVO.reserva) && sim.metaReserva > 0) {
-        metas.unshift({ titulo: NOME_OBJETIVO.reserva, valor: arred(sim.metaReserva), atual: arred(plano.reservaAtual), prazo: null,
+        metas.unshift({ titulo: NOME_OBJETIVO.reserva, tipo: 'reserva', valor: arred(sim.metaReserva), atual: arred(plano.reservaAtual), prazo: null,
             previsao: sim.mesReservaCompleta === 0 ? agora.slice(0, 7) : sim.mesReservaCompleta ? mesDoPlano(agora, sim.mesReservaCompleta) : null });
     }
 
     // ── Dívidas da ficha (aportes e previsão)
     const NOME_DIV: Record<string, string> = { emprestimo: 'Empréstimo pessoal', veiculo: 'Financiamento de veículo', imobiliario: 'Financiamento imobiliário', consignado: 'Consignado', cheque_especial: 'Cheque especial', outro: 'Dívida' };
-    const invApp = investimentosDoApp((entrada.cliente.ficha as any)?.investimentos);
     const fichaJ: any = entrada.cliente.ficha || {};
     const jorn = resumirJornada(fichaJ.jornada, sistemaDaFicha(fichaJ, entrada.agora || new Date()), plano.taxaAno, entrada.agora || new Date(), fichaJ.cotacoes || {});
     // dívida em outra moeda: os números do app ficam na moeda dela (e "saldoReais" para somar o total)
@@ -384,7 +418,12 @@ export function montarFoto(entrada: {
             ...(faturasApp.length ? { faturas: faturasApp } : {})
         },
         plano: { economiaMensal: arred(sim.economiaMensal), atitudes, datas },
-        futuro: { taxaAno: plano.taxaAno, horizontes, metas, ...(dividasApp.length ? { dividas: dividasApp } : {}) },
+        futuro: { taxaAno: plano.taxaAno, horizontes, metas, ...(dividasApp.length ? { dividas: dividasApp } : {}),
+            patrimonio: (() => { const dv = arred(dividasApp.reduce((a: number, d: any) => a + (d.moeda ? (d.saldoReais || 0) : (d.saldo || 0)), 0)); const rs = arred(invApp?.porObjetivo?.reserva != null ? 0 : plano.reservaAtual);
+                return { investido: arred(investido), reserva: rs, dividas: dv, total: arred(investido + rs - dv) }; })(),
+            liberacoes: (invApp?.rf || []).filter(a => a.vencimento && a.vencimento >= agora.slice(0, 10) && (a.noVencimento ?? a.valor) != null)
+                .map(a => ({ data: a.vencimento!, nome: a.nome, valor: (a.noVencimento ?? a.valor)!, moeda: a.moeda, liquido: !!(a as any).noVencimentoLiquido, objetivo: a.objetivo ?? null }))
+                .sort((x, y) => x.data.localeCompare(y.data)) },
         ...(invApp ? { investimentos: invApp } : {}),
         ...(jorn.configurada ? { jornada: jorn } : {})
     };
